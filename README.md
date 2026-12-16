@@ -1,83 +1,152 @@
-# RobotReady (v0.1 — M1 Deterministic Core)
+# RobotReady (v0.1 — M0–M5 Teknik MVP)
 
 **RobotReady**, kentsel yaya segmentlerinin farklı tekerlekli servis/teslimat robotu profilleriyle fiziksel ve operasyonel uyumluluğunu değerlendirmek üzere tasarlanan, üretici bağımsız, kanıt-tabanlı bir karar destek prototipidir.
 
 > [!IMPORTANT]
-> Bu sürüm **M0 (Foundation)** ve **M1 (Deterministic Core)** aşamalarını içerir. FastAPI servisi, dış OSM içe aktarımı, görüntü modeli ağırlıkları ve harita arayüzü henüz etkin değildir. İçerilen robot profilleri hipotetiktir; test ağı tamamen sentetiktir. Hesaplanan rotalar yalnızca modellenmiş planlama çıktısıdır; saha doğrulaması, yasal onay veya güvenlik garantisi niteliği taşımaz.
+> Bu prototip **yalnızca teknik karar destek amaçlıdır**. İçerilen robot profilleri (`narrow_robot_v1`, `wider_robot_v1`) ve skor ağırlıkları hipotetiktir; saha ölçümü, yasal onay, operasyonel izin veya güvenlik garantisi sağlamaz. Fiziksel robot sürüşü/kontrolü kapsam dışıdır.
 
-## Mimari ve Dizin Yapısı
+---
+
+## Mimari Genel Bakış
 
 ```text
 robotready/
-├── AGENTS.md                        # Kodlama ajanı kuralları
-├── MASTER_PLAN.md                   # Kapsam ve modüler mimari
-├── DATA_CONTRACT.md                 # Kanonik veri ve karar sözleşmesi v0.1
-├── TASKS.md                         # Aşama (Milestone) kapıları
-├── PROJECT_STATE.md                 # Oturum ilerleme ve test kayıtları
-├── PROMPTS.md                       # Aşama ve devir promptları
-├── .env.example                     # Güvenli lokal yapılandırma örneği
-├── .gitignore
+├── AGENTS.md / MASTER_PLAN.md / DATA_CONTRACT.md / TASKS.md / PROJECT_STATE.md
+├── DECISIONS.md / ERRORS.md          # Otonom mimari karar ve hata/çözüm kayıtları
+├── .env.example / .gitignore
 ├── backend/
-│   ├── pyproject.toml               # Python paket ve pytest tanımı
-│   ├── requirements.lock.txt        # Çözümlenmiş bağımlılık sürümleri
+│   ├── pyproject.toml                # Python 3.11+ paket & test yapılandırması
+│   ├── requirements.lock.txt         # Sabitlenmiş bağımlılık sürümleri
 │   ├── robotready/
-│   │   ├── models.py                # Doğrulamalı Pydantic v2 domain modelleri
-│   │   ├── cli.py                   # Çevrimdışı deterministik CLI demosu
-│   │   ├── __main__.py              # `python3 -m robotready` giriş noktası
+│   │   ├── models.py                 # Kanonik Pydantic v2 domain modelleri
+│   │   ├── cli.py / __main__.py      # Çevrimdışı deterministik CLI demosu
 │   │   ├── core/
-│   │   │   ├── profiles.py          # İki hipotetik robot profili (narrow/wider)
-│   │   │   ├── score.py             # Saf deterministik segment skorlayıcı (M1)
-│   │   │   └── route.py             # Strict NetworkX graf rota çözücü (M1)
+│   │   │   ├── profiles.py           # İki hipotetik robot profili
+│   │   │   ├── score.py              # Saf deterministik skorlayıcı (M1)
+│   │   │   └── route.py              # Strict NetworkX Dijkstra rota çözücü (M1)
 │   │   ├── providers/
-│   │   │   ├── geo/synthetic.py     # Sentetik ağ yükleyici ve graf kurucu
-│   │   │   └── vision/              # M3 için ayrılmış arayüz paketi
-│   │   └── api/                     # M2 için ayrılmış FastAPI paketi
-│   └── tests/
-│       ├── test_models.py           # Şema, birim, aralık, belirsizlik testleri
-│       ├── test_profiles.py         # Hipotetik profil doğrulama testleri
-│       ├── test_synthetic_fixture.py# Sentetik ağ ve graf bağlantı testleri
-│       ├── test_score.py            # M1 eşik, kapsam, belirsizlik, monotonluk testleri
-│       └── test_route.py            # M1 yeniden rotalama, no-path, CLI testleri
+│   │   │   ├── geo/
+│   │   │   │   ├── synthetic.py      # 10 düğüm, 11 segment sentetik test ağı
+│   │   │   │   ├── geometry.py       # WGS84 CRS doğrulama & haversine metrik mesafe
+│   │   │   │   ├── geojson_importer.py
+│   │   │   │   └── osm_importer.py   # Politika uyumlu mikro-OSM içe aktarıcı (ODbL-1.0)
+│   │   │   └── vision/
+│   │   │       ├── base.py           # Yükleme sınırları (<=5MB) & kanıt sözleşmesi
+│   │   │       ├── mock_provider.py  # Açıkça etiketli test mock sağlayıcısı
+│   │   │       ├── segformer_onnx.py # CPU SegFormer-B0 ONNX çıkarım sağlayıcısı
+│   │   │       └── setup_model.py    # 4.4 MB ONNX ağırlık + 5 görsel değerlendirme betiği
+│   │   └── api/
+│   │       └── app.py                # FastAPI HTTP uç noktaları + statik dashboard sunumu
+│   └── tests/                        # 49 otomatik backend testi
+├── web/                              # Tip güvenli TypeScript + SVG yerel geometri paneli
+│   ├── package.json / tsconfig.json / scripts/build.mjs
+│   ├── index.html / src/ (types.ts, api.ts, graph_renderer.ts, main.ts, styles.css)
+│   └── tests/contract.test.mjs
 ├── data/
-│   ├── synthetic/
-│   │   └── synthetic_pedestrian_network.json  # 10 düğüm, 11 segment sentetik ağ
-│   └── manifests/
-│       └── data_manifest.json       # Veri kaynağı ve lisans kayıtları
+│   ├── synthetic/                    # Sentetik test ağı JSON
+│   ├── geo_samples/                  # Küçük izinli GeoJSON örneği
+│   ├── osm/                          # Sultanahmet mikro-OSM verisi (ODbL-1.0)
+│   └── manifests/                    # data_manifest.json ve vision_manifest.json
 └── docs/
-    ├── decisions/0001-m0-foundation-and-data-contract.md
-    └── evaluation/README.md
+    ├── decisions/                    # ADR-0001, ADR-0002
+    └── evaluation/                   # m3_vision_evaluation.json ve sınır notları
 ```
 
-## Kurulum, Testler ve Çevrimdışı CLI Demo
+---
 
-Önkoşul: Python 3.11+ (bu ortamda Python 3.12.16 doğrulandı). Çekirdek motor internet erişimi, yapay zekâ modeli, API anahtarı veya GPU gerektirmez.
+## Kurulum ve Yerel Çalıştırma
+
+### 1. Python Backend Kurulumu (CPU, API anahtarsız)
 
 ```bash
-# 1. Çekirdek ve geliştirici bağımlılıklarını kurun
 pip install -r backend/requirements.lock.txt
 pip install --no-build-isolation --no-deps -e ./backend
-
-# 2. Tüm M0 + M1 otomatik testlerini çalıştırın
-cd backend && pytest -v
-
-# 3. Çevrimdışı CLI demosunu çalıştırın (tüm senaryolar ve iki robot profili)
-python3 -m robotready.cli
-
-# İsteğe bağlı: belirli bir profil / başlangıç-bitiş / JSON çıktı
-python3 -m robotready.cli --profile wider_robot_v1 --start N_HUB --end N_DEST_A --format json
 ```
 
-## Deterministik Karar ve Rotalama Mantığı (`RULE_VERSION = 0.1.0-exp`)
+### 2. Opsiyonel Gerçek Görüntü Modeli Kurulumu (~4.4 MB ONNX)
 
-1. **Sert Kısıtlar (Hard Checks):** Yaya erişimi (`pedestrian_allowed`), fiziksel engel (`hard_blocked_obstruction` / `obstacle_rating_0_100 == 0`), uyumsuz yüzey (`surface_type`), net genişlik (`width_m + 2 * clearance_margin_m`), azami eğim (`max_abs_slope_pct`), azami basamak (`max_step_m`) ve gerekiyorsa ağ bağlantısı (`minimum_network_rating`) kısa devre yapılmadan değerlendirilir.
-   - Herhangi bir sert kısıt ihlali → `blocked`
-   - İhlal yok ancak sert kısıt verisi eksik/null veya eşik değer ölçüm belirsizlik aralığının (`uncertainty_interval`) içinde kalıyorsa → `unknown` (geçiş verilmez)
-   - Tüm sert kısıtlar doğrulanıp geçerse → `compatible`
-2. **Yumuşak Skorlama ve Kapsam (Coverage):** `width_suitability` (25), `surface_quality` (15), `slope_suitability` (15), `obstacle_rating` (20), `network_rating` (15), `crossing_rating` (10) ağırlıkları yalnızca bilinen uygulanabilir kriterler üzerinden normalize edilir. `coverage_0_1 < 0.60` ise `score_0_100 = null` döner; hiçbir yumuşak skor `blocked`/`unknown` durumunu geçersiz kılamaz.
-3. **Rotalama (Strict Default):** Varsayılan `strict` mod yalnızca `compatible` ve `score_0_100 != null` olan segmentleri `cost = length_m * (1 + 2 * (100 - score) / 100)` maliyetiyle yönlü/yönsüz graf üzerinde çözer; uygun bağlı yol yoksa `no_path` döner.
+Model ağırlıkları ve örnek görseller Git dışında tutulur; gerçek CPU çıkarımı için bir kez çalıştırın:
 
-## Veri, Lisans ve Bilinen Kısıtlar
+```bash
+cd backend && python3 -m robotready.providers.vision.setup_model
+```
 
-- **Sentetik Veri Ayrımı:** `data/synthetic/synthetic_pedestrian_network.json` tamamen sentetik bir test fikstürüdür (`dataset_mode="synthetic"`, `is_synthetic=True`, `license_id="CC0-1.0-SYNTHETIC"`).
-- **Hipotetik Profiller & Ağırlıklar:** `narrow_robot_v1`, `wider_robot_v1` ve skor ağırlıkları demo amaçlıdır; ampirik olarak doğrulanmış üretici veya saha limitleri değildir.
-- **M2–M5 Beklemede:** HTTP API, izinli GeoJSON/OSM içe aktarma, gerçek görüntü modeli adaptörü ve yerel harita arayüzü sonraki aşamalardadır.
+### 3. TypeScript Dashboard Derlemesi
+
+```bash
+cd web
+npm install
+npm run build
+```
+
+### 4. Tek Komutla Lokal Sunucu (API + Dashboard)
+
+```bash
+cd backend
+uvicorn robotready.api.app:app --host 127.0.0.1 --port 8000
+```
+
+Ardından yerel arayüz `http://127.0.0.1:8000/` ve OpenAPI dokümanı `http://127.0.0.1:8000/docs` adresinden sunulur.
+
+### 5. Çevrimdışı CLI Demosu
+
+```bash
+cd backend && python3 -m robotready.cli
+```
+
+---
+
+## Otomatik Testleri Çalıştırma
+
+```bash
+# Backend test paketi (M0–M4: modeller, profiller, skor, rota, geo, vision, API)
+cd backend && pytest -v
+
+# Frontend tip kontrolü, derleme ve sözleşme testleri
+cd web && npm run typecheck && npm run build && npm test
+```
+
+---
+
+## Hızlı Demo Yürüyüşü (Walkthrough)
+
+1. **Veri Seti & Kaynak Ayrımı:** Dashboard üst bandında `SENTETİK TEST VERİSİ` (`synthetic_urban_grid_v0_1`, CC0-1.0-SYNTHETIC) veya `İÇE AKTARILAN VERİ` (`osm_sultanahmet_pedestrian_v1`, ODbL-1.0) arasında geçiş yapın.
+2. **Profil Karşılaştırması:** Sentetik ağ üzerinde `N_HUB → N_DEST_A` rotasını çalıştırın:
+   - `narrow_robot_v1`: `['S01', 'S02', 'S05']` (`454.0 m`, maliyet `607.37`)
+   - `wider_robot_v1`: `S03`–`S06` engellendiği için `['S01', 'S02', 'S07', 'S08']` (`532.0 m`, maliyet `695.06`)
+3. **Bilinmeyen / Engelli Durumlar:**
+   - `S10` segmentini inceleyin: belirsizlik aralığı `[0.020, 0.036]` robot eşiğini kestiği ve genişlik `null` olduğu için `unknown` ve `score=null` görünür.
+   - `N_HUB → N_ISOLATED_1` veya `N_HUB → N_ISLAND_2` rotasında `no_path` sonucunu ve hariç tutma özetini doğrulayın.
+4. **OSM İçe Aktarılan Veri:** `osm_sultanahmet_pedestrian_v1` seçildiğinde etiketlerde genişlik/eğim/basamak bulunmadığı için segmentlerin dürüstçe `unknown` kaldığını ve yolun uydurulmadığını gözlemleyin.
+5. **Görüntü Analizi Paneli:** `Gerçek Model` modu ile JPEG/PNG/WEBP yükleyin; ham dosya diske kaydedilmez, tespit edilen ADE20K sınıfları gösterilir ve `width_m=null`, `slope_pct=null`, `step_m=null` kalır.
+
+---
+
+## Veri ve Model Lisans Manifesti
+
+| Varlık | Tür | Kaynak / Revizyon | Lisans / Koşul |
+| :--- | :--- | :--- | :--- |
+| `synthetic_urban_grid_v0_1` | Sentetik graf | `data/synthetic/synthetic_pedestrian_network.json` | `CC0-1.0-SYNTHETIC` |
+| `geojson_sample_micro_v1` | Yerel GeoJSON | `data/geo_samples/sample_pedestrian_micro_network.geojson` | `CC0-1.0` |
+| `osm_sultanahmet_pedestrian_v1` | OSM API v0.6 mikro bbox | `28.9775,41.0078,28.9785,41.0086` | `ODbL-1.0` (`© OpenStreetMap contributors`) |
+| `Xenova/segformer-b0-finetuned-ade-512-512` | ONNX segmentasyon (~4.4 MB) | Rev `d3e5499f` (üst: `nvidia/segformer-b0-finetuned-ade-512-512` rev `489d5cd8`) | **NVIDIA Non-Commercial Research** (ticari kullanım izni yok) |
+| 5 değerlendirme görseli | Yetkili test örnekleri | `data/manifests/vision_manifest.json` | `apache-2.0`, `unsplash-license`, `ADE20K-Research-NonCommercial` |
+
+---
+
+## Bilinen Sınırlamalar
+
+- **Empirik Doğrulama Yok:** Çevrimdışı testler yazılım doğruluğunu kanıtlar; saha geometrisi, kaldırım kalitesi veya görüntü modeli doğruluk/kesinlik (precision/recall) ölçümü yapılmamıştır.
+- **Hipotetik Profiller & Ağırlıklar:** 25/15/15/20/15/10 yumuşak skor ağırlıkları ve robot profilleri deneyseldir.
+- **Ticari Model Kısıtı:** Mevcut SegFormer-B0 ağırlıkları ticari olmayan araştırma lisansı taşır (`docs/decisions/0002-m3-vision-model-and-license-review.md`).
+- **Tek Görüntüden Ölçüm Yok:** Monoküler görsellerden metrik genişlik, eğim veya basamak yüksekliği hesaplanmaz.
+
+---
+
+## Öncelikli MVP-Sonrası Mühendislik Backlog'u
+
+1. **P0 — Ticari Lisanslı Görüntü Modeli Değişimi:** Ticari kullanım için Apache-2.0/MIT lisanslı segmentasyon/engel modeline geçiş ve etiketli yaya veri seti üzerinde nicel doğrulama.
+2. **P0 — Saha Yer Gerçeği (Ground Truth) Kalibrasyonu:** İzinli pilot koridorda lazer/şerit metre ile ölçülen genişlik, eğim ve bordür basamağı verisiyle skor ağırlıklarının kalibrasyonu.
+3. **P1 — Kalıcı Mekânsal Depolama:** Çoklu şehir/oturum senaryoları için SQLite/Spatialite veya PostGIS kalıcılık katmanı.
+4. **P1 — Gerçek Arazi (DEM) ve Hücresel Kapsama Sağlayıcıları:** İzinli yüksek çözünürlüklü LiDAR/DEM eğim adaptörü ve saha onaylı ağ kalitesi ölçümleri.
+5. **P2 — Erişilebilirlik & Yönetişim Denetimi:** Yaya önceliği, gizlilik (yüz/plaka anonimleştirme) ve belediye/regülasyon onay iş akışları.

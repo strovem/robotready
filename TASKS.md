@@ -39,9 +39,9 @@ Check off only when acceptance tests have actually run. If a gate cannot pass, m
 **Gate:** API-backed user actions work, including profile switch, route failure and unknown status, local browser/manual check and frontend checks if environment allows.
 
 ## M5 — QA, reproducibility and release (1–2 sessions)
-- [ ] Run backend and frontend suites, verify on fresh local install where feasible; record commands/outcomes.
-- [ ] Update docs: architecture, model/data manifest, scoring limits, reproduction, viewable demo.
-- [ ] Provide short demo walkthrough and prioritized engineering backlog, no unverified market claims.
+- [x] Run backend and frontend suites, verify on fresh local install where feasible; record commands/outcomes.
+- [x] Update docs: architecture, model/data manifest, scoring limits, reproduction, viewable demo.
+- [x] Provide short demo walkthrough and prioritized engineering backlog, no unverified market claims.
 **Gate:** supported local demo works from instructions; blockers disclosed; no cloud bill/deployment by default.
 
 ## Backlog after MVP

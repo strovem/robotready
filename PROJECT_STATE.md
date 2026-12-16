@@ -1,13 +1,13 @@
 # Current project state
 
 - Project: RobotReady
-- Baseline: v0.1 M4 local dashboard implemented
-- Status: M0–M4 complete and verified; M5 (QA & release) next.
+- Baseline: v0.1 MVP complete (M0–M5)
+- Status: All MVP milestones (M0–M5) complete and verified locally; post-MVP backlog deferred.
 - Scope: technical MVP only; field work and commercial presentation deferred.
-- Current milestone: M4 complete (next: M5 — QA, reproducibility and release)
-- Next action: Execute M5 full end-to-end verification, live Uvicorn server smoke test, complete documentation/demo walkthrough, and backlog wrap-up.
-- Decisions: one modular Python backend (`robotready`) serving a strict-TypeScript (`NodeNext` ESM) local SVG geometry dashboard (`web/dist`) directly from FastAPI (`/`, `/styles.css`, `/assets/*`) without external map tile dependencies or Google Maps; SegFormer-B0 ONNX CPU inference and ODbL-1.0 OSM import connected to UI with explicit provenance and disclaimer badges.
-- Tests executed: backend `pytest -v` (`49 passed in 3.35s`), frontend `npm run typecheck && npm run build && npm test` (`3 passed, 0 failed`).
+- Current milestone: M5 complete (MVP finished)
+- Next action: Post-MVP engineering backlog only upon explicit user approval (commercial vision checkpoint swap, ground-truth calibration, spatial persistence).
+- Decisions: modular Python monolith (`robotready`) with Pydantic v2, NetworkX, FastAPI, SegFormer-B0 ONNX (CPU), ODbL-1.0 OSM micro-importer, and strict-TypeScript local SVG geometry dashboard (`web/dist`); zero mandatory paid keys, GPUs, or external tiles.
+- Tests executed: backend `pytest -v` (`49 passed`), frontend `npm run typecheck && npm run build && npm test` (`3 passed`), CLI `python3 -m robotready.cli` (`exit 0`), live Uvicorn HTTP smoke test on `127.0.0.1:8765` (passed).
 - Model weights installed: `Xenova/segformer-b0-finetuned-ade-512-512` quantized ONNX (`4.4 MB`, rev `d3e5499fa8701ff0453ca940a8dfeae39b2f1504`, upstream `nvidia/segformer-b0-finetuned-ade-512-512` non-commercial research license) in gitignored `models/weights/segformer_b0_ade20k/`.
 - Real data imported: `osm_sultanahmet_pedestrian_v1` (28 nodes, 22 ways, ODbL-1.0) + local `geojson_sample_micro_v1` (CC0-1.0) + 5 authorized vision evaluation samples (`data/manifests/vision_manifest.json`).
 - Known limitations: SegFormer weights are non-commercial research licensed; vision evaluation is qualitative only (no precision/recall); monocular imagery yields null metric dimensions; demo profiles/weights are hypothetical; no field validation.
@@ -80,3 +80,15 @@ Append dated entries with milestone, files changed, commands executed, outcomes,
   - `pytest -v` (in `/home/antigravity/backend`) -> `49 passed in 3.35s`
 - **Blockers:** `esbuild` npm postinstall script was blocked by host npm `allowScripts` policy; resolved cleanly via pure `tsc` (`NodeNext` ESM) + `scripts/build.mjs` (recorded in `DECISIONS.md` and `ERRORS.md`).
 - **Next ticket:** M5 — QA, reproducibility and release.
+
+### 2026-12-16 — Milestone M5 (QA, Reproducibility and Release)
+- **Milestone:** M5 — QA, reproducibility and release
+- **Files created/updated:**
+  - Docs & state: `README.md`, `docs/evaluation/README.md`, `TASKS.md`, `PROJECT_STATE.md`
+- **Commands executed & outcomes:**
+  - `pytest -v` (in `/home/antigravity/backend`) -> `49 passed in 3.35s` (final verification re-run recorded below)
+  - `npm run typecheck && npm run build && npm test` (in `/home/antigravity/web`) -> `tsc --noEmit` 0 errors, `3 passed, 0 failed`
+  - `python3 -m robotready.cli` (in `/home/antigravity/backend`) -> exit 0
+  - Live Uvicorn HTTP smoke test on `127.0.0.1:8765` -> verified `/`, `/health`, `/v1/profiles`, `/v1/datasets`, `/v1/segments/S01/assessment`, `POST /v1/routes`, `/v1/vision/status`
+- **Blockers:** None (known limitations and non-commercial SegFormer license explicitly disclosed).
+- **Next ticket:** Post-MVP backlog only upon explicit user request.
