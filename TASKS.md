@@ -17,10 +17,10 @@ Check off only when acceptance tests have actually run. If a gate cannot pass, m
 **Gate:** all tests actually pass, CLI shows different or blocked routes for profiles on synthetic graph; no external keys/network needed.
 
 ## M2 — API and Geo data (1–2 sessions)
-- [ ] Add FastAPI endpoints and typed requests/responses; use existing core, not duplicate logic.
-- [ ] Implement small GeoJSON importer, then optional policy-compliant independent OSM pedestrian data importer (no Google data). Keep provenance, source terms/attribution, geometry, missing fields.
-- [ ] Validate CRS/units, geometry and topology. No assumption unknown fields are passable.
-- [ ] Add endpoint, import and failure tests; API docs and reproducible local startup.
+- [x] Add FastAPI endpoints and typed requests/responses; use existing core, not duplicate logic.
+- [x] Implement small GeoJSON importer, then optional policy-compliant independent OSM pedestrian data importer (no Google data). Keep provenance, source terms/attribution, geometry, missing fields.
+- [x] Validate CRS/units, geometry and topology. No assumption unknown fields are passable.
+- [x] Add endpoint, import and failure tests; API docs and reproducible local startup.
 **Gate:** local sample and synthetic fixture supported; actual OSM source only if fetched/licensed, otherwise explicitly blocked. Health, profiles, score, route and no-path behavior verified using real local API tests.
 
 ## M3 — Vision pipeline (2–3 sessions)

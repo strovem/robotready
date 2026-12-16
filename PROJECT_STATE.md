@@ -1,16 +1,16 @@
 # Current project state
 
 - Project: RobotReady
-- Baseline: v0.1 M1 deterministic core implemented
-- Status: M0 and M1 complete and verified offline; M2–M5 not started.
+- Baseline: v0.1 M2 API and geo importers implemented
+- Status: M0, M1, and M2 complete and verified; M3–M5 not started.
 - Scope: technical MVP only; field work and commercial presentation deferred.
-- Current milestone: M1 complete (next: M2 — API and Geo data)
-- Next action: Implement M2 FastAPI endpoints and small permitted GeoJSON/OSM data importer without fabricating missing sidewalks or measurements.
-- Decisions: one modular Python backend (`robotready`) with Pydantic v2 (`2.14.3`) and NetworkX (`3.7`); pure deterministic segment scoring (`RULE_VERSION = 0.1.0-exp`) with uncertainty-interval blocking/unknown checks and `coverage < 0.60 => null` score; strict Dijkstra graph routing (`cost = length_m * (1 + 2*(100-score)/100)`); offline CLI demo (`python3 -m robotready.cli`); no AI models, API server, or frontend yet.
-- Tests executed: `pytest -v` in `/home/antigravity/backend` — 31 passed in 0.45s (`tests/test_models.py`, `tests/test_profiles.py`, `tests/test_synthetic_fixture.py`, `tests/test_score.py`, `tests/test_route.py`); `python3 -m robotready.cli` verified in text and JSON modes.
+- Current milestone: M2 complete (next: M3 — Vision pipeline)
+- Next action: Implement M3 vision provider interface, SegFormer-B0 ONNX CPU inference, licensed sample evaluation, and `/v1/vision/*` endpoints.
+- Decisions: one modular Python backend (`robotready`) with Pydantic v2 (`2.14.3`), NetworkX (`3.7`), FastAPI (`0.163.2`), and httpx (`0.29.0`); WGS84 haversine metric length; GeoJSON and policy-compliant ODbL-1.0 OSM micro-importer preserving missing fields as `null` and never assuming road centrelines have sidewalks.
+- Tests executed: `pytest -v` in `/home/antigravity/backend` — 41 passed in 1.05s (`test_api.py`, `test_geo_import.py`, `test_models.py`, `test_profiles.py`, `test_route.py`, `test_score.py`, `test_synthetic_fixture.py`).
 - Model weights installed: none.
-- Real data imported: none (synthetic fixture only).
-- Known limitations: score weights, monotonic mappings, and demo robot profiles are hypothetical; synthetic test graph is non-real and not field-validated; no FastAPI endpoints, external OSM imports, vision inference, or frontend yet; Turkey-first and commercial demand unverified.
+- Real data imported: `osm_sultanahmet_pedestrian_v1` (28 nodes, 22 ways from `api.openstreetmap.org/api/0.6/map.json?bbox=28.9775,41.0078,28.9785,41.0086`, ODbL-1.0) + local sample `geojson_sample_micro_v1` (CC0-1.0).
+- Known limitations: OSM tags lack width/slope/step measurements (honestly `null`, yielding `unknown` in strict mode); score weights and demo robot profiles remain hypothetical; no vision weights or frontend yet.
 
 ## Session log
 Append dated entries with milestone, files changed, commands executed, outcomes, blockers, and the next ticket.
@@ -42,3 +42,16 @@ Append dated entries with milestone, files changed, commands executed, outcomes,
   - `python3 -m robotready.cli --profile narrow_robot_v1 --start N_HUB --end N_DEST_A --format json` (in `/home/antigravity`) -> valid JSON output with `is_synthetic=true`.
 - **Blockers:** None for M1.
 - **Next ticket:** M2 — API and Geo data (FastAPI endpoints + permitted GeoJSON/OSM importer).
+
+### 2026-12-16 — Milestone M2 (API and Geo Data)
+- **Milestone:** M2 — API and Geo data
+- **Files created/updated:**
+  - Geo & API: `backend/robotready/providers/geo/geometry.py`, `backend/robotready/providers/geo/geojson_importer.py`, `backend/robotready/providers/geo/osm_importer.py`, `backend/robotready/api/app.py`, `backend/pyproject.toml`, `backend/requirements.lock.txt`
+  - Data & manifests: `data/geo_samples/sample_pedestrian_micro_network.geojson`, `data/osm/sultanahmet_micro_osm.json`, `data/osm/sultanahmet_pedestrian_dataset.json`, `data/manifests/data_manifest.json`
+  - Tests & state: `backend/tests/test_geo_import.py`, `backend/tests/test_api.py`, `backend/tests/test_synthetic_fixture.py`, `TASKS.md`, `PROJECT_STATE.md`
+- **Commands executed & outcomes:**
+  - `pip install "httpx==0.29.0"` -> installed `httpx==0.29.0`
+  - `fetch_and_store_sultanahmet_micro_osm()` -> fetched 28 nodes and 22 OSM ways (`ODbL-1.0`)
+  - `pytest -v` (in `/home/antigravity/backend`) -> `41 passed in 1.05s`
+- **Blockers:** None for M2.
+- **Next ticket:** M3 — Vision pipeline.

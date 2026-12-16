@@ -96,7 +96,7 @@ def test_synthetic_fixture_round_trip_preserves_null_unknowns() -> None:
     assert restored_s10.network_rating_0_100 is None
 
 
-def test_data_manifest_records_synthetic_only_status() -> None:
+def test_data_manifest_records_synthetic_separation_and_provenance() -> None:
     manifest_path = (
         Path(DEFAULT_SYNTHETIC_FIXTURE_PATH).parents[2]
         / "data"
@@ -104,7 +104,14 @@ def test_data_manifest_records_synthetic_only_status() -> None:
         / "data_manifest.json"
     )
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    assert manifest["real_data_imported"] is False
-    assert len(manifest["datasets"]) == 1
-    assert manifest["datasets"][0]["is_synthetic"] is True
-    assert manifest["datasets"][0]["dataset_mode"] == "synthetic"
+    by_id = {d["dataset_id"]: d for d in manifest["datasets"]}
+    assert "synthetic_urban_grid_v0_1" in by_id
+    syn = by_id["synthetic_urban_grid_v0_1"]
+    assert syn["is_synthetic"] is True
+    assert syn["dataset_mode"] == "synthetic"
+    assert syn["license_id"] == "CC0-1.0-SYNTHETIC"
+    if manifest.get("real_data_imported"):
+        osm = by_id["osm_sultanahmet_pedestrian_v1"]
+        assert osm["is_synthetic"] is False
+        assert osm["license_id"] == "ODbL-1.0"
+

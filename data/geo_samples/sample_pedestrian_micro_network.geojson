@@ -1,0 +1,64 @@
+{
+  "type": "FeatureCollection",
+  "name": "sample_pedestrian_micro_network",
+  "features": [
+    {
+      "type": "Feature",
+      "id": "GJ_01",
+      "properties": {
+        "name": "West Sidewalk Segment",
+        "highway": "footway",
+        "pedestrian_allowed": true,
+        "hard_blocked_obstruction": false,
+        "surface": "asphalt",
+        "width_m": 1.8,
+        "slope_pct": 2.0,
+        "step_m": 0.01,
+        "surface_rating_0_100": 85,
+        "obstacle_rating_0_100": 90,
+        "crossing_rating_0_100": 80,
+        "network_rating_0_100": 75
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [[28.9750, 41.0050], [28.9760, 41.0050]]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "GJ_02",
+      "properties": {
+        "name": "Connector Footway",
+        "highway": "footway",
+        "pedestrian_allowed": true,
+        "hard_blocked_obstruction": false,
+        "surface": "paved_concrete",
+        "width_m": 1.4,
+        "slope_pct": 3.0,
+        "step_m": 0.015,
+        "surface_rating_0_100": 80,
+        "obstacle_rating_0_100": 85,
+        "crossing_rating_0_100": 80,
+        "network_rating_0_100": 70
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [[28.9760, 41.0050], [28.9760, 41.0058]]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "GJ_03",
+      "properties": {
+        "name": "Unmapped Road Centreline (Sidewalk Unknown)",
+        "highway": "residential",
+        "surface": "asphalt",
+        "notes": "Road centreline without sidewalk/foot tag; pedestrian_allowed and width remain null."
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [[28.9760, 41.0058], [28.9770, 41.0058]]
+      }
+    }
+  ]
+}

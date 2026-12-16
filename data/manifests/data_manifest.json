@@ -1,7 +1,7 @@
 {
   "manifest_version": "0.1.0",
-  "updated_at": "2026-12-16T00:00:00Z",
-  "real_data_imported": false,
+  "updated_at": "2026-12-16T20:45:00Z",
+  "real_data_imported": true,
   "datasets": [
     {
       "dataset_id": "synthetic_urban_grid_v0_1",
@@ -13,8 +13,40 @@
       "attribution": "RobotReady Project — Synthetic M0/M1 Test Fixture (no external or real-world geospatial source)",
       "real_world_validity": false,
       "notes": "Offline synthetic fixture only; must never be merged silently into verified field evidence or treated as real urban sidewalk data."
+    },
+    {
+      "dataset_id": "geojson_sample_micro_v1",
+      "path": "data/geo_samples/sample_pedestrian_micro_network.geojson",
+      "dataset_mode": "imported",
+      "is_synthetic": false,
+      "source_type": "manual",
+      "license_id": "CC0-1.0",
+      "attribution": "RobotReady Project — Local GeoJSON Import Sample (CC0-1.0)",
+      "real_world_validity": false,
+      "notes": "Small local GeoJSON sample illustrating explicit footways vs unmapped road centrelines (unknowns preserved as null)."
+    },
+    {
+      "dataset_id": "osm_sultanahmet_pedestrian_v1",
+      "path": "data/osm/sultanahmet_pedestrian_dataset.json",
+      "raw_path": "data/osm/sultanahmet_micro_osm.json",
+      "dataset_mode": "imported",
+      "is_synthetic": false,
+      "source_type": "osm",
+      "license_id": "ODbL-1.0",
+      "attribution": "© OpenStreetMap contributors (ODbL-1.0)",
+      "bbox_wgs84": [28.9775, 41.0078, 28.9785, 41.0086],
+      "real_world_validity": "partial_osm_tags_only",
+      "notes": "Tiny permitted OSM 0.6 micro-area (28 nodes, 22 ways). Physical widths, slopes, steps, and ratings absent in OSM tags remain null (unknown); unmapped road centrelines keep pedestrian_allowed=null."
     }
   ],
-  "external_sources": [],
+  "external_sources": [
+    {
+      "name": "OpenStreetMap API v0.6",
+      "url": "https://api.openstreetmap.org/api/0.6/map.json?bbox=28.9775,41.0078,28.9785,41.0086",
+      "license_id": "ODbL-1.0",
+      "attribution": "© OpenStreetMap contributors (ODbL-1.0)",
+      "fetched_at": "2026-12-16T20:45:00Z"
+    }
+  ],
   "models": []
 }

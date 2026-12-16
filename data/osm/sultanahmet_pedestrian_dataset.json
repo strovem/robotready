@@ -1,0 +1,1714 @@
+{
+  "dataset_id": "osm_sultanahmet_pedestrian_v1",
+  "name": "Sultanahmet Pedestrian Micro-Area (OSM ODbL-1.0)",
+  "description": "Imported from OpenStreetMap API v0.6 micro-area. Missing width, slope, step, obstruction, and unmapped road sidewalk fields remain explicitly null (unknown).",
+  "dataset_mode": "imported",
+  "is_synthetic": false,
+  "attribution": "© OpenStreetMap contributors (ODbL-1.0)",
+  "license_id": "ODbL-1.0",
+  "created_at": "2026-12-16T20:45:34.024305Z",
+  "nodes": [
+    {
+      "id": "OSM_N_11005946291",
+      "coordinates": [
+        28.9791173,
+        41.0075826
+      ],
+      "label": null
+    },
+    {
+      "id": "OSM_N_13433942458",
+      "coordinates": [
+        28.9783249,
+        41.0080124
+      ],
+      "label": null
+    },
+    {
+      "id": "OSM_N_275612347",
+      "coordinates": [
+        28.9764131,
+        41.0081991
+      ],
+      "label": null
+    },
+    {
+      "id": "OSM_N_278366570",
+      "coordinates": [
+        28.9775603,
+        41.0082392
+      ],
+      "label": null
+    },
+    {
+      "id": "OSM_N_275610630",
+      "coordinates": [
+        28.9778823,
+        41.0085702
+      ],
+      "label": null
+    },
+    {
+      "id": "OSM_N_11005974944",
+      "coordinates": [
+        28.9775011,
+        41.007896
+      ],
+      "label": null
+    },
+    {
+      "id": "OSM_N_13431435320",
+      "coordinates": [
+        28.9758859,
+        41.0080363
+      ],
+      "label": null
+    },
+    {
+      "id": "OSM_N_13360138024",
+      "coordinates": [
+        28.9782733,
+        41.0079884
+      ],
+      "label": null
+    },
+    {
+      "id": "OSM_N_3186367011",
+      "coordinates": [
+        28.9784528,
+        41.0079392
+      ],
+      "label": null
+    },
+    {
+      "id": "OSM_N_3076865682",
+      "coordinates": [
+        28.978925,
+        41.0074667
+      ],
+      "label": null
+    },
+    {
+      "id": "OSM_N_3186367010",
+      "coordinates": [
+        28.9786346,
+        41.0081869
+      ],
+      "label": null
+    },
+    {
+      "id": "OSM_N_2426682427",
+      "coordinates": [
+        28.9783645,
+        41.0081539
+      ],
+      "label": null
+    },
+    {
+      "id": "OSM_N_6901754440",
+      "coordinates": [
+        28.9787244,
+        41.0104497
+      ],
+      "label": null
+    },
+    {
+      "id": "OSM_N_3179959794",
+      "coordinates": [
+        28.9764248,
+        41.0097888
+      ],
+      "label": null
+    },
+    {
+      "id": "OSM_N_31678611",
+      "coordinates": [
+        28.9770894,
+        41.0072204
+      ],
+      "label": null
+    },
+    {
+      "id": "OSM_N_2371446932",
+      "coordinates": [
+        28.9783023,
+        41.0080234
+      ],
+      "label": null
+    },
+    {
+      "id": "OSM_N_11005974938",
+      "coordinates": [
+        28.9779708,
+        41.0084198
+      ],
+      "label": null
+    },
+    {
+      "id": "OSM_N_11005974936",
+      "coordinates": [
+        28.9780208,
+        41.008455
+      ],
+      "label": null
+    },
+    {
+      "id": "OSM_N_11005974937",
+      "coordinates": [
+        28.9778327,
+        41.0085347
+      ],
+      "label": null
+    },
+    {
+      "id": "OSM_N_8602048881",
+      "coordinates": [
+        28.9758967,
+        41.0081113
+      ],
+      "label": null
+    },
+    {
+      "id": "OSM_N_13360138011",
+      "coordinates": [
+        28.9742942,
+        41.0053368
+      ],
+      "label": null
+    },
+    {
+      "id": "OSM_N_11165697767",
+      "coordinates": [
+        28.978592,
+        41.0105281
+      ],
+      "label": null
+    },
+    {
+      "id": "OSM_N_13745067651",
+      "coordinates": [
+        28.9782593,
+        41.0083027
+      ],
+      "label": null
+    },
+    {
+      "id": "OSM_N_13433942457",
+      "coordinates": [
+        28.9784694,
+        41.008217
+      ],
+      "label": null
+    },
+    {
+      "id": "OSM_N_11005974939",
+      "coordinates": [
+        28.9781562,
+        41.0082439
+      ],
+      "label": null
+    },
+    {
+      "id": "OSM_N_13433942469",
+      "coordinates": [
+        28.9786051,
+        41.008502
+      ],
+      "label": null
+    },
+    {
+      "id": "OSM_N_1909688087",
+      "coordinates": [
+        28.9779664,
+        41.0084167
+      ],
+      "label": null
+    },
+    {
+      "id": "OSM_N_14457664454",
+      "coordinates": [
+        28.9798738,
+        41.0074574
+      ],
+      "label": null
+    }
+  ],
+  "evidence": [
+    {
+      "id": "EV_OSM_SULTANAHMET_PEDESTRIAN_V1_TAGS",
+      "source_type": "osm",
+      "source_reference": "https://api.openstreetmap.org/api/0.6/map.json?bbox=28.9775,41.0078,28.9785,41.0086",
+      "license_id": "ODbL-1.0",
+      "observed_at": null,
+      "ingested_at": "2026-12-16T20:45:34.024305Z",
+      "method": "osm_0_6_tag_import",
+      "confidence": null,
+      "confidence_basis": null,
+      "status": "estimated",
+      "notes": "Derived from OpenStreetMap tags; missing physical attributes are never invented."
+    },
+    {
+      "id": "EV_OSM_SULTANAHMET_PEDESTRIAN_V1_UNMEASURED",
+      "source_type": "osm",
+      "source_reference": "https://api.openstreetmap.org/api/0.6/map.json?bbox=28.9775,41.0078,28.9785,41.0086",
+      "license_id": "ODbL-1.0",
+      "observed_at": null,
+      "ingested_at": "2026-12-16T20:45:34.024305Z",
+      "method": "unmeasured_osm_tag_absence",
+      "confidence": null,
+      "confidence_basis": null,
+      "status": "unknown",
+      "notes": "Physical metric attributes absent in OSM tags remain null (unknown)."
+    }
+  ],
+  "segments": [
+    {
+      "id": "OSM_W_4885642",
+      "name": "Ayasofya Meydanı",
+      "from_node": "OSM_N_11005946291",
+      "to_node": "OSM_N_13433942458",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            28.9791173,
+            41.0075826
+          ],
+          [
+            28.9787272,
+            41.0077923
+          ],
+          [
+            28.9784528,
+            41.0079392
+          ],
+          [
+            28.9783249,
+            41.0080124
+          ]
+        ]
+      },
+      "length_m": 81.89,
+      "directed": false,
+      "direction_uncertain": true,
+      "pedestrian_allowed": true,
+      "hard_blocked_obstruction": null,
+      "surface_type": "paving_stones",
+      "width_m": null,
+      "slope_pct": null,
+      "step_m": null,
+      "surface_rating_0_100": null,
+      "obstacle_rating_0_100": null,
+      "crossing_rating_0_100": null,
+      "network_rating_0_100": null,
+      "evidence_refs": [
+        "EV_OSM_SULTANAHMET_PEDESTRIAN_V1_TAGS",
+        "EV_OSM_SULTANAHMET_PEDESTRIAN_V1_UNMEASURED"
+      ],
+      "source_type": "osm",
+      "notes": "OSM highway=footway"
+    },
+    {
+      "id": "OSM_W_25542622",
+      "name": "Inçili Çavuş Sokağı",
+      "from_node": "OSM_N_275612347",
+      "to_node": "OSM_N_278366570",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            28.9764131,
+            41.0081991
+          ],
+          [
+            28.9765244,
+            41.0082036
+          ],
+          [
+            28.9767828,
+            41.0082073
+          ],
+          [
+            28.9769933,
+            41.0082187
+          ],
+          [
+            28.977277,
+            41.0082374
+          ],
+          [
+            28.9775603,
+            41.0082392
+          ]
+        ]
+      },
+      "length_m": 96.42,
+      "directed": false,
+      "direction_uncertain": true,
+      "pedestrian_allowed": true,
+      "hard_blocked_obstruction": null,
+      "surface_type": "paving_stones",
+      "width_m": null,
+      "slope_pct": null,
+      "step_m": null,
+      "surface_rating_0_100": null,
+      "obstacle_rating_0_100": null,
+      "crossing_rating_0_100": null,
+      "network_rating_0_100": null,
+      "evidence_refs": [
+        "EV_OSM_SULTANAHMET_PEDESTRIAN_V1_TAGS",
+        "EV_OSM_SULTANAHMET_PEDESTRIAN_V1_UNMEASURED"
+      ],
+      "source_type": "osm",
+      "notes": "OSM highway=pedestrian"
+    },
+    {
+      "id": "OSM_W_175514722",
+      "name": "Şeftali Sokağı",
+      "from_node": "OSM_N_278366570",
+      "to_node": "OSM_N_275610630",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            28.9775603,
+            41.0082392
+          ],
+          [
+            28.9776623,
+            41.0084125
+          ],
+          [
+            28.9778327,
+            41.0085347
+          ],
+          [
+            28.9778823,
+            41.0085702
+          ]
+        ]
+      },
+      "length_m": 46.55,
+      "directed": false,
+      "direction_uncertain": true,
+      "pedestrian_allowed": true,
+      "hard_blocked_obstruction": null,
+      "surface_type": "paving_stones",
+      "width_m": null,
+      "slope_pct": null,
+      "step_m": null,
+      "surface_rating_0_100": null,
+      "obstacle_rating_0_100": null,
+      "crossing_rating_0_100": null,
+      "network_rating_0_100": null,
+      "evidence_refs": [
+        "EV_OSM_SULTANAHMET_PEDESTRIAN_V1_TAGS",
+        "EV_OSM_SULTANAHMET_PEDESTRIAN_V1_UNMEASURED"
+      ],
+      "source_type": "osm",
+      "notes": "OSM highway=pedestrian"
+    },
+    {
+      "id": "OSM_W_228358151",
+      "name": "Şeftali Sokağı",
+      "from_node": "OSM_N_278366570",
+      "to_node": "OSM_N_11005974944",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            28.9775603,
+            41.0082392
+          ],
+          [
+            28.9775358,
+            41.0080976
+          ],
+          [
+            28.9775011,
+            41.007896
+          ]
+        ]
+      },
+      "length_m": 38.48,
+      "directed": false,
+      "direction_uncertain": true,
+      "pedestrian_allowed": true,
+      "hard_blocked_obstruction": null,
+      "surface_type": null,
+      "width_m": null,
+      "slope_pct": null,
+      "step_m": null,
+      "surface_rating_0_100": null,
+      "obstacle_rating_0_100": null,
+      "crossing_rating_0_100": null,
+      "network_rating_0_100": null,
+      "evidence_refs": [
+        "EV_OSM_SULTANAHMET_PEDESTRIAN_V1_TAGS",
+        "EV_OSM_SULTANAHMET_PEDESTRIAN_V1_UNMEASURED"
+      ],
+      "source_type": "osm",
+      "notes": "OSM highway=pedestrian"
+    },
+    {
+      "id": "OSM_W_228463988",
+      "name": "Divanyolu Caddesi",
+      "from_node": "OSM_N_13431435320",
+      "to_node": "OSM_N_13360138024",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            28.9758859,
+            41.0080363
+          ],
+          [
+            28.9759973,
+            41.0080247
+          ],
+          [
+            28.9763996,
+            41.0079716
+          ],
+          [
+            28.9765113,
+            41.0079528
+          ],
+          [
+            28.9774879,
+            41.007815
+          ],
+          [
+            28.9776101,
+            41.0078042
+          ],
+          [
+            28.977743,
+            41.0078044
+          ],
+          [
+            28.9778588,
+            41.007818
+          ],
+          [
+            28.9779502,
+            41.0078369
+          ],
+          [
+            28.9781202,
+            41.0079001
+          ],
+          [
+            28.978188,
+            41.0079357
+          ],
+          [
+            28.9782733,
+            41.0079884
+          ]
+        ]
+      },
+      "length_m": 208.02,
+      "directed": false,
+      "direction_uncertain": true,
+      "pedestrian_allowed": true,
+      "hard_blocked_obstruction": null,
+      "surface_type": "sett",
+      "width_m": null,
+      "slope_pct": null,
+      "step_m": null,
+      "surface_rating_0_100": null,
+      "obstacle_rating_0_100": null,
+      "crossing_rating_0_100": null,
+      "network_rating_0_100": null,
+      "evidence_refs": [
+        "EV_OSM_SULTANAHMET_PEDESTRIAN_V1_TAGS",
+        "EV_OSM_SULTANAHMET_PEDESTRIAN_V1_UNMEASURED"
+      ],
+      "source_type": "osm",
+      "notes": "OSM highway=footway"
+    },
+    {
+      "id": "OSM_W_303332725",
+      "name": null,
+      "from_node": "OSM_N_3186367011",
+      "to_node": "OSM_N_3076865682",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            28.9784528,
+            41.0079392
+          ],
+          [
+            28.9783511,
+            41.0078216
+          ],
+          [
+            28.9783073,
+            41.0077709
+          ],
+          [
+            28.9786164,
+            41.0076171
+          ],
+          [
+            28.978925,
+            41.0074667
+          ]
+        ]
+      },
+      "length_m": 84.24,
+      "directed": false,
+      "direction_uncertain": true,
+      "pedestrian_allowed": true,
+      "hard_blocked_obstruction": null,
+      "surface_type": "paving_stones",
+      "width_m": null,
+      "slope_pct": null,
+      "step_m": null,
+      "surface_rating_0_100": null,
+      "obstacle_rating_0_100": null,
+      "crossing_rating_0_100": null,
+      "network_rating_0_100": null,
+      "evidence_refs": [
+        "EV_OSM_SULTANAHMET_PEDESTRIAN_V1_TAGS",
+        "EV_OSM_SULTANAHMET_PEDESTRIAN_V1_UNMEASURED"
+      ],
+      "source_type": "osm",
+      "notes": "OSM highway=footway"
+    },
+    {
+      "id": "OSM_W_335371734",
+      "name": null,
+      "from_node": "OSM_N_3186367011",
+      "to_node": "OSM_N_3186367010",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            28.9784528,
+            41.0079392
+          ],
+          [
+            28.9786035,
+            41.0081445
+          ],
+          [
+            28.9786346,
+            41.0081869
+          ]
+        ]
+      },
+      "length_m": 31.49,
+      "directed": false,
+      "direction_uncertain": true,
+      "pedestrian_allowed": true,
+      "hard_blocked_obstruction": null,
+      "surface_type": "paving_stones",
+      "width_m": null,
+      "slope_pct": null,
+      "step_m": null,
+      "surface_rating_0_100": null,
+      "obstacle_rating_0_100": null,
+      "crossing_rating_0_100": null,
+      "network_rating_0_100": null,
+      "evidence_refs": [
+        "EV_OSM_SULTANAHMET_PEDESTRIAN_V1_TAGS",
+        "EV_OSM_SULTANAHMET_PEDESTRIAN_V1_UNMEASURED"
+      ],
+      "source_type": "osm",
+      "notes": "OSM highway=footway"
+    },
+    {
+      "id": "OSM_W_338659197",
+      "name": "Alemdar Caddesi",
+      "from_node": "OSM_N_2426682427",
+      "to_node": "OSM_N_6901754440",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            28.9783645,
+            41.0081539
+          ],
+          [
+            28.9784116,
+            41.0082387
+          ],
+          [
+            28.978435,
+            41.008286
+          ],
+          [
+            28.9784848,
+            41.0083876
+          ],
+          [
+            28.9785178,
+            41.0084712
+          ],
+          [
+            28.978531,
+            41.0085421
+          ],
+          [
+            28.9786285,
+            41.0094263
+          ],
+          [
+            28.9787086,
+            41.0100635
+          ],
+          [
+            28.9787273,
+            41.0101942
+          ],
+          [
+            28.9787318,
+            41.0104137
+          ],
+          [
+            28.9787244,
+            41.0104497
+          ]
+        ]
+      },
+      "length_m": 258.45,
+      "directed": false,
+      "direction_uncertain": true,
+      "pedestrian_allowed": null,
+      "hard_blocked_obstruction": null,
+      "surface_type": "asphalt",
+      "width_m": null,
+      "slope_pct": null,
+      "step_m": null,
+      "surface_rating_0_100": null,
+      "obstacle_rating_0_100": null,
+      "crossing_rating_0_100": null,
+      "network_rating_0_100": null,
+      "evidence_refs": [
+        "EV_OSM_SULTANAHMET_PEDESTRIAN_V1_TAGS",
+        "EV_OSM_SULTANAHMET_PEDESTRIAN_V1_UNMEASURED"
+      ],
+      "source_type": "osm",
+      "notes": "OSM highway=unclassified; OSM road centreline without mapped sidewalk/foot tags; pedestrian passability unknown."
+    },
+    {
+      "id": "OSM_W_338677186",
+      "name": "Yerebatan Caddesi",
+      "from_node": "OSM_N_2426682427",
+      "to_node": "OSM_N_3179959794",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            28.9783645,
+            41.0081539
+          ],
+          [
+            28.9783342,
+            41.0081812
+          ],
+          [
+            28.978258,
+            41.0082496
+          ],
+          [
+            28.9782224,
+            41.0082817
+          ],
+          [
+            28.9781958,
+            41.0083049
+          ],
+          [
+            28.9780823,
+            41.0084038
+          ],
+          [
+            28.9780208,
+            41.008455
+          ],
+          [
+            28.9778823,
+            41.0085702
+          ],
+          [
+            28.9776818,
+            41.0087438
+          ],
+          [
+            28.9768869,
+            41.0094326
+          ],
+          [
+            28.9764683,
+            41.0097552
+          ],
+          [
+            28.9764248,
+            41.0097888
+          ]
+        ]
+      },
+      "length_m": 244.08,
+      "directed": false,
+      "direction_uncertain": true,
+      "pedestrian_allowed": true,
+      "hard_blocked_obstruction": null,
+      "surface_type": "sett",
+      "width_m": null,
+      "slope_pct": null,
+      "step_m": null,
+      "surface_rating_0_100": null,
+      "obstacle_rating_0_100": null,
+      "crossing_rating_0_100": null,
+      "network_rating_0_100": null,
+      "evidence_refs": [
+        "EV_OSM_SULTANAHMET_PEDESTRIAN_V1_TAGS",
+        "EV_OSM_SULTANAHMET_PEDESTRIAN_V1_UNMEASURED"
+      ],
+      "source_type": "osm",
+      "notes": "OSM highway=pedestrian"
+    },
+    {
+      "id": "OSM_W_484934943",
+      "name": "Atmeydanı Caddesi",
+      "from_node": "OSM_N_31678611",
+      "to_node": "OSM_N_13360138024",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            28.9770894,
+            41.0072204
+          ],
+          [
+            28.9771856,
+            41.0073171
+          ],
+          [
+            28.9772769,
+            41.0074023
+          ],
+          [
+            28.9773446,
+            41.0074523
+          ],
+          [
+            28.9774043,
+            41.0074913
+          ],
+          [
+            28.9774821,
+            41.0075321
+          ],
+          [
+            28.9775844,
+            41.007581
+          ],
+          [
+            28.9778972,
+            41.0077231
+          ],
+          [
+            28.9779809,
+            41.0077611
+          ],
+          [
+            28.9780162,
+            41.0077789
+          ],
+          [
+            28.9780742,
+            41.007808
+          ],
+          [
+            28.978157,
+            41.0078621
+          ],
+          [
+            28.9782246,
+            41.0079294
+          ],
+          [
+            28.9782733,
+            41.0079884
+          ]
+        ]
+      },
+      "length_m": 132.86,
+      "directed": false,
+      "direction_uncertain": true,
+      "pedestrian_allowed": true,
+      "hard_blocked_obstruction": null,
+      "surface_type": "paving_stones",
+      "width_m": null,
+      "slope_pct": null,
+      "step_m": null,
+      "surface_rating_0_100": null,
+      "obstacle_rating_0_100": null,
+      "crossing_rating_0_100": null,
+      "network_rating_0_100": null,
+      "evidence_refs": [
+        "EV_OSM_SULTANAHMET_PEDESTRIAN_V1_TAGS",
+        "EV_OSM_SULTANAHMET_PEDESTRIAN_V1_UNMEASURED"
+      ],
+      "source_type": "osm",
+      "notes": "OSM highway=pedestrian"
+    },
+    {
+      "id": "OSM_W_932895832",
+      "name": null,
+      "from_node": "OSM_N_2371446932",
+      "to_node": "OSM_N_2426682427",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            28.9783023,
+            41.0080234
+          ],
+          [
+            28.9783418,
+            41.008083
+          ],
+          [
+            28.9783645,
+            41.0081539
+          ]
+        ]
+      },
+      "length_m": 15.52,
+      "directed": false,
+      "direction_uncertain": true,
+      "pedestrian_allowed": true,
+      "hard_blocked_obstruction": null,
+      "surface_type": "asphalt",
+      "width_m": null,
+      "slope_pct": null,
+      "step_m": null,
+      "surface_rating_0_100": null,
+      "obstacle_rating_0_100": null,
+      "crossing_rating_0_100": null,
+      "network_rating_0_100": null,
+      "evidence_refs": [
+        "EV_OSM_SULTANAHMET_PEDESTRIAN_V1_TAGS",
+        "EV_OSM_SULTANAHMET_PEDESTRIAN_V1_UNMEASURED"
+      ],
+      "source_type": "osm",
+      "notes": "OSM highway=unclassified"
+    },
+    {
+      "id": "OSM_W_1184852566",
+      "name": null,
+      "from_node": "OSM_N_11005974938",
+      "to_node": "OSM_N_11005974936",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            28.9779708,
+            41.0084198
+          ],
+          [
+            28.9780208,
+            41.008455
+          ]
+        ]
+      },
+      "length_m": 5.74,
+      "directed": false,
+      "direction_uncertain": true,
+      "pedestrian_allowed": true,
+      "hard_blocked_obstruction": null,
+      "surface_type": null,
+      "width_m": null,
+      "slope_pct": null,
+      "step_m": null,
+      "surface_rating_0_100": null,
+      "obstacle_rating_0_100": null,
+      "crossing_rating_0_100": null,
+      "network_rating_0_100": null,
+      "evidence_refs": [
+        "EV_OSM_SULTANAHMET_PEDESTRIAN_V1_TAGS",
+        "EV_OSM_SULTANAHMET_PEDESTRIAN_V1_UNMEASURED"
+      ],
+      "source_type": "osm",
+      "notes": "OSM highway=footway"
+    },
+    {
+      "id": "OSM_W_1184852567",
+      "name": null,
+      "from_node": "OSM_N_11005974937",
+      "to_node": "OSM_N_8602048881",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            28.9778327,
+            41.0085347
+          ],
+          [
+            28.9779708,
+            41.0084198
+          ],
+          [
+            28.9781562,
+            41.0082439
+          ],
+          [
+            28.9781156,
+            41.0081167
+          ],
+          [
+            28.9780661,
+            41.0080379
+          ],
+          [
+            28.978007,
+            41.0079753
+          ],
+          [
+            28.9779328,
+            41.0079373
+          ],
+          [
+            28.9779,
+            41.007926
+          ],
+          [
+            28.9778399,
+            41.0079157
+          ],
+          [
+            28.9777129,
+            41.0078996
+          ],
+          [
+            28.9775011,
+            41.007896
+          ],
+          [
+            28.9764067,
+            41.0080323
+          ],
+          [
+            28.9758967,
+            41.0081113
+          ]
+        ]
+      },
+      "length_m": 256.1,
+      "directed": false,
+      "direction_uncertain": true,
+      "pedestrian_allowed": true,
+      "hard_blocked_obstruction": null,
+      "surface_type": null,
+      "width_m": null,
+      "slope_pct": null,
+      "step_m": null,
+      "surface_rating_0_100": null,
+      "obstacle_rating_0_100": null,
+      "crossing_rating_0_100": null,
+      "network_rating_0_100": null,
+      "evidence_refs": [
+        "EV_OSM_SULTANAHMET_PEDESTRIAN_V1_TAGS",
+        "EV_OSM_SULTANAHMET_PEDESTRIAN_V1_UNMEASURED"
+      ],
+      "source_type": "osm",
+      "notes": "OSM highway=footway"
+    },
+    {
+      "id": "OSM_W_1385142580_a",
+      "name": "Sultanahmet Meydanı",
+      "from_node": "OSM_N_13360138011",
+      "to_node": "OSM_N_3186367010",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            28.9742942,
+            41.0053368
+          ],
+          [
+            28.9743087,
+            41.0053288
+          ],
+          [
+            28.9746054,
+            41.0051642
+          ],
+          [
+            28.9748598,
+            41.0050232
+          ],
+          [
+            28.9749072,
+            41.0049969
+          ],
+          [
+            28.9754247,
+            41.0054319
+          ],
+          [
+            28.9754555,
+            41.0054623
+          ],
+          [
+            28.9754955,
+            41.0055018
+          ],
+          [
+            28.9759673,
+            41.0059678
+          ],
+          [
+            28.9765671,
+            41.0065601
+          ],
+          [
+            28.9766014,
+            41.006594
+          ],
+          [
+            28.9766206,
+            41.0066111
+          ],
+          [
+            28.9770746,
+            41.0071542
+          ],
+          [
+            28.9771167,
+            41.0072044
+          ],
+          [
+            28.9771392,
+            41.0072312
+          ],
+          [
+            28.9772115,
+            41.007302
+          ],
+          [
+            28.97727,
+            41.0073593
+          ],
+          [
+            28.9773038,
+            41.0073748
+          ],
+          [
+            28.9783239,
+            41.0078351
+          ],
+          [
+            28.9783511,
+            41.0078216
+          ],
+          [
+            28.9786514,
+            41.0076724
+          ],
+          [
+            28.9790303,
+            41.007485
+          ],
+          [
+            28.9790551,
+            41.0074727
+          ],
+          [
+            28.9791301,
+            41.0074356
+          ],
+          [
+            28.9790707,
+            41.0073661
+          ],
+          [
+            28.9794109,
+            41.0071926
+          ],
+          [
+            28.9795122,
+            41.007141
+          ],
+          [
+            28.9795515,
+            41.0071209
+          ],
+          [
+            28.9799526,
+            41.007471
+          ],
+          [
+            28.9799142,
+            41.0074923
+          ],
+          [
+            28.979819,
+            41.007545
+          ],
+          [
+            28.9789211,
+            41.0080322
+          ],
+          [
+            28.9786346,
+            41.0081869
+          ]
+        ]
+      },
+      "length_m": 823.07,
+      "directed": false,
+      "direction_uncertain": true,
+      "pedestrian_allowed": true,
+      "hard_blocked_obstruction": null,
+      "surface_type": "paving_stones",
+      "width_m": null,
+      "slope_pct": null,
+      "step_m": null,
+      "surface_rating_0_100": null,
+      "obstacle_rating_0_100": null,
+      "crossing_rating_0_100": null,
+      "network_rating_0_100": null,
+      "evidence_refs": [
+        "EV_OSM_SULTANAHMET_PEDESTRIAN_V1_TAGS",
+        "EV_OSM_SULTANAHMET_PEDESTRIAN_V1_UNMEASURED"
+      ],
+      "source_type": "osm",
+      "notes": "OSM highway=pedestrian"
+    },
+    {
+      "id": "OSM_W_1385142580_b",
+      "name": "Sultanahmet Meydanı",
+      "from_node": "OSM_N_3186367010",
+      "to_node": "OSM_N_13360138011",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            28.9786346,
+            41.0081869
+          ],
+          [
+            28.9785809,
+            41.0082168
+          ],
+          [
+            28.9784763,
+            41.0082307
+          ],
+          [
+            28.9784603,
+            41.0082328
+          ],
+          [
+            28.9784537,
+            41.0082229
+          ],
+          [
+            28.978314,
+            41.0080177
+          ],
+          [
+            28.9782985,
+            41.0080059
+          ],
+          [
+            28.9782733,
+            41.0079884
+          ],
+          [
+            28.978156,
+            41.0079064
+          ],
+          [
+            28.9779459,
+            41.0078256
+          ],
+          [
+            28.977748,
+            41.0077941
+          ],
+          [
+            28.9775415,
+            41.0077915
+          ],
+          [
+            28.9774808,
+            41.0077864
+          ],
+          [
+            28.9770662,
+            41.0078501
+          ],
+          [
+            28.9765211,
+            41.0079339
+          ],
+          [
+            28.9763438,
+            41.0079612
+          ],
+          [
+            28.9764674,
+            41.0078866
+          ],
+          [
+            28.9765101,
+            41.0078166
+          ],
+          [
+            28.9765228,
+            41.0077073
+          ],
+          [
+            28.9765184,
+            41.0076344
+          ],
+          [
+            28.9765101,
+            41.0076052
+          ],
+          [
+            28.9764968,
+            41.0075584
+          ],
+          [
+            28.9764752,
+            41.0074924
+          ],
+          [
+            28.9764216,
+            41.0074044
+          ],
+          [
+            28.9763783,
+            41.0073587
+          ],
+          [
+            28.9762904,
+            41.007266
+          ],
+          [
+            28.9761029,
+            41.0070681
+          ],
+          [
+            28.9759672,
+            41.0069249
+          ],
+          [
+            28.9752308,
+            41.0062277
+          ],
+          [
+            28.9751571,
+            41.0061631
+          ],
+          [
+            28.974699,
+            41.005762
+          ],
+          [
+            28.974267,
+            41.0053659
+          ],
+          [
+            28.9742942,
+            41.0053368
+          ]
+        ]
+      },
+      "length_m": 580.66,
+      "directed": false,
+      "direction_uncertain": true,
+      "pedestrian_allowed": true,
+      "hard_blocked_obstruction": null,
+      "surface_type": "paving_stones",
+      "width_m": null,
+      "slope_pct": null,
+      "step_m": null,
+      "surface_rating_0_100": null,
+      "obstacle_rating_0_100": null,
+      "crossing_rating_0_100": null,
+      "network_rating_0_100": null,
+      "evidence_refs": [
+        "EV_OSM_SULTANAHMET_PEDESTRIAN_V1_TAGS",
+        "EV_OSM_SULTANAHMET_PEDESTRIAN_V1_UNMEASURED"
+      ],
+      "source_type": "osm",
+      "notes": "OSM highway=pedestrian"
+    },
+    {
+      "id": "OSM_W_1464529176",
+      "name": null,
+      "from_node": "OSM_N_11165697767",
+      "to_node": "OSM_N_13745067651",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            28.978592,
+            41.0105281
+          ],
+          [
+            28.9786333,
+            41.0104982
+          ],
+          [
+            28.9786579,
+            41.0104651
+          ],
+          [
+            28.9786663,
+            41.0104006
+          ],
+          [
+            28.9786644,
+            41.0103059
+          ],
+          [
+            28.9786441,
+            41.0102085
+          ],
+          [
+            28.9786423,
+            41.010111
+          ],
+          [
+            28.9786423,
+            41.0100192
+          ],
+          [
+            28.9785921,
+            41.0096201
+          ],
+          [
+            28.9784597,
+            41.0085687
+          ],
+          [
+            28.978432,
+            41.008456
+          ],
+          [
+            28.9783877,
+            41.0083711
+          ],
+          [
+            28.9782593,
+            41.0083027
+          ]
+        ]
+      },
+      "length_m": 256.87,
+      "directed": false,
+      "direction_uncertain": true,
+      "pedestrian_allowed": true,
+      "hard_blocked_obstruction": null,
+      "surface_type": null,
+      "width_m": null,
+      "slope_pct": null,
+      "step_m": null,
+      "surface_rating_0_100": null,
+      "obstacle_rating_0_100": null,
+      "crossing_rating_0_100": null,
+      "network_rating_0_100": null,
+      "evidence_refs": [
+        "EV_OSM_SULTANAHMET_PEDESTRIAN_V1_TAGS",
+        "EV_OSM_SULTANAHMET_PEDESTRIAN_V1_UNMEASURED"
+      ],
+      "source_type": "osm",
+      "notes": "OSM highway=footway"
+    },
+    {
+      "id": "OSM_W_1464536172",
+      "name": null,
+      "from_node": "OSM_N_13433942457",
+      "to_node": "OSM_N_11005974939",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            28.9784694,
+            41.008217
+          ],
+          [
+            28.9784537,
+            41.0082229
+          ],
+          [
+            28.9784393,
+            41.0082283
+          ],
+          [
+            28.9784116,
+            41.0082387
+          ],
+          [
+            28.9783772,
+            41.0082517
+          ],
+          [
+            28.9782593,
+            41.0083027
+          ],
+          [
+            28.9782224,
+            41.0082817
+          ],
+          [
+            28.9781562,
+            41.0082439
+          ]
+        ]
+      },
+      "length_m": 30.89,
+      "directed": false,
+      "direction_uncertain": true,
+      "pedestrian_allowed": true,
+      "hard_blocked_obstruction": null,
+      "surface_type": null,
+      "width_m": null,
+      "slope_pct": null,
+      "step_m": null,
+      "surface_rating_0_100": null,
+      "obstacle_rating_0_100": null,
+      "crossing_rating_0_100": null,
+      "network_rating_0_100": null,
+      "evidence_refs": [
+        "EV_OSM_SULTANAHMET_PEDESTRIAN_V1_TAGS",
+        "EV_OSM_SULTANAHMET_PEDESTRIAN_V1_UNMEASURED"
+      ],
+      "source_type": "osm",
+      "notes": "OSM highway=footway"
+    },
+    {
+      "id": "OSM_W_1464536188",
+      "name": null,
+      "from_node": "OSM_N_13360138024",
+      "to_node": "OSM_N_2371446932",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            28.9782733,
+            41.0079884
+          ],
+          [
+            28.9783023,
+            41.0080234
+          ]
+        ]
+      },
+      "length_m": 4.59,
+      "directed": false,
+      "direction_uncertain": true,
+      "pedestrian_allowed": true,
+      "hard_blocked_obstruction": null,
+      "surface_type": "paving_stones",
+      "width_m": null,
+      "slope_pct": null,
+      "step_m": null,
+      "surface_rating_0_100": null,
+      "obstacle_rating_0_100": null,
+      "crossing_rating_0_100": null,
+      "network_rating_0_100": null,
+      "evidence_refs": [
+        "EV_OSM_SULTANAHMET_PEDESTRIAN_V1_TAGS",
+        "EV_OSM_SULTANAHMET_PEDESTRIAN_V1_UNMEASURED"
+      ],
+      "source_type": "osm",
+      "notes": "OSM highway=pedestrian"
+    },
+    {
+      "id": "OSM_W_1465114532",
+      "name": "Ayasofya Meydanı",
+      "from_node": "OSM_N_13433942458",
+      "to_node": "OSM_N_2371446932",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            28.9783249,
+            41.0080124
+          ],
+          [
+            28.978314,
+            41.0080177
+          ],
+          [
+            28.9783023,
+            41.0080234
+          ]
+        ]
+      },
+      "length_m": 2.26,
+      "directed": false,
+      "direction_uncertain": true,
+      "pedestrian_allowed": true,
+      "hard_blocked_obstruction": null,
+      "surface_type": "paving_stones",
+      "width_m": null,
+      "slope_pct": null,
+      "step_m": null,
+      "surface_rating_0_100": null,
+      "obstacle_rating_0_100": null,
+      "crossing_rating_0_100": null,
+      "network_rating_0_100": null,
+      "evidence_refs": [
+        "EV_OSM_SULTANAHMET_PEDESTRIAN_V1_TAGS",
+        "EV_OSM_SULTANAHMET_PEDESTRIAN_V1_UNMEASURED"
+      ],
+      "source_type": "osm",
+      "notes": "OSM highway=pedestrian"
+    },
+    {
+      "id": "OSM_W_1465114534",
+      "name": null,
+      "from_node": "OSM_N_13433942469",
+      "to_node": "OSM_N_13433942458",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            28.9786051,
+            41.008502
+          ],
+          [
+            28.9785852,
+            41.0084474
+          ],
+          [
+            28.9784763,
+            41.0082307
+          ],
+          [
+            28.9784694,
+            41.008217
+          ],
+          [
+            28.9784182,
+            41.0081353
+          ],
+          [
+            28.9783249,
+            41.0080124
+          ]
+        ]
+      },
+      "length_m": 59.5,
+      "directed": false,
+      "direction_uncertain": true,
+      "pedestrian_allowed": true,
+      "hard_blocked_obstruction": null,
+      "surface_type": null,
+      "width_m": null,
+      "slope_pct": null,
+      "step_m": null,
+      "surface_rating_0_100": null,
+      "obstacle_rating_0_100": null,
+      "crossing_rating_0_100": null,
+      "network_rating_0_100": null,
+      "evidence_refs": [
+        "EV_OSM_SULTANAHMET_PEDESTRIAN_V1_TAGS",
+        "EV_OSM_SULTANAHMET_PEDESTRIAN_V1_UNMEASURED"
+      ],
+      "source_type": "osm",
+      "notes": "OSM highway=footway"
+    },
+    {
+      "id": "OSM_W_1487362892",
+      "name": null,
+      "from_node": "OSM_N_1909688087",
+      "to_node": "OSM_N_11005974938",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            28.9779664,
+            41.0084167
+          ],
+          [
+            28.9779708,
+            41.0084198
+          ]
+        ]
+      },
+      "length_m": 0.51,
+      "directed": true,
+      "direction_uncertain": false,
+      "pedestrian_allowed": true,
+      "hard_blocked_obstruction": null,
+      "surface_type": null,
+      "width_m": null,
+      "slope_pct": null,
+      "step_m": null,
+      "surface_rating_0_100": null,
+      "obstacle_rating_0_100": null,
+      "crossing_rating_0_100": null,
+      "network_rating_0_100": null,
+      "evidence_refs": [
+        "EV_OSM_SULTANAHMET_PEDESTRIAN_V1_TAGS",
+        "EV_OSM_SULTANAHMET_PEDESTRIAN_V1_UNMEASURED"
+      ],
+      "source_type": "osm",
+      "notes": "OSM highway=footway"
+    },
+    {
+      "id": "OSM_W_1590411413",
+      "name": null,
+      "from_node": "OSM_N_13433942457",
+      "to_node": "OSM_N_14457664454",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            28.9784694,
+            41.008217
+          ],
+          [
+            28.9786035,
+            41.0081445
+          ],
+          [
+            28.9788877,
+            41.0079907
+          ],
+          [
+            28.979289,
+            41.0077737
+          ],
+          [
+            28.9798738,
+            41.0074574
+          ]
+        ]
+      },
+      "length_m": 144.99,
+      "directed": false,
+      "direction_uncertain": true,
+      "pedestrian_allowed": true,
+      "hard_blocked_obstruction": null,
+      "surface_type": null,
+      "width_m": null,
+      "slope_pct": null,
+      "step_m": null,
+      "surface_rating_0_100": null,
+      "obstacle_rating_0_100": null,
+      "crossing_rating_0_100": null,
+      "network_rating_0_100": null,
+      "evidence_refs": [
+        "EV_OSM_SULTANAHMET_PEDESTRIAN_V1_TAGS",
+        "EV_OSM_SULTANAHMET_PEDESTRIAN_V1_UNMEASURED"
+      ],
+      "source_type": "osm",
+      "notes": "OSM highway=footway"
+    }
+  ]
+}
