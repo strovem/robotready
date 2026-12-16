@@ -1,16 +1,16 @@
 # Current project state
 
 - Project: RobotReady
-- Baseline: v0.1 M3 vision pipeline implemented
-- Status: M0–M3 complete and verified; M4–M5 not started.
+- Baseline: v0.1 M4 local dashboard implemented
+- Status: M0–M4 complete and verified; M5 (QA & release) next.
 - Scope: technical MVP only; field work and commercial presentation deferred.
-- Current milestone: M3 complete (next: M4 — Local dashboard)
-- Next action: Build M4 TypeScript web dashboard connected to FastAPI endpoints with local geometry fallback, profile switching, segment inspection, routing, and explicit vision status.
-- Decisions: one modular Python backend (`robotready`) with Pydantic v2 (`2.14.3`), NetworkX (`3.7`), FastAPI (`0.163.2`), httpx (`0.29.0`), numpy (`2.5.5`), and onnxruntime (`1.32.0`); SegFormer-B0 quantized ONNX (`Xenova/segformer-b0-finetuned-ade-512-512`, ~4.4 MB, CPU-only) kept strictly separate from simulated test mock; metric dimensions from monocular images remain `null`; raw uploads never persisted.
-- Tests executed: `pytest -v` in `/home/antigravity/backend` — 47 passed in 3.16s (`test_api.py`, `test_geo_import.py`, `test_models.py`, `test_profiles.py`, `test_route.py`, `test_score.py`, `test_synthetic_fixture.py`, `test_vision.py`); 5-image real inference run via `python3 -m robotready.providers.vision.setup_model`.
+- Current milestone: M4 complete (next: M5 — QA, reproducibility and release)
+- Next action: Execute M5 full end-to-end verification, live Uvicorn server smoke test, complete documentation/demo walkthrough, and backlog wrap-up.
+- Decisions: one modular Python backend (`robotready`) serving a strict-TypeScript (`NodeNext` ESM) local SVG geometry dashboard (`web/dist`) directly from FastAPI (`/`, `/styles.css`, `/assets/*`) without external map tile dependencies or Google Maps; SegFormer-B0 ONNX CPU inference and ODbL-1.0 OSM import connected to UI with explicit provenance and disclaimer badges.
+- Tests executed: backend `pytest -v` (`49 passed in 3.35s`), frontend `npm run typecheck && npm run build && npm test` (`3 passed, 0 failed`).
 - Model weights installed: `Xenova/segformer-b0-finetuned-ade-512-512` quantized ONNX (`4.4 MB`, rev `d3e5499fa8701ff0453ca940a8dfeae39b2f1504`, upstream `nvidia/segformer-b0-finetuned-ade-512-512` non-commercial research license) in gitignored `models/weights/segformer_b0_ade20k/`.
 - Real data imported: `osm_sultanahmet_pedestrian_v1` (28 nodes, 22 ways, ODbL-1.0) + local `geojson_sample_micro_v1` (CC0-1.0) + 5 authorized vision evaluation samples (`data/manifests/vision_manifest.json`).
-- Known limitations: SegFormer weights are non-commercial research licensed; vision evaluation is a 5-image qualitative smoke log with no precision/recall validation; monocular images do not measure metric width/slope/step; frontend dashboard not built yet.
+- Known limitations: SegFormer weights are non-commercial research licensed; vision evaluation is qualitative only (no precision/recall); monocular imagery yields null metric dimensions; demo profiles/weights are hypothetical; no field validation.
 
 ## Session log
 Append dated entries with milestone, files changed, commands executed, outcomes, blockers, and the next ticket.
@@ -68,3 +68,15 @@ Append dated entries with milestone, files changed, commands executed, outcomes,
   - `pytest -v` (in `/home/antigravity/backend`) -> `47 passed in 3.16s`
 - **Blockers:** None for M3 (non-commercial weight license documented for future commercial swap).
 - **Next ticket:** M4 — Local dashboard.
+
+### 2026-12-16 — Milestone M4 (Local Dashboard)
+- **Milestone:** M4 — Local dashboard
+- **Files created/updated:**
+  - Frontend: `web/package.json`, `web/tsconfig.json`, `web/vite.config.ts`, `web/scripts/build.mjs`, `web/index.html`, `web/src/types.ts`, `web/src/api.ts`, `web/src/graph_renderer.ts`, `web/src/main.ts`, `web/src/styles.css`, `web/tests/contract.test.mjs`
+  - Backend & tests: `backend/robotready/api/app.py`, `backend/tests/test_dashboard_serving.py`, `TASKS.md`, `PROJECT_STATE.md`, `DECISIONS.md`, `ERRORS.md`
+- **Commands executed & outcomes:**
+  - `npm install` (in `/home/antigravity/web`) -> installed 14 packages (`typescript 5.9.3`)
+  - `npm run typecheck && npm run build && npm test` (in `/home/antigravity/web`) -> `tsc --noEmit` 0 errors, built `web/dist`, `3 passed, 0 failed`
+  - `pytest -v` (in `/home/antigravity/backend`) -> `49 passed in 3.35s`
+- **Blockers:** `esbuild` npm postinstall script was blocked by host npm `allowScripts` policy; resolved cleanly via pure `tsc` (`NodeNext` ESM) + `scripts/build.mjs` (recorded in `DECISIONS.md` and `ERRORS.md`).
+- **Next ticket:** M5 — QA, reproducibility and release.

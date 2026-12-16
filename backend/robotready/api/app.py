@@ -8,9 +8,12 @@ explicitly labeled simulated test stubs (`MockVisionProvider`).
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Literal
 
 from fastapi import FastAPI, File, HTTPException, Query, UploadFile
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 
 from robotready.core.profiles import get_default_profiles, get_profile_by_id
@@ -292,6 +295,19 @@ def create_app(
             raise HTTPException(status_code=status_code, detail=msg) from exc
         except VisionProviderUnavailableError as exc:
             raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+    web_dist = Path(__file__).resolve().parents[3] / "web" / "dist"
+    assets_dir = web_dist / "assets"
+    if web_dist.exists() and assets_dir.exists():
+        app.mount("/assets", StaticFiles(directory=str(assets_dir)), name="dashboard-assets")
+
+        @app.get("/", include_in_schema=False)
+        def serve_dashboard() -> FileResponse:
+            return FileResponse(web_dist / "index.html")
+
+        @app.get("/styles.css", include_in_schema=False)
+        def serve_dashboard_css() -> FileResponse:
+            return FileResponse(web_dist / "styles.css")
 
     return app
 

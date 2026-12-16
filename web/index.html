@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>RobotReady — Kentsel Yaya Ağı Karar Destek Paneli</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header class="top-bar">
+      <div class="brand-block">
+        <h1>RobotReady <span class="badge badge-version">v0.1 · Karar Destek Prototipi</span></h1>
+        <p class="subtitle">
+          Üretici bağımsız yaya segmenti uygunluğu, kanıt izlenebilirliği ve modellenmiş rota analizi
+        </p>
+      </div>
+      <div id="provenance-banner" class="provenance-banner" role="status" aria-live="polite">
+        Veri kaynağı yükleniyor...
+      </div>
+    </header>
+
+    <div id="global-error" class="alert alert-error hidden" role="alert"></div>
+
+    <main class="dashboard-grid">
+      <section class="panel controls-panel" aria-label="Veri Seti ve Robot Profili">
+        <h2>1. Veri Seti ve Hipotetik Robot Profili</h2>
+
+        <div class="field-group">
+          <label for="dataset-select">Veri Seti (Kaynak ve Lisans)</label>
+          <select id="dataset-select"></select>
+        </div>
+
+        <div id="dataset-meta" class="meta-box"></div>
+
+        <div class="field-group">
+          <label for="profile-select">Robot Profili (Hipotetik Demo Limitleri)</label>
+          <select id="profile-select"></select>
+        </div>
+
+        <div id="profile-summary" class="meta-box"></div>
+      </section>
+
+      <section class="panel map-panel" aria-label="Yerel Geometri Haritası">
+        <div class="panel-header">
+          <h2>2. Yerel Geometri Grafiği</h2>
+          <div class="legend" aria-label="Renk açıklaması">
+            <span class="legend-item"><i class="dot dot-compatible"></i>Uyumlu</span>
+            <span class="legend-item"><i class="dot dot-blocked"></i>Engelli</span>
+            <span class="legend-item"><i class="dot dot-unknown"></i>Bilinmeyen</span>
+            <span class="legend-item"><i class="dot dot-route"></i>Seçili Rota</span>
+          </div>
+        </div>
+
+        <p class="hint-text">
+          Harita karosu (tile) gerektirmez; WGS84 segment geometrisini doğrudan yerel SVG projeksiyonu ile çizer.
+          İncelemek istediğiniz segmente tıklayın veya Tab/Enter ile seçin.
+        </p>
+
+        <div id="graph-container" class="graph-container"></div>
+
+        <div class="table-wrapper">
+          <table class="segment-table" aria-label="Segment Değerlendirme Tablosu">
+            <thead>
+              <tr>
+                <th>Segment</th>
+                <th>Bağlantı</th>
+                <th>Uzunluk</th>
+                <th>Durum</th>
+                <th>Skor</th>
+                <th>Kapsam</th>
+              </tr>
+            </thead>
+            <tbody id="segment-table-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <aside class="panel inspector-panel" aria-label="Segment ve Kanıt İnceleme">
+        <h2>3. Segment Kanıt ve Belirsizlik Detayı</h2>
+        <div id="segment-detail-panel" class="detail-body">
+          <p class="empty-msg">İncelemek için grafikten veya tablodan bir segment seçin.</p>
+        </div>
+      </aside>
+
+      <section class="panel route-panel" aria-label="Modellenmiş Rota Planlayıcı">
+        <h2>4. Modellenmiş Rota Planlayıcı</h2>
+        <div class="route-form">
+          <div class="field-group">
+            <label for="start-node-select">Başlangıç Düğümü</label>
+            <select id="start-node-select"></select>
+          </div>
+          <div class="field-group">
+            <label for="end-node-select">Hedef Düğümü</label>
+            <select id="end-node-select"></select>
+          </div>
+          <div class="field-group">
+            <label for="route-mode-select">Rota Modu</label>
+            <select id="route-mode-select">
+              <option value="strict">strict (yalnızca doğrulanmış uyumlu)</option>
+              <option value="exploration_unverified">exploration_unverified (bilinmeyenleri uyarılı göster)</option>
+            </select>
+          </div>
+          <button id="plan-route-btn" type="button" class="btn-primary">
+            Rota Hesapla
+          </button>
+        </div>
+        <div id="route-result-box" class="result-box" aria-live="polite">
+          Başlangıç/hedef seçip "Rota Hesapla" düğmesine basın.
+        </div>
+      </section>
+
+      <section class="panel vision-panel" aria-label="Görüntü Analizi">
+        <h2>5. Görüntü Çıkarımı (SegFormer-B0 ONNX)</h2>
+        <div id="vision-status-box" class="meta-box">Görüntü sağlayıcısı kontrol ediliyor...</div>
+        <div class="vision-controls">
+          <div class="field-group">
+            <label for="vision-file-input">Görsel Yükle (JPEG/PNG/WEBP, maks 5 MB; diske kaydedilmez)</label>
+            <input id="vision-file-input" type="file" accept="image/jpeg,image/png,image/webp" />
+          </div>
+          <div class="field-group">
+            <label for="vision-mode-select">Çıkarım Modu</label>
+            <select id="vision-mode-select">
+              <option value="real">Gerçek Model (SegFormer-B0 ONNX CPU)</option>
+              <option value="mock">Simüle Test Mock (Gerçek Model Değil)</option>
+            </select>
+          </div>
+          <button id="vision-analyze-btn" type="button" class="btn-secondary">
+            Görseli Analiz Et
+          </button>
+        </div>
+        <div id="vision-result-box" class="result-box" aria-live="polite">
+          Görsel yüklendiğinde tespit edilen semantik sınıflar ve kanıt kaydı burada gösterilir.
+          Tek görselden metrik genişlik/eğim/basamak ölçümü üretilmez (null kalır).
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer-bar">
+      <span>RobotReady Teknik MVP · Karar destek amaçlı modellenmiş çıktılardır; sahada güvenlik/yasal onay değildir.</span>
+      <span id="attribution-footer"></span>
+    </footer>
+
+    <script type="module" src="/assets/main.js"></script>
+  </body>
+</html>

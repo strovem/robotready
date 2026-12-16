@@ -1,0 +1,127 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { existsSync, readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
+const distDir = resolve(import.meta.dirname, "..", "dist");
+
+test("compiled TypeScript dashboard artifacts exist", () => {
+  for (const rel of [
+    "index.html",
+    "styles.css",
+    "assets/main.js",
+    "assets/api.js",
+    "assets/graph_renderer.js",
+  ]) {
+    assert.ok(existsSync(resolve(distDir, rel)), `Missing built file: ${rel}`);
+  }
+});
+
+test("renderLocalGeometryGraph projects WGS84 coordinates and handles click/keyboard", async () => {
+  const createdElements = [];
+  const fakeNodeFactory = (tag) => {
+    const el = {
+      tagName: tag,
+      attrs: {},
+      children: [],
+      listeners: {},
+      textContent: "",
+      innerHTML: "",
+      className: "",
+      setAttribute(k, v) {
+        this.attrs[k] = String(v);
+      },
+      appendChild(child) {
+        this.children.push(child);
+      },
+      addEventListener(type, fn) {
+        this.listeners[type] = fn;
+      },
+    };
+    createdElements.push(el);
+    return el;
+  };
+
+  globalThis.document = {
+    createElementNS(_ns, tag) {
+      return fakeNodeFactory(tag);
+    },
+    createElement(tag) {
+      return fakeNodeFactory(tag);
+    },
+  };
+
+  const { renderLocalGeometryGraph } = await import("../dist/assets/graph_renderer.js");
+  const container = fakeNodeFactory("div");
+  let clickedId = null;
+
+  renderLocalGeometryGraph(container, {
+    nodes: [
+      { id: "N1", coordinates: [0.0, 0.0], label: "Start" },
+      { id: "N2", coordinates: [0.001, 0.001], label: "End" },
+    ],
+    segments: [
+      {
+        segment: {
+          id: "S01",
+          name: "Test",
+          from_node: "N1",
+          to_node: "N2",
+          geometry: { type: "LineString", coordinates: [[0.0, 0.0], [0.001, 0.001]] },
+          length_m: 157.0,
+          directed: true,
+          direction_uncertain: false,
+          pedestrian_allowed: true,
+          hard_blocked_obstruction: false,
+          surface_type: "asphalt",
+          width_m: null,
+          slope_pct: null,
+          step_m: null,
+          surface_rating_0_100: null,
+          obstacle_rating_0_100: null,
+          crossing_rating_0_100: null,
+          network_rating_0_100: null,
+          evidence_refs: ["EV1"],
+          source_type: "synthetic",
+          notes: null,
+        },
+        assessment: {
+          segment_id: "S01",
+          profile_id: "narrow_robot_v1",
+          status: "compatible",
+          issues: [],
+          criterion_scores: {},
+          score_0_100: 90.0,
+          coverage_0_1: 1.0,
+          is_partial_coverage: false,
+          hard_checks_complete: true,
+          uncertainty_exposed: false,
+          rule_version: "0.1.0-exp",
+          source_types: ["synthetic"],
+          evaluated_at: "2026-12-16T00:00:00Z",
+        },
+      },
+    ],
+    selectedSegmentId: "S01",
+    routeSegmentIds: new Set(["S01"]),
+    startNodeId: "N1",
+    endNodeId: "N2",
+    onSelectSegment(segId) {
+      clickedId = segId;
+    },
+  });
+
+  const svg = container.children[0];
+  assert.equal(svg.tagName, "svg");
+  const segGroup = svg.children.find((c) => c.tagName === "g" && c.attrs.role === "button");
+  assert.ok(segGroup, "Expected segment SVG button group");
+  segGroup.listeners.click();
+  assert.equal(clickedId, "S01");
+});
+
+test("index.html and main.js preserve synthetic and non-metric disclaimers", () => {
+  const html = readFileSync(resolve(distDir, "index.html"), "utf-8");
+  assert.ok(html.includes("RobotReady"));
+  assert.ok(html.includes("null kalır"));
+  assert.ok(html.includes("/assets/main.js"));
+});

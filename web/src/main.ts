@@ -1,0 +1,484 @@
+import {
+  ApiError,
+  fetchDataset,
+  fetchDatasets,
+  fetchProfiles,
+  fetchSegmentAssessment,
+  fetchSegmentsWithAssessments,
+  fetchVisionStatus,
+  postRoute,
+  postVisionAnalyze,
+} from "./api.js";
+import { renderLocalGeometryGraph } from "./graph_renderer.js";
+import type {
+  AssessmentStatus,
+  DatasetSummary,
+  Measurement,
+  PedestrianNetworkDataset,
+  RobotProfile,
+  RouteMode,
+  RouteResult,
+  SegmentWithAssessment,
+  VisionStatusResponse,
+} from "./types.js";
+
+interface AppState {
+  datasets: DatasetSummary[];
+  profiles: RobotProfile[];
+  activeDatasetId: string;
+  activeProfileId: string;
+  dataset: PedestrianNetworkDataset | null;
+  segments: SegmentWithAssessment[];
+  selectedSegmentId: string | null;
+  lastRoute: RouteResult | null;
+  visionStatus: VisionStatusResponse | null;
+}
+
+const state: AppState = {
+  datasets: [],
+  profiles: [],
+  activeDatasetId: "synthetic_urban_grid_v0_1",
+  activeProfileId: "narrow_robot_v1",
+  dataset: null,
+  segments: [],
+  selectedSegmentId: null,
+  lastRoute: null,
+  visionStatus: null,
+};
+
+const el = <T extends HTMLElement>(id: string): T => {
+  const node = document.getElementById(id);
+  if (!node) throw new Error(`Missing DOM element #${id}`);
+  return node as T;
+};
+
+function showGlobalError(message: string | null): void {
+  const box = el<HTMLDivElement>("global-error");
+  if (!message) {
+    box.classList.add("hidden");
+    box.textContent = "";
+    return;
+  }
+  box.textContent = message;
+  box.classList.remove("hidden");
+}
+
+function escapeHtml(text: string): string {
+  return text
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
+function statusBadge(status: AssessmentStatus): string {
+  const labels: Record<AssessmentStatus, string> = {
+    compatible: "compatible (uyumlu)",
+    blocked: "blocked (engelli)",
+    unknown: "unknown (bilinmiyor)",
+  };
+  return `<span class="badge badge-${status}">${labels[status]}</span>`;
+}
+
+function formatMeasurement(m: Measurement | null, label: string): string {
+  if (!m || m.value === null) {
+    return `<li><strong>${escapeHtml(label)}:</strong> <em>Bilinmiyor (null)</em></li>`;
+  }
+  const interval = m.uncertainty_interval
+    ? ` [aralık: ${m.uncertainty_interval[0]} .. ${m.uncertainty_interval[1]}]`
+    : "";
+  return `<li><strong>${escapeHtml(label)}:</strong> ${m.value} ${escapeHtml(m.unit)}${escapeHtml(interval)} (${escapeHtml(m.status)})</li>`;
+}
+
+function renderProvenanceBanner(): void {
+  const ds = state.dataset;
+  const banner = el<HTMLDivElement>("provenance-banner");
+  const footer = el<HTMLSpanElement>("attribution-footer");
+  const meta = el<HTMLDivElement>("dataset-meta");
+
+  if (!ds) return;
+
+  const badge = ds.is_synthetic
+    ? `<span class="badge badge-synthetic">SENTETİK TEST VERİSİ</span>`
+    : `<span class="badge badge-imported">İÇE AKTARILAN VERİ (${escapeHtml(ds.license_id)})</span>`;
+
+  banner.innerHTML = `${badge} <strong>${escapeHtml(ds.name)}</strong><br/>Atıf: ${escapeHtml(ds.attribution)}`;
+  footer.textContent = `Aktif veri atfı: ${ds.attribution} (${ds.license_id})`;
+  meta.innerHTML = `
+    <div>${badge}</div>
+    <p style="margin:0.35rem 0;">${escapeHtml(ds.description)}</p>
+    <div><strong>Mod:</strong> ${escapeHtml(ds.dataset_mode)} · <strong>Düğüm:</strong> ${ds.nodes.length} · <strong>Segment:</strong> ${ds.segments.length}</div>
+    <div><strong>Lisans:</strong> ${escapeHtml(ds.license_id)}</div>
+  `;
+}
+
+function renderProfileSummary(): void {
+  const profile = state.profiles.find((p) => p.id === state.activeProfileId);
+  const box = el<HTMLDivElement>("profile-summary");
+  if (!profile) {
+    box.textContent = "Profil seçilmedi.";
+    return;
+  }
+  const reqWidth = (profile.width_m + 2 * profile.clearance_margin_m).toFixed(2);
+  box.innerHTML = `
+    <div><span class="badge badge-synthetic">${escapeHtml(profile.source_type.toUpperCase())}</span> <strong>${escapeHtml(profile.name)}</strong></div>
+    <ul class="kv-list">
+      <li><strong>Gerekli Net Genişlik:</strong> ${reqWidth} m (${profile.width_m} m + 2×${profile.clearance_margin_m} m)</li>
+      <li><strong>Azami Eğim:</strong> %${profile.max_abs_slope_pct}</li>
+      <li><strong>Azami Basamak:</strong> ${profile.max_step_m} m</li>
+      <li><strong>Ağ Zorunluluğu:</strong> ${profile.require_network ? `Evet (min ${profile.minimum_network_rating ?? "null"})` : "Hayır"}</li>
+      <li><strong>Uyumsuz Yüzeyler:</strong> ${escapeHtml(profile.incompatible_surfaces.join(", ") || "-")}</li>
+    </ul>
+    <small>${escapeHtml(profile.provenance)}</small>
+  `;
+}
+
+function renderSegmentTable(): void {
+  const tbody = el<HTMLTableSectionElement>("segment-table-body");
+  tbody.innerHTML = "";
+
+  for (const item of state.segments) {
+    const seg = item.segment;
+    const res = item.assessment;
+    const tr = document.createElement("tr");
+    tr.tabIndex = 0;
+    if (state.selectedSegmentId === seg.id) {
+      tr.classList.add("is-selected");
+    }
+
+    const scoreTxt =
+      res && res.score_0_100 !== null ? res.score_0_100.toFixed(1) : "null";
+    const covTxt = res ? `${Math.round(res.coverage_0_1 * 100)}%` : "-";
+    const stHtml = res ? statusBadge(res.status) : statusBadge("unknown");
+
+    tr.innerHTML = `
+      <td><strong>${escapeHtml(seg.id)}</strong></td>
+      <td>${escapeHtml(seg.from_node)} → ${escapeHtml(seg.to_node)}</td>
+      <td>${seg.length_m.toFixed(1)} m</td>
+      <td>${stHtml}</td>
+      <td>${scoreTxt}</td>
+      <td>${covTxt}</td>
+    `;
+
+    const selectSeg = () => {
+      void selectSegment(seg.id);
+    };
+    tr.addEventListener("click", selectSeg);
+    tr.addEventListener("keydown", (ev: KeyboardEvent) => {
+      if (ev.key === "Enter" || ev.key === " ") {
+        ev.preventDefault();
+        selectSeg();
+      }
+    });
+    tbody.appendChild(tr);
+  }
+}
+
+function renderGraph(): void {
+  const container = el<HTMLDivElement>("graph-container");
+  const startSel = el<HTMLSelectElement>("start-node-select");
+  const endSel = el<HTMLSelectElement>("end-node-select");
+  const routeSegs = new Set(state.lastRoute?.segment_ids ?? []);
+
+  renderLocalGeometryGraph(container, {
+    nodes: state.dataset?.nodes ?? [],
+    segments: state.segments,
+    selectedSegmentId: state.selectedSegmentId,
+    routeSegmentIds: routeSegs,
+    startNodeId: startSel.value,
+    endNodeId: endSel.value,
+    onSelectSegment: (segmentId) => {
+      void selectSegment(segmentId);
+    },
+  });
+}
+
+async function selectSegment(segmentId: string): Promise<void> {
+  state.selectedSegmentId = segmentId;
+  renderSegmentTable();
+  renderGraph();
+
+  const panel = el<HTMLDivElement>("segment-detail-panel");
+  panel.innerHTML = "<p>Segment değerlendirmesi yükleniyor...</p>";
+  try {
+    const detail = await fetchSegmentAssessment(
+      segmentId,
+      state.activeDatasetId,
+      state.activeProfileId
+    );
+    const seg = detail.segment;
+    const res = detail.assessment;
+
+    const issuesHtml =
+      res.issues.length === 0
+        ? "<p>Sert kısıt ihlali veya eksik kriter yok.</p>"
+        : res.issues
+            .map(
+              (iss) => `
+          <div class="issue-item issue-${iss.status}">
+            <strong>[${escapeHtml(iss.status)}] ${escapeHtml(iss.criterion)}</strong>
+            (${iss.is_hard_check ? "sert kısıt" : "yumuşak kriter"}):
+            ${escapeHtml(iss.reason)}
+            ${iss.uncertainty_note ? `<br/><em>Belirsizlik Notu: ${escapeHtml(iss.uncertainty_note)}</em>` : ""}
+          </div>`
+            )
+            .join("");
+
+    const evidenceHtml = detail.evidence
+      .map(
+        (ev) => `
+      <li>
+        <strong>${escapeHtml(ev.id)}</strong> [${escapeHtml(ev.source_type)} · ${escapeHtml(ev.license_id)}]<br/>
+        Yöntem: ${escapeHtml(ev.method)} · Durum: ${escapeHtml(ev.status)}<br/>
+        Kaynak: <code>${escapeHtml(ev.source_reference)}</code>
+      </li>`
+      )
+      .join("");
+
+    panel.innerHTML = `
+      <div>
+        <strong>${escapeHtml(seg.id)}</strong> ${seg.name ? `— ${escapeHtml(seg.name)}` : ""}
+        <div style="margin-top:0.35rem;">${statusBadge(res.status)}
+          <span class="badge ${detail.is_synthetic ? "badge-synthetic" : "badge-imported"}">${detail.is_synthetic ? "sentetik" : "içe aktarılan"}</span>
+        </div>
+      </div>
+      <ul class="kv-list">
+        <li><strong>Skor (0-100):</strong> ${res.score_0_100 !== null ? res.score_0_100.toFixed(2) : "null (kapsam < %60 veya belirsiz)"}</li>
+        <li><strong>Kapsam (Coverage):</strong> ${(res.coverage_0_1 * 100).toFixed(0)}% ${res.is_partial_coverage ? "(kısmi kapsam)" : ""}</li>
+        <li><strong>Sert Kısıtlar Tam mı?:</strong> ${res.hard_checks_complete ? "Evet" : "Hayır (eksik/belirsiz)"}</li>
+        <li><strong>Belirsizlik Mevcut mu?:</strong> ${res.uncertainty_exposed ? "Evet" : "Hayır"}</li>
+        <li><strong>Kural Sürümü:</strong> ${escapeHtml(res.rule_version)}</li>
+        <li><strong>Yaya İzni:</strong> ${seg.pedestrian_allowed === null ? "Bilinmiyor (null)" : seg.pedestrian_allowed ? "Evet" : "Hayır (yasak)"}</li>
+        <li><strong>Yüzey Türü:</strong> ${seg.surface_type ? escapeHtml(seg.surface_type) : "Bilinmiyor (null)"}</li>
+      </ul>
+      <h4>Ölçümler</h4>
+      <ul class="kv-list">
+        ${formatMeasurement(seg.width_m, "Net Genişlik")}
+        ${formatMeasurement(seg.slope_pct, "Azami Eğim")}
+        ${formatMeasurement(seg.step_m, "Azami Basamak")}
+        ${formatMeasurement(seg.surface_rating_0_100, "Yüzey Puanı")}
+        ${formatMeasurement(seg.obstacle_rating_0_100, "Engel Puanı")}
+        ${formatMeasurement(seg.network_rating_0_100, "Ağ Puanı")}
+        ${formatMeasurement(seg.crossing_rating_0_100, "Geçiş Puanı")}
+      </ul>
+      <h4>Kısıt ve Kriter Bulguları</h4>
+      ${issuesHtml}
+      <h4>Kanıt İzlenebilirliği (Provenance)</h4>
+      <ul class="kv-list">${evidenceHtml}</ul>
+    `;
+  } catch (err) {
+    panel.innerHTML = `<div class="alert alert-error">${escapeHtml(String(err))}</div>`;
+  }
+}
+
+function populateNodeSelectors(): void {
+  const startSel = el<HTMLSelectElement>("start-node-select");
+  const endSel = el<HTMLSelectElement>("end-node-select");
+  const nodes = state.dataset?.nodes ?? [];
+
+  const optionsHtml = nodes
+    .map(
+      (n) =>
+        `<option value="${escapeHtml(n.id)}">${escapeHtml(n.id)}${n.label ? ` (${escapeHtml(n.label)})` : ""}</option>`
+    )
+    .join("");
+
+  startSel.innerHTML = optionsHtml;
+  endSel.innerHTML = optionsHtml;
+
+  if (nodes.some((n) => n.id === "N_HUB") && nodes.some((n) => n.id === "N_DEST_A")) {
+    startSel.value = "N_HUB";
+    endSel.value = "N_DEST_A";
+  } else if (nodes.length >= 2) {
+    startSel.value = nodes[0].id;
+    endSel.value = nodes[nodes.length - 1].id;
+  }
+}
+
+async function runRouteQuery(): Promise<void> {
+  const startNode = el<HTMLSelectElement>("start-node-select").value;
+  const endNode = el<HTMLSelectElement>("end-node-select").value;
+  const mode = el<HTMLSelectElement>("route-mode-select").value as RouteMode;
+  const box = el<HTMLDivElement>("route-result-box");
+  box.textContent = "Rota hesaplanıyor...";
+
+  try {
+    const res = await postRoute({
+      dataset_id: state.activeDatasetId,
+      profile_id: state.activeProfileId,
+      start_node: startNode,
+      end_node: endNode,
+      mode,
+    });
+    state.lastRoute = res;
+    renderGraph();
+
+    const statusBadgeClass =
+      res.status === "found"
+        ? "badge-compatible"
+        : res.status === "no_path"
+          ? "badge-blocked"
+          : "badge-unknown";
+
+    box.innerHTML = `
+      <div><span class="badge ${statusBadgeClass}">${escapeHtml(res.status.toUpperCase())}</span>
+      ${res.segment_ids.length > 0 ? `<strong>Segmentler:</strong> ${escapeHtml(res.segment_ids.join(" → "))}` : ""}</div>
+      ${res.length_m !== null ? `<div><strong>Toplam Uzunluk:</strong> ${res.length_m.toFixed(1)} m · <strong>Modellenmiş Maliyet:</strong> ${res.cost?.toFixed(2)}</div>` : ""}
+      <p style="margin:0.4rem 0;">${escapeHtml(res.explanation ?? "")}</p>
+      <div><strong>Hariç Tutulanlar:</strong> engelli=[${escapeHtml(res.exclusion_summary.blocked_segment_ids.join(", "))}], bilinmeyen=[${escapeHtml(res.exclusion_summary.unknown_segment_ids.join(", "))}]</div>
+      <div><small>${escapeHtml(res.scope_disclaimer)}</small></div>
+      ${res.warnings.length ? `<ul class="kv-list">${res.warnings.map((w) => `<li>${escapeHtml(w)}</li>`).join("")}</ul>` : ""}
+    `;
+  } catch (err) {
+    const msg = err instanceof ApiError ? `API Hatası (${err.status}): ${err.message}` : String(err);
+    box.innerHTML = `<div class="alert alert-error">${escapeHtml(msg)}</div>`;
+  }
+}
+
+async function loadDatasetAndAssessments(resetNodes: boolean): Promise<void> {
+  showGlobalError(null);
+  state.lastRoute = null;
+  const [dataset, segResp] = await Promise.all([
+    fetchDataset(state.activeDatasetId),
+    fetchSegmentsWithAssessments(state.activeDatasetId, state.activeProfileId),
+  ]);
+  state.dataset = dataset;
+  state.segments = segResp.segments;
+
+  renderProvenanceBanner();
+  renderProfileSummary();
+  if (resetNodes) {
+    populateNodeSelectors();
+  }
+  renderSegmentTable();
+  renderGraph();
+
+  if (state.segments.length > 0) {
+    const keepCurrent = state.segments.some(
+      (s) => s.segment.id === state.selectedSegmentId
+    );
+    const nextSegId = keepCurrent
+      ? state.selectedSegmentId!
+      : state.segments[0].segment.id;
+    await selectSegment(nextSegId);
+  }
+}
+
+async function loadVisionPanelStatus(): Promise<void> {
+  const box = el<HTMLDivElement>("vision-status-box");
+  const modeSelect = el<HTMLSelectElement>("vision-mode-select");
+  try {
+    const st = await fetchVisionStatus();
+    state.visionStatus = st;
+    const real = st.real_provider;
+    const badge = real.available
+      ? `<span class="badge badge-compatible">GERÇEK MODEL HAZIR</span>`
+      : `<span class="badge badge-unknown">GERÇEK MODEL YOK</span>`;
+    if (!real.available) {
+      modeSelect.value = "mock";
+    }
+    box.innerHTML = `
+      <div>${badge} <strong>${escapeHtml(real.model_id)}</strong></div>
+      <div><small>Lisans: ${escapeHtml(real.weight_license)}</small></div>
+      <div><small>Ham yüklemeler diske kaydedilmez (persists_raw_uploads=${String(st.persists_raw_uploads)})</small></div>
+    `;
+  } catch (err) {
+    box.textContent = `Görüntü durumu alınamadı: ${String(err)}`;
+  }
+}
+
+async function runVisionAnalyze(): Promise<void> {
+  const fileInput = el<HTMLInputElement>("vision-file-input");
+  const mode = el<HTMLSelectElement>("vision-mode-select").value as "real" | "mock";
+  const box = el<HTMLDivElement>("vision-result-box");
+  const file = fileInput.files?.[0];
+  if (!file) {
+    box.innerHTML = `<div class="alert alert-error">Lütfen JPEG, PNG veya WEBP formatında bir görsel seçin.</div>`;
+    return;
+  }
+
+  box.textContent = "Görsel analiz ediliyor...";
+  try {
+    const res = await postVisionAnalyze(file, mode);
+    const modeBadge = res.is_mock
+      ? `<span class="badge badge-unknown">SİMÜLE MOCK ÇIKTI (GERÇEK MODEL DEĞİL)</span>`
+      : `<span class="badge badge-compatible">GERÇEK MODEL ÇIKARIMI (${res.inference_time_ms} ms)</span>`;
+    const classesHtml = res.detected_classes
+      .map(
+        (d) =>
+          `<li><strong>${escapeHtml(d.label)}:</strong> %${(d.pixel_fraction * 100).toFixed(1)} piksel${d.mean_confidence !== null ? ` (güven: ${d.mean_confidence.toFixed(2)})` : ""}</li>`
+      )
+      .join("");
+
+    box.innerHTML = `
+      <div>${modeBadge}</div>
+      <div><strong>Model:</strong> ${escapeHtml(res.model_id)} · <strong>Boyut:</strong> ${res.image_width}×${res.image_height} (${escapeHtml(res.image_format)})</div>
+      <div><strong>Metrik Ölçümler:</strong> width_m=<code>null</code>, slope_pct=<code>null</code>, step_m=<code>null</code></div>
+      <ul class="kv-list">${classesHtml}</ul>
+      <small>${escapeHtml(res.uncertainty_note)}</small>
+    `;
+  } catch (err) {
+    const msg = err instanceof ApiError ? `Hata (${err.status}): ${err.message}` : String(err);
+    box.innerHTML = `<div class="alert alert-error">${escapeHtml(msg)}</div>`;
+  }
+}
+
+async function bootstrap(): Promise<void> {
+  try {
+    const [datasets, profiles] = await Promise.all([
+      fetchDatasets(),
+      fetchProfiles(),
+    ]);
+    state.datasets = datasets;
+    state.profiles = profiles;
+
+    const dsSelect = el<HTMLSelectElement>("dataset-select");
+    dsSelect.innerHTML = datasets
+      .map(
+        (d) =>
+          `<option value="${escapeHtml(d.dataset_id)}">${d.is_synthetic ? "[SENTETİK] " : "[İÇE AKTARILAN] "}${escapeHtml(d.name)}</option>`
+      )
+      .join("");
+    if (datasets.length > 0) {
+      state.activeDatasetId = datasets[0].dataset_id;
+      dsSelect.value = state.activeDatasetId;
+    }
+
+    const profSelect = el<HTMLSelectElement>("profile-select");
+    profSelect.innerHTML = profiles
+      .map(
+        (p) =>
+          `<option value="${escapeHtml(p.id)}">[${escapeHtml(p.source_type)}] ${escapeHtml(p.name)}</option>`
+      )
+      .join("");
+    if (profiles.length > 0) {
+      state.activeProfileId = profiles[0].id;
+      profSelect.value = state.activeProfileId;
+    }
+
+    dsSelect.addEventListener("change", () => {
+      state.activeDatasetId = dsSelect.value;
+      void loadDatasetAndAssessments(true);
+    });
+
+    profSelect.addEventListener("change", () => {
+      state.activeProfileId = profSelect.value;
+      void loadDatasetAndAssessments(false);
+    });
+
+    el<HTMLSelectElement>("start-node-select").addEventListener("change", renderGraph);
+    el<HTMLSelectElement>("end-node-select").addEventListener("change", renderGraph);
+    el<HTMLButtonElement>("plan-route-btn").addEventListener("click", () => {
+      void runRouteQuery();
+    });
+    el<HTMLButtonElement>("vision-analyze-btn").addEventListener("click", () => {
+      void runVisionAnalyze();
+    });
+
+    await Promise.all([loadDatasetAndAssessments(true), loadVisionPanelStatus()]);
+  } catch (err) {
+    showGlobalError(`Başlangıç verileri yüklenemedi: ${String(err)}`);
+  }
+}
+
+void bootstrap();

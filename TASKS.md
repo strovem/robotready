@@ -32,10 +32,10 @@ Check off only when acceptance tests have actually run. If a gate cannot pass, m
 **Gate:** real model run with recorded runtime/output (or mark BLOCKED); test mock not reported as successful model inference. No precision, recall or accuracy claim without labeled evaluation.
 
 ## M4 — Local dashboard (1–2 sessions)
-- [ ] TypeScript web app, MapLibre or local graph rendering fallback; connect to actual API.
-- [ ] Select robot profile, inspect segments, show status + score + coverage + evidence/attribution; choose start/end, run route, show no-path. Distinguish synthetic and imported data.
-- [ ] Show image analysis only if real provider available; mock/demo explicitly marked.
-- [ ] Responsive design, visible keyboard interactions and error states, no inert controls.
+- [x] TypeScript web app, MapLibre or local graph rendering fallback; connect to actual API.
+- [x] Select robot profile, inspect segments, show status + score + coverage + evidence/attribution; choose start/end, run route, show no-path. Distinguish synthetic and imported data.
+- [x] Show image analysis only if real provider available; mock/demo explicitly marked.
+- [x] Responsive design, visible keyboard interactions and error states, no inert controls.
 **Gate:** API-backed user actions work, including profile switch, route failure and unknown status, local browser/manual check and frontend checks if environment allows.
 
 ## M5 — QA, reproducibility and release (1–2 sessions)

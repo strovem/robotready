@@ -2,4 +2,14 @@
 
 This file tracks runtime, tooling, network, or test issues encountered during autonomous execution (up to 3 resolution attempts per issue).
 
-- **Initial status (2026-12-16):** Clean M0 + M1 baseline (`31 passed in 0.43s`); no unresolved blockers at Phase 0 start.
+- **2026-12-16 (M2 — Manifest Test Update):**
+  - *Error:* `tests/test_synthetic_fixture.py::test_data_manifest_records_synthetic_only_status` failed with `assert True is False` after M2 imported real ODbL-1.0 OSM data and flipped `real_data_imported: true` in `data/manifests/data_manifest.json`.
+  - *Resolution (Attempt 1):* Updated the manifest test (`test_data_manifest_records_synthetic_separation_and_provenance`) to verify that `synthetic_urban_grid_v0_1` preserves `is_synthetic=true` and `dataset_mode="synthetic"` while imported OSM data carries `is_synthetic=false` and `license_id="ODbL-1.0"`. Resolved; `41 passed`.
+
+- **2026-12-16 (M3 — Wikimedia Commons API 403):**
+  - *Error:* `https://commons.wikimedia.org/w/api.php` returned HTTP `403` (Wikimedia robot user-agent policy) when querying sample pedestrian images.
+  - *Resolution (Attempt 1):* Switched to HuggingFace's provenance-audited public fixture repositories (`hf-internal-testing/fixtures_image_utils` `PROVENANCE.md` GREEN-licensed assets + `hf-internal-testing/fixtures_ade20k` validation fixtures), recording exact URLs and licenses in `data/manifests/vision_manifest.json`. Resolved.
+
+- **2026-12-16 (M4 — `esbuild` Postinstall Blocked by npm Policy):**
+  - *Error:* `npm install` warned `esbuild@0.25.12` postinstall script was blocked by host `allowScripts` configuration.
+  - *Resolution (Attempt 1):* Configured `web/tsconfig.json` with `"module": "NodeNext"` and created `web/scripts/build.mjs` to emit native browser ES modules via `tsc` directly and copy `index.html`/`styles.css` into `web/dist/`. Verified via `npm run typecheck && npm run build && npm test` (`3 passed, 0 failed`). Resolved.

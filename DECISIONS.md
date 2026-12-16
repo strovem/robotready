@@ -20,4 +20,5 @@ This file records autonomous architectural, data-governance, and implementation 
 
 ## M4 Decisions (Local TypeScript Dashboard)
 - **Offline-First Local SVG Geometry Renderer:** Built a pure TypeScript + Vite dashboard using an interactive SVG coordinate-projected geometry renderer with zoom/pan, node/segment inspection, keyboard navigation, and dataset/profile switching rather than relying on external map tiles that could break offline or trigger bulk tile policy issues.
+- **Pure TypeScript (`NodeNext` ESM) Static Build:** Because the host environment blocks `esbuild` postinstall scripts (`npm install-scripts`), `web/scripts/build.mjs` compiles strict TypeScript (`tsc`) directly into browser-native ES modules (`web/dist/assets/*.js`) with zero runtime bundler dependency.
 - **Static Serving via FastAPI:** Compiled TypeScript bundle (`web/dist`) is mounted directly by FastAPI at `/` so one local command serves both UI and `/v1/*` API cleanly.
