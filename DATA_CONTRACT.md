@@ -1,0 +1,29 @@
+# Data and decision contract v0.1
+
+## Required domain objects
+Implement these as typed models with validation. Names may be adapted, but semantics must stay consistent. Document migrations if changed.
+- Evidence: id, source_type (synthetic | osm | licensed_imagery | user_image | manual | other), source_reference, license_id, observed_at (nullable), ingested_at, method, quality/confidence (nullable with basis), status (observed | estimated | unknown), notes. Synthetic remains synthetic even with a numeric value. Unknown is null, not zero.
+- Measurement: value (nullable), unit, evidence_ids, uncertainty_interval (nullable pair), method/status. Distinguish qualitative classification from calibrated metric measurement.
+- Segment: id, from_node, to_node, GeoJSON LineString, length_m > 0, directed flag, pedestrian_allowed (true/false/null), width_m (clear width), slope_pct (absolute maximum along segment), step_m (maximum step), surface_rating_0_100, obstacle_rating_0_100, crossing_rating_0_100, network_rating_0_100, evidence_refs; each measurement nullable. obstacle_rating = 100 if *known* unobstructed by relevant obstacles, 0 if poor. If an observed obstruction prevents passage, use a separate hard-block flag. Preserve direction if data supports it; otherwise note uncertainty.
+- RobotProfile: id, name, width_m > 0, clearance_margin_m >= 0 per side, max_abs_slope_pct >= 0, max_step_m >= 0, require_network bool, minimum_network_rating (nullable), applicable surface rules, source_type (hypothetical or documented), provenance. Two example hypothetical profiles: narrow robot (0.55 m width, 0.10 m margin per side, 8% slope, 0.03 m step); wider robot (0.80 m, 0.15 m margin, 5%, 0.02 m). All are demo parameters only, not real operational limits.
+- ScoreResult: segment_id, profile_id, status (compatible | blocked | unknown), issues list of criterion/status/reason/evidence, score_0_100 (nullable), coverage_0_1, hard_checks_complete bool, rule_version, source_type set, evaluated_at.
+- RouteResult: start/end nodes, profile, mode, status (found | no_path | invalid_input), segment ids, length_m, cost, warnings, blocked/unknown exclusion summary, rule_version. Route scope is modelled planning only.
+
+## Decision logic (proposed experimental v0.1)
+1. Evaluate hard conditions: explicit pedestrian access prohibition/obstruction, clear width >= robot width + 2*clearance, abs(slope) <= max_abs_slope, max step <= robot limit, any documented incompatible surface, required network if configured. A known hard failure => blocked. Otherwise missing or insufficient hard evidence => unknown. If relevant margin falls inside measurement uncertainty interval, mark check unknown (do not pass). Preserve issues even if another check fails. If no hard-check issue and all required evidence is available => compatible (modelled only, not safe/legal).
+2. Soft score: width suitability, surface quality, slope suitability, obstacle rating, network rating, crossing rating. Proposed weights 25, 15, 15, 20, 15, 10 (sum 100). Choose and document explicit bounded monotonic mappings for width/slope relative to robot limits. No claim weights are empirically valid. Keep hard constraint separate regardless of score.
+3. Score only over known criteria, normalized by known weights; coverage = known weight / total applicable weight. Nonapplicable criteria are excluded with reason; unknown remains missing. If coverage < 0.60, return null score. Mark partial scores clearly and never compare without coverage. Preserve exact criterion values and explanations. No soft score can override blocked/unknown. Expose uncertainty in result.
+4. Routing: strict by default, use compatible edges only; disallow edges with null score for the cost model unless explicitly implement documented fallback. Example cost = length_m * (1 + 2*(100-score)/100), always positive. Do not return a path if no eligible connected route exists. Optional exploration mode can show unknown segments only after explicit user selection, prominently flagged as unverified; not necessary for MVP. Do not represent computed route as robot control.
+5. Validate ranges and units; reject duplicate segment IDs or inconsistent node references. Output real vs synthetic explicitly. Ensure scores do not increase incorrectly when a relevant dimension worsens (test edge cases).
+
+## API target (M2)
+- GET /health — readiness status
+- GET /v1/profiles
+- GET /v1/segments
+- GET /v1/segments/{id}/assessment?profile_id=...
+- POST /v1/routes — {start_node, end_node, profile_id}; validation and no-path result
+- GET /v1/dataset — manifest, attribution, mode synthetic/imported/mixed with per-record provenance
+- Later POST /v1/vision/analyze — validated image, provider availability and evidence; if unavailable, return explicit error, not a fabricated output.
+
+## Evaluation
+Offline deterministic synthetic tests demonstrate software correctness, not empirical accuracy. Separate actual vision smoke test from mock tests. For open licensed images maintain manifest with source URL, license/attribution, model revision and expected qualitative classes; record results honestly. Never claim a route is physically safe, validated, or ready for public deployment.

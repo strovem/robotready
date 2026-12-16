@@ -1,0 +1,63 @@
+# Python environments & caches
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+dist/
+build/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Local secrets & configuration
+.env
+.env.local
+.env.*.local
+
+# Model weights & downloaded checkpoints (never commit large weights)
+*.weights
+*.onnx
+*.pt
+*.pth
+*.safetensors
+*.bin
+models/weights/
+
+# User-uploaded / raw imagery (privacy & data-protection default)
+data/uploads/
+data/raw_images/
+*.jpg
+*.jpeg
+*.png
+*.webp
+
+# OS / IDE artifacts
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Frontend dependencies & build caches
+web/node_modules/
+
+# Sandbox user upload staging
+upload/
+
+# Container home-directory dotfiles (not part of RobotReady repo)
+.android/
+.gradle/
+.cache/
+.npm/
+.config/
+.local/
+.bashrc
+.profile
+.bash_logout
+
+

@@ -1,0 +1,909 @@
+{
+  "dataset_id": "synthetic_urban_grid_v0_1",
+  "name": "RobotReady Synthetic Pedestrian Test Network v0.1",
+  "description": "Explicitly synthetic offline pedestrian graph (10 nodes, 11 segments) on an abstract WGS84 test grid near (0, 0) for M0/M1 deterministic validation. Contains wide main corridors, narrow robot-only shortcuts, a hard-blocked obstruction, unknown/uncertain measurements, and a disconnected island component. Not a real city or field-validated dataset.",
+  "dataset_mode": "synthetic",
+  "is_synthetic": true,
+  "attribution": "RobotReady Project — Synthetic M0/M1 Test Fixture (no external or real-world geospatial source)",
+  "license_id": "CC0-1.0-SYNTHETIC",
+  "created_at": "2026-12-16T00:00:00Z",
+  "nodes": [
+    {
+      "id": "N_HUB",
+      "coordinates": [0.0, 0.0],
+      "label": "Synthetic Hub Origin"
+    },
+    {
+      "id": "N_WEST_1",
+      "coordinates": [0.0, 0.0012],
+      "label": "West Plaza Corner"
+    },
+    {
+      "id": "N_EAST_1",
+      "coordinates": [0.0012, 0.0],
+      "label": "East Corridor Entry"
+    },
+    {
+      "id": "N_CENTER",
+      "coordinates": [0.0012, 0.0012],
+      "label": "Central Pedestrian Junction"
+    },
+    {
+      "id": "N_NORTH_1",
+      "coordinates": [0.0012, 0.0024],
+      "label": "North Boulevard Turn"
+    },
+    {
+      "id": "N_BYPASS_1",
+      "coordinates": [0.0024, 0.0012],
+      "label": "East Bypass Junction"
+    },
+    {
+      "id": "N_DEST_A",
+      "coordinates": [0.0024, 0.0024],
+      "label": "Synthetic Destination A"
+    },
+    {
+      "id": "N_ISOLATED_1",
+      "coordinates": [0.0032, 0.0004],
+      "label": "Blocked Spur End"
+    },
+    {
+      "id": "N_ISLAND_1",
+      "coordinates": [0.004, 0.0],
+      "label": "Disconnected Island Start"
+    },
+    {
+      "id": "N_ISLAND_2",
+      "coordinates": [0.004, 0.001],
+      "label": "Disconnected Island End"
+    }
+  ],
+  "evidence": [
+    {
+      "id": "EV_SYN_SPEC",
+      "source_type": "synthetic",
+      "source_reference": "synthetic://robotready/m0/fixture-spec/v0.1",
+      "license_id": "CC0-1.0-SYNTHETIC",
+      "observed_at": "2026-12-16T00:00:00Z",
+      "ingested_at": "2026-12-16T00:00:00Z",
+      "method": "synthetic_specification",
+      "confidence": 1.0,
+      "confidence_basis": "Deterministic synthetic fixture exact specification (not field-validated)",
+      "status": "observed",
+      "notes": "Synthetic test datum representing fully known hypothetical sidewalk observations."
+    },
+    {
+      "id": "EV_SYN_EST",
+      "source_type": "synthetic",
+      "source_reference": "synthetic://robotready/m0/fixture-uncertainty/v0.1",
+      "license_id": "CC0-1.0-SYNTHETIC",
+      "observed_at": null,
+      "ingested_at": "2026-12-16T00:00:00Z",
+      "method": "synthetic_estimated_proxy",
+      "confidence": 0.6,
+      "confidence_basis": "Synthetic uncertainty interval scenario for margin-overlap boundary testing",
+      "status": "estimated",
+      "notes": "Synthetic test datum modeling noisy measurement intervals crossing robot limits."
+    },
+    {
+      "id": "EV_SYN_UNKNOWN",
+      "source_type": "synthetic",
+      "source_reference": "synthetic://robotready/m0/fixture-unknown/v0.1",
+      "license_id": "CC0-1.0-SYNTHETIC",
+      "observed_at": null,
+      "ingested_at": "2026-12-16T00:00:00Z",
+      "method": "synthetic_unmeasured_placeholder",
+      "confidence": null,
+      "confidence_basis": null,
+      "status": "unknown",
+      "notes": "Explicitly unknown/unmeasured synthetic placeholder (null value, never zero)."
+    }
+  ],
+  "segments": [
+    {
+      "id": "S01",
+      "name": "Synthetic Main West Walk",
+      "from_node": "N_HUB",
+      "to_node": "N_WEST_1",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [[0.0, 0.0], [0.0, 0.0012]]
+      },
+      "length_m": 133.0,
+      "directed": false,
+      "direction_uncertain": false,
+      "pedestrian_allowed": true,
+      "hard_blocked_obstruction": false,
+      "surface_type": "asphalt",
+      "width_m": {
+        "value": 2.2,
+        "unit": "m",
+        "evidence_ids": ["EV_SYN_SPEC"],
+        "uncertainty_interval": [2.1, 2.3],
+        "method": "synthetic_specification",
+        "status": "observed"
+      },
+      "slope_pct": {
+        "value": 1.8,
+        "unit": "pct",
+        "evidence_ids": ["EV_SYN_SPEC"],
+        "uncertainty_interval": [1.5, 2.1],
+        "method": "synthetic_specification",
+        "status": "observed"
+      },
+      "step_m": {
+        "value": 0.0,
+        "unit": "m",
+        "evidence_ids": ["EV_SYN_SPEC"],
+        "uncertainty_interval": [0.0, 0.005],
+        "method": "synthetic_specification",
+        "status": "observed"
+      },
+      "surface_rating_0_100": {
+        "value": 90.0,
+        "unit": "rating_0_100",
+        "evidence_ids": ["EV_SYN_SPEC"],
+        "uncertainty_interval": null,
+        "method": "synthetic_specification",
+        "status": "observed"
+      },
+      "obstacle_rating_0_100": {
+        "value": 95.0,
+        "unit": "rating_0_100",
+        "evidence_ids": ["EV_SYN_SPEC"],
+        "uncertainty_interval": null,
+        "method": "synthetic_specification",
+        "status": "observed"
+      },
+      "crossing_rating_0_100": {
+        "value": 88.0,
+        "unit": "rating_0_100",
+        "evidence_ids": ["EV_SYN_SPEC"],
+        "uncertainty_interval": null,
+        "method": "synthetic_specification",
+        "status": "observed"
+      },
+      "network_rating_0_100": {
+        "value": 85.0,
+        "unit": "rating_0_100",
+        "evidence_ids": ["EV_SYN_SPEC"],
+        "uncertainty_interval": null,
+        "method": "synthetic_specification",
+        "status": "observed"
+      },
+      "evidence_refs": ["EV_SYN_SPEC"],
+      "source_type": "synthetic",
+      "notes": "Wide accessible corridor compatible with both narrow and wider hypothetical profiles."
+    },
+    {
+      "id": "S02",
+      "name": "Synthetic Plaza Connector",
+      "from_node": "N_WEST_1",
+      "to_node": "N_CENTER",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [[0.0, 0.0012], [0.0012, 0.0012]]
+      },
+      "length_m": 133.0,
+      "directed": false,
+      "direction_uncertain": false,
+      "pedestrian_allowed": true,
+      "hard_blocked_obstruction": false,
+      "surface_type": "paved_concrete",
+      "width_m": {
+        "value": 1.9,
+        "unit": "m",
+        "evidence_ids": ["EV_SYN_SPEC"],
+        "uncertainty_interval": [1.8, 2.0],
+        "method": "synthetic_specification",
+        "status": "observed"
+      },
+      "slope_pct": {
+        "value": 2.5,
+        "unit": "pct",
+        "evidence_ids": ["EV_SYN_SPEC"],
+        "uncertainty_interval": [2.2, 2.8],
+        "method": "synthetic_specification",
+        "status": "observed"
+      },
+      "step_m": {
+        "value": 0.01,
+        "unit": "m",
+        "evidence_ids": ["EV_SYN_SPEC"],
+        "uncertainty_interval": [0.005, 0.015],
+        "method": "synthetic_specification",
+        "status": "observed"
+      },
+      "surface_rating_0_100": {
+        "value": 86.0,
+        "unit": "rating_0_100",
+        "evidence_ids": ["EV_SYN_SPEC"],
+        "uncertainty_interval": null,
+        "method": "synthetic_specification",
+        "status": "observed"
+      },
+      "obstacle_rating_0_100": {
+        "value": 90.0,
+        "unit": "rating_0_100",
+        "evidence_ids": ["EV_SYN_SPEC"],
+        "uncertainty_interval": null,
+        "method": "synthetic_specification",
+        "status": "observed"
+      },
+      "crossing_rating_0_100": {
+        "value": 85.0,
+        "unit": "rating_0_100",
+        "evidence_ids": ["EV_SYN_SPEC"],
+        "uncertainty_interval": null,
+        "method": "synthetic_specification",
+        "status": "observed"
+      },
+      "network_rating_0_100": {
+        "value": 82.0,
+        "unit": "rating_0_100",
+        "evidence_ids": ["EV_SYN_SPEC"],
+        "uncertainty_interval": null,
+        "method": "synthetic_specification",
+        "status": "observed"
+      },
+      "evidence_refs": ["EV_SYN_SPEC"],
+      "source_type": "synthetic",
+      "notes": "Wide sidewalk segment compatible with both hypothetical profiles."
+    },
+    {
+      "id": "S03",
+      "name": "Synthetic Narrow East Entry",
+      "from_node": "N_HUB",
+      "to_node": "N_EAST_1",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [[0.0, 0.0], [0.0012, 0.0]]
+      },
+      "length_m": 133.0,
+      "directed": false,
+      "direction_uncertain": false,
+      "pedestrian_allowed": true,
+      "hard_blocked_obstruction": false,
+      "surface_type": "interlocking_pavers",
+      "width_m": {
+        "value": 0.92,
+        "unit": "m",
+        "evidence_ids": ["EV_SYN_SPEC"],
+        "uncertainty_interval": [0.88, 0.96],
+        "method": "synthetic_specification",
+        "status": "observed"
+      },
+      "slope_pct": {
+        "value": 6.2,
+        "unit": "pct",
+        "evidence_ids": ["EV_SYN_SPEC"],
+        "uncertainty_interval": [5.8, 6.6],
+        "method": "synthetic_specification",
+        "status": "observed"
+      },
+      "step_m": {
+        "value": 0.025,
+        "unit": "m",
+        "evidence_ids": ["EV_SYN_SPEC"],
+        "uncertainty_interval": [0.022, 0.028],
+        "method": "synthetic_specification",
+        "status": "observed"
+      },
+      "surface_rating_0_100": {
+        "value": 72.0,
+        "unit": "rating_0_100",
+        "evidence_ids": ["EV_SYN_SPEC"],
+        "uncertainty_interval": null,
+        "method": "synthetic_specification",
+        "status": "observed"
+      },
+      "obstacle_rating_0_100": {
+        "value": 78.0,
+        "unit": "rating_0_100",
+        "evidence_ids": ["EV_SYN_SPEC"],
+        "uncertainty_interval": null,
+        "method": "synthetic_specification",
+        "status": "observed"
+      },
+      "crossing_rating_0_100": {
+        "value": 74.0,
+        "unit": "rating_0_100",
+        "evidence_ids": ["EV_SYN_SPEC"],
+        "uncertainty_interval": null,
+        "method": "synthetic_specification",
+        "status": "observed"
+      },
+      "network_rating_0_100": {
+        "value": 45.0,
+        "unit": "rating_0_100",
+        "evidence_ids": ["EV_SYN_SPEC"],
+        "uncertainty_interval": null,
+        "method": "synthetic_specification",
+        "status": "observed"
+      },
+      "evidence_refs": ["EV_SYN_SPEC"],
+      "source_type": "synthetic",
+      "notes": "Passable only by narrow robot profile; too narrow, steep, stepped, and low-network for wider robot."
+    },
+    {
+      "id": "S04",
+      "name": "Synthetic Narrow Alley Link",
+      "from_node": "N_EAST_1",
+      "to_node": "N_CENTER",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [[0.0012, 0.0], [0.0012, 0.0012]]
+      },
+      "length_m": 133.0,
+      "directed": false,
+      "direction_uncertain": false,
+      "pedestrian_allowed": true,
+      "hard_blocked_obstruction": false,
+      "surface_type": "paved_concrete",
+      "width_m": {
+        "value": 0.88,
+        "unit": "m",
+        "evidence_ids": ["EV_SYN_SPEC"],
+        "uncertainty_interval": [0.85, 0.91],
+        "method": "synthetic_specification",
+        "status": "observed"
+      },
+      "slope_pct": {
+        "value": 4.5,
+        "unit": "pct",
+        "evidence_ids": ["EV_SYN_SPEC"],
+        "uncertainty_interval": [4.2, 4.8],
+        "method": "synthetic_specification",
+        "status": "observed"
+      },
+      "step_m": {
+        "value": 0.015,
+        "unit": "m",
+        "evidence_ids": ["EV_SYN_SPEC"],
+        "uncertainty_interval": [0.012, 0.018],
+        "method": "synthetic_specification",
+        "status": "observed"
+      },
+      "surface_rating_0_100": {
+        "value": 76.0,
+        "unit": "rating_0_100",
+        "evidence_ids": ["EV_SYN_SPEC"],
+        "uncertainty_interval": null,
+        "method": "synthetic_specification",
+        "status": "observed"
+      },
+      "obstacle_rating_0_100": {
+        "value": 82.0,
+        "unit": "rating_0_100",
+        "evidence_ids": ["EV_SYN_SPEC"],
+        "uncertainty_interval": null,
+        "method": "synthetic_specification",
+        "status": "observed"
+      },
+      "crossing_rating_0_100": {
+        "value": 80.0,
+        "unit": "rating_0_100",
+        "evidence_ids": ["EV_SYN_SPEC"],
+        "uncertainty_interval": null,
+        "method": "synthetic_specification",
+        "status": "observed"
+      },
+      "network_rating_0_100": {
+        "value": 68.0,
+        "unit": "rating_0_100",
+        "evidence_ids": ["EV_SYN_SPEC"],
+        "uncertainty_interval": null,
+        "method": "synthetic_specification",
+        "status": "observed"
+      },
+      "evidence_refs": ["EV_SYN_SPEC"],
+      "source_type": "synthetic",
+      "notes": "Compatible with narrow robot (0.75m required clear width); blocked for wider robot (1.10m required)."
+    },
+    {
+      "id": "S05",
+      "name": "Synthetic Directed Ramp Shortcut",
+      "from_node": "N_CENTER",
+      "to_node": "N_DEST_A",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [[0.0012, 0.0012], [0.0024, 0.0024]]
+      },
+      "length_m": 188.0,
+      "directed": true,
+      "direction_uncertain": false,
+      "pedestrian_allowed": true,
+      "hard_blocked_obstruction": false,
+      "surface_type": "asphalt",
+      "width_m": {
+        "value": 0.95,
+        "unit": "m",
+        "evidence_ids": ["EV_SYN_SPEC"],
+        "uncertainty_interval": [0.92, 0.98],
+        "method": "synthetic_specification",
+        "status": "observed"
+      },
+      "slope_pct": {
+        "value": 7.2,
+        "unit": "pct",
+        "evidence_ids": ["EV_SYN_SPEC"],
+        "uncertainty_interval": [6.9, 7.5],
+        "method": "synthetic_specification",
+        "status": "observed"
+      },
+      "step_m": {
+        "value": 0.02,
+        "unit": "m",
+        "evidence_ids": ["EV_SYN_SPEC"],
+        "uncertainty_interval": [0.018, 0.022],
+        "method": "synthetic_specification",
+        "status": "observed"
+      },
+      "surface_rating_0_100": {
+        "value": 75.0,
+        "unit": "rating_0_100",
+        "evidence_ids": ["EV_SYN_SPEC"],
+        "uncertainty_interval": null,
+        "method": "synthetic_specification",
+        "status": "observed"
+      },
+      "obstacle_rating_0_100": {
+        "value": 85.0,
+        "unit": "rating_0_100",
+        "evidence_ids": ["EV_SYN_SPEC"],
+        "uncertainty_interval": null,
+        "method": "synthetic_specification",
+        "status": "observed"
+      },
+      "crossing_rating_0_100": {
+        "value": 78.0,
+        "unit": "rating_0_100",
+        "evidence_ids": ["EV_SYN_SPEC"],
+        "uncertainty_interval": null,
+        "method": "synthetic_specification",
+        "status": "observed"
+      },
+      "network_rating_0_100": {
+        "value": 55.0,
+        "unit": "rating_0_100",
+        "evidence_ids": ["EV_SYN_SPEC"],
+        "uncertainty_interval": null,
+        "method": "synthetic_specification",
+        "status": "observed"
+      },
+      "evidence_refs": ["EV_SYN_SPEC"],
+      "source_type": "synthetic",
+      "notes": "One-way shortcut toward destination A; compatible with narrow robot only."
+    },
+    {
+      "id": "S06",
+      "name": "Synthetic East Bypass Connector",
+      "from_node": "N_CENTER",
+      "to_node": "N_BYPASS_1",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [[0.0012, 0.0012], [0.0024, 0.0012]]
+      },
+      "length_m": 133.0,
+      "directed": false,
+      "direction_uncertain": false,
+      "pedestrian_allowed": true,
+      "hard_blocked_obstruction": false,
+      "surface_type": "paved_concrete",
+      "width_m": {
+        "value": 0.9,
+        "unit": "m",
+        "evidence_ids": ["EV_SYN_SPEC"],
+        "uncertainty_interval": [0.87, 0.93],
+        "method": "synthetic_specification",
+        "status": "observed"
+      },
+      "slope_pct": {
+        "value": 3.0,
+        "unit": "pct",
+        "evidence_ids": ["EV_SYN_SPEC"],
+        "uncertainty_interval": [2.7, 3.3],
+        "method": "synthetic_specification",
+        "status": "observed"
+      },
+      "step_m": {
+        "value": 0.01,
+        "unit": "m",
+        "evidence_ids": ["EV_SYN_SPEC"],
+        "uncertainty_interval": [0.008, 0.012],
+        "method": "synthetic_specification",
+        "status": "observed"
+      },
+      "surface_rating_0_100": {
+        "value": 80.0,
+        "unit": "rating_0_100",
+        "evidence_ids": ["EV_SYN_SPEC"],
+        "uncertainty_interval": null,
+        "method": "synthetic_specification",
+        "status": "observed"
+      },
+      "obstacle_rating_0_100": {
+        "value": 88.0,
+        "unit": "rating_0_100",
+        "evidence_ids": ["EV_SYN_SPEC"],
+        "uncertainty_interval": null,
+        "method": "synthetic_specification",
+        "status": "observed"
+      },
+      "crossing_rating_0_100": {
+        "value": 80.0,
+        "unit": "rating_0_100",
+        "evidence_ids": ["EV_SYN_SPEC"],
+        "uncertainty_interval": null,
+        "method": "synthetic_specification",
+        "status": "observed"
+      },
+      "network_rating_0_100": {
+        "value": 78.0,
+        "unit": "rating_0_100",
+        "evidence_ids": ["EV_SYN_SPEC"],
+        "uncertainty_interval": null,
+        "method": "synthetic_specification",
+        "status": "observed"
+      },
+      "evidence_refs": ["EV_SYN_SPEC"],
+      "source_type": "synthetic",
+      "notes": "Connects central junction to east bypass; width excludes wider profile."
+    },
+    {
+      "id": "S07",
+      "name": "Synthetic North Boulevard Southbound",
+      "from_node": "N_CENTER",
+      "to_node": "N_NORTH_1",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [[0.0012, 0.0012], [0.0012, 0.0024]]
+      },
+      "length_m": 133.0,
+      "directed": false,
+      "direction_uncertain": false,
+      "pedestrian_allowed": true,
+      "hard_blocked_obstruction": false,
+      "surface_type": "asphalt",
+      "width_m": {
+        "value": 1.6,
+        "unit": "m",
+        "evidence_ids": ["EV_SYN_SPEC"],
+        "uncertainty_interval": [1.5, 1.7],
+        "method": "synthetic_specification",
+        "status": "observed"
+      },
+      "slope_pct": {
+        "value": 2.2,
+        "unit": "pct",
+        "evidence_ids": ["EV_SYN_SPEC"],
+        "uncertainty_interval": [2.0, 2.4],
+        "method": "synthetic_specification",
+        "status": "observed"
+      },
+      "step_m": {
+        "value": 0.015,
+        "unit": "m",
+        "evidence_ids": ["EV_SYN_SPEC"],
+        "uncertainty_interval": [0.012, 0.018],
+        "method": "synthetic_specification",
+        "status": "observed"
+      },
+      "surface_rating_0_100": {
+        "value": 85.0,
+        "unit": "rating_0_100",
+        "evidence_ids": ["EV_SYN_SPEC"],
+        "uncertainty_interval": null,
+        "method": "synthetic_specification",
+        "status": "observed"
+      },
+      "obstacle_rating_0_100": {
+        "value": 92.0,
+        "unit": "rating_0_100",
+        "evidence_ids": ["EV_SYN_SPEC"],
+        "uncertainty_interval": null,
+        "method": "synthetic_specification",
+        "status": "observed"
+      },
+      "crossing_rating_0_100": {
+        "value": 84.0,
+        "unit": "rating_0_100",
+        "evidence_ids": ["EV_SYN_SPEC"],
+        "uncertainty_interval": null,
+        "method": "synthetic_specification",
+        "status": "observed"
+      },
+      "network_rating_0_100": {
+        "value": 75.0,
+        "unit": "rating_0_100",
+        "evidence_ids": ["EV_SYN_SPEC"],
+        "uncertainty_interval": null,
+        "method": "synthetic_specification",
+        "status": "observed"
+      },
+      "evidence_refs": ["EV_SYN_SPEC"],
+      "source_type": "synthetic",
+      "notes": "Main accessible northern link compatible with both profiles."
+    },
+    {
+      "id": "S08",
+      "name": "Synthetic Destination Approach",
+      "from_node": "N_NORTH_1",
+      "to_node": "N_DEST_A",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [[0.0012, 0.0024], [0.0024, 0.0024]]
+      },
+      "length_m": 133.0,
+      "directed": false,
+      "direction_uncertain": false,
+      "pedestrian_allowed": true,
+      "hard_blocked_obstruction": false,
+      "surface_type": "asphalt",
+      "width_m": {
+        "value": 1.5,
+        "unit": "m",
+        "evidence_ids": ["EV_SYN_SPEC"],
+        "uncertainty_interval": [1.4, 1.6],
+        "method": "synthetic_specification",
+        "status": "observed"
+      },
+      "slope_pct": {
+        "value": 3.5,
+        "unit": "pct",
+        "evidence_ids": ["EV_SYN_SPEC"],
+        "uncertainty_interval": [3.2, 3.8],
+        "method": "synthetic_specification",
+        "status": "observed"
+      },
+      "step_m": {
+        "value": 0.01,
+        "unit": "m",
+        "evidence_ids": ["EV_SYN_SPEC"],
+        "uncertainty_interval": [0.008, 0.012],
+        "method": "synthetic_specification",
+        "status": "observed"
+      },
+      "surface_rating_0_100": {
+        "value": 82.0,
+        "unit": "rating_0_100",
+        "evidence_ids": ["EV_SYN_SPEC"],
+        "uncertainty_interval": null,
+        "method": "synthetic_specification",
+        "status": "observed"
+      },
+      "obstacle_rating_0_100": {
+        "value": 88.0,
+        "unit": "rating_0_100",
+        "evidence_ids": ["EV_SYN_SPEC"],
+        "uncertainty_interval": null,
+        "method": "synthetic_specification",
+        "status": "observed"
+      },
+      "crossing_rating_0_100": {
+        "value": 80.0,
+        "unit": "rating_0_100",
+        "evidence_ids": ["EV_SYN_SPEC"],
+        "uncertainty_interval": null,
+        "method": "synthetic_specification",
+        "status": "observed"
+      },
+      "network_rating_0_100": {
+        "value": 72.0,
+        "unit": "rating_0_100",
+        "evidence_ids": ["EV_SYN_SPEC"],
+        "uncertainty_interval": null,
+        "method": "synthetic_specification",
+        "status": "observed"
+      },
+      "evidence_refs": ["EV_SYN_SPEC"],
+      "source_type": "synthetic",
+      "notes": "Final approach to Destination A; compatible with both profiles."
+    },
+    {
+      "id": "S09",
+      "name": "Synthetic Hard-Blocked Construction Spur",
+      "from_node": "N_BYPASS_1",
+      "to_node": "N_ISOLATED_1",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [[0.0024, 0.0012], [0.0032, 0.0004]]
+      },
+      "length_m": 125.0,
+      "directed": false,
+      "direction_uncertain": false,
+      "pedestrian_allowed": false,
+      "hard_blocked_obstruction": true,
+      "surface_type": "gravel",
+      "width_m": {
+        "value": 1.2,
+        "unit": "m",
+        "evidence_ids": ["EV_SYN_SPEC"],
+        "uncertainty_interval": [1.1, 1.3],
+        "method": "synthetic_specification",
+        "status": "observed"
+      },
+      "slope_pct": {
+        "value": 11.0,
+        "unit": "pct",
+        "evidence_ids": ["EV_SYN_SPEC"],
+        "uncertainty_interval": [10.0, 12.0],
+        "method": "synthetic_specification",
+        "status": "observed"
+      },
+      "step_m": {
+        "value": 0.12,
+        "unit": "m",
+        "evidence_ids": ["EV_SYN_SPEC"],
+        "uncertainty_interval": [0.1, 0.14],
+        "method": "synthetic_specification",
+        "status": "observed"
+      },
+      "surface_rating_0_100": {
+        "value": 20.0,
+        "unit": "rating_0_100",
+        "evidence_ids": ["EV_SYN_SPEC"],
+        "uncertainty_interval": null,
+        "method": "synthetic_specification",
+        "status": "observed"
+      },
+      "obstacle_rating_0_100": {
+        "value": 0.0,
+        "unit": "rating_0_100",
+        "evidence_ids": ["EV_SYN_SPEC"],
+        "uncertainty_interval": null,
+        "method": "synthetic_specification",
+        "status": "observed"
+      },
+      "crossing_rating_0_100": {
+        "value": 30.0,
+        "unit": "rating_0_100",
+        "evidence_ids": ["EV_SYN_SPEC"],
+        "uncertainty_interval": null,
+        "method": "synthetic_specification",
+        "status": "observed"
+      },
+      "network_rating_0_100": {
+        "value": 20.0,
+        "unit": "rating_0_100",
+        "evidence_ids": ["EV_SYN_SPEC"],
+        "uncertainty_interval": null,
+        "method": "synthetic_specification",
+        "status": "observed"
+      },
+      "evidence_refs": ["EV_SYN_SPEC"],
+      "source_type": "synthetic",
+      "notes": "Explicitly blocked segment (access prohibited, hard obstruction, 0.12m step, 11% slope)."
+    },
+    {
+      "id": "S10",
+      "name": "Synthetic Unverified & Uncertain Diagonal",
+      "from_node": "N_EAST_1",
+      "to_node": "N_BYPASS_1",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [[0.0012, 0.0], [0.0024, 0.0012]]
+      },
+      "length_m": 188.0,
+      "directed": true,
+      "direction_uncertain": true,
+      "pedestrian_allowed": null,
+      "hard_blocked_obstruction": null,
+      "surface_type": null,
+      "width_m": {
+        "value": null,
+        "unit": "m",
+        "evidence_ids": ["EV_SYN_UNKNOWN"],
+        "uncertainty_interval": null,
+        "method": "unmeasured",
+        "status": "unknown"
+      },
+      "slope_pct": null,
+      "step_m": {
+        "value": 0.028,
+        "unit": "m",
+        "evidence_ids": ["EV_SYN_EST"],
+        "uncertainty_interval": [0.02, 0.036],
+        "method": "qualitative_classification",
+        "status": "estimated"
+      },
+      "surface_rating_0_100": {
+        "value": null,
+        "unit": "rating_0_100",
+        "evidence_ids": ["EV_SYN_UNKNOWN"],
+        "uncertainty_interval": null,
+        "method": "unmeasured",
+        "status": "unknown"
+      },
+      "obstacle_rating_0_100": {
+        "value": 65.0,
+        "unit": "rating_0_100",
+        "evidence_ids": ["EV_SYN_EST"],
+        "uncertainty_interval": [50.0, 80.0],
+        "method": "qualitative_classification",
+        "status": "estimated"
+      },
+      "crossing_rating_0_100": null,
+      "network_rating_0_100": null,
+      "evidence_refs": ["EV_SYN_UNKNOWN", "EV_SYN_EST"],
+      "source_type": "synthetic",
+      "notes": "Explicitly unknown/unmeasured width, slope, and access; step_m uncertainty interval [0.020, 0.036] crosses narrow robot 0.03m limit."
+    },
+    {
+      "id": "S11",
+      "name": "Synthetic Disconnected Island Walk",
+      "from_node": "N_ISLAND_1",
+      "to_node": "N_ISLAND_2",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [[0.004, 0.0], [0.004, 0.001]]
+      },
+      "length_m": 111.0,
+      "directed": false,
+      "direction_uncertain": false,
+      "pedestrian_allowed": true,
+      "hard_blocked_obstruction": false,
+      "surface_type": "asphalt",
+      "width_m": {
+        "value": 1.8,
+        "unit": "m",
+        "evidence_ids": ["EV_SYN_SPEC"],
+        "uncertainty_interval": [1.7, 1.9],
+        "method": "synthetic_specification",
+        "status": "observed"
+      },
+      "slope_pct": {
+        "value": 1.0,
+        "unit": "pct",
+        "evidence_ids": ["EV_SYN_SPEC"],
+        "uncertainty_interval": [0.8, 1.2],
+        "method": "synthetic_specification",
+        "status": "observed"
+      },
+      "step_m": {
+        "value": 0.0,
+        "unit": "m",
+        "evidence_ids": ["EV_SYN_SPEC"],
+        "uncertainty_interval": [0.0, 0.005],
+        "method": "synthetic_specification",
+        "status": "observed"
+      },
+      "surface_rating_0_100": {
+        "value": 92.0,
+        "unit": "rating_0_100",
+        "evidence_ids": ["EV_SYN_SPEC"],
+        "uncertainty_interval": null,
+        "method": "synthetic_specification",
+        "status": "observed"
+      },
+      "obstacle_rating_0_100": {
+        "value": 95.0,
+        "unit": "rating_0_100",
+        "evidence_ids": ["EV_SYN_SPEC"],
+        "uncertainty_interval": null,
+        "method": "synthetic_specification",
+        "status": "observed"
+      },
+      "crossing_rating_0_100": {
+        "value": 90.0,
+        "unit": "rating_0_100",
+        "evidence_ids": ["EV_SYN_SPEC"],
+        "uncertainty_interval": null,
+        "method": "synthetic_specification",
+        "status": "observed"
+      },
+      "network_rating_0_100": {
+        "value": 85.0,
+        "unit": "rating_0_100",
+        "evidence_ids": ["EV_SYN_SPEC"],
+        "uncertainty_interval": null,
+        "method": "synthetic_specification",
+        "status": "observed"
+      },
+      "evidence_refs": ["EV_SYN_SPEC"],
+      "source_type": "synthetic",
+      "notes": "Topologically isolated island segment for disconnected no-path testing."
+    }
+  ]
+}

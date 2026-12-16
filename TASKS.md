@@ -1,0 +1,48 @@
+# Milestones and acceptance gates
+
+Check off only when acceptance tests have actually run. If a gate cannot pass, mark BLOCKED and document why; do not report completion. Each session executes one milestone and updates PROJECT_STATE.md.
+
+## M0 — Foundation (1 session)
+- [x] Inspect runtime and existing repo. Create conventional backend layout, README, .gitignore, .env.example, dependency spec/lock as appropriate. Do not overwrite user work.
+- [x] Create validated domain models and two hypothetical robot profiles from DATA_CONTRACT.md.
+- [x] Create schema-valid synthetic fixture (8+ edges, alternative links, blocked/unknown cases). No real location or personal data; label all fixture data synthetic.
+- [x] Add minimum model/fixture tests, user-facing local setup commands.
+**Gate:** install/run tests in available environment; fixture loads, invalid units/ranges reject, provenance and unknown survive round trip. No frontend or model weight download.
+
+## M1 — Deterministic core (1–2 sessions)
+- [x] Implement pure score evaluator, hard checks, null/coverage/uncertainty handling, reasons, versioning.
+- [x] Implement graph solver for two hypothetical robot profiles with alternate path and no path.
+- [x] Create offline CLI demo (profile → assessment → route with evidence).
+- [x] Test width threshold, slope, step, obstacle, access, required connectivity, missing and partial evidence, uncertain margins, duplicate IDs, invalid topology, route rerouting, no path, profile comparison.
+**Gate:** all tests actually pass, CLI shows different or blocked routes for profiles on synthetic graph; no external keys/network needed.
+
+## M2 — API and Geo data (1–2 sessions)
+- [ ] Add FastAPI endpoints and typed requests/responses; use existing core, not duplicate logic.
+- [ ] Implement small GeoJSON importer, then optional policy-compliant independent OSM pedestrian data importer (no Google data). Keep provenance, source terms/attribution, geometry, missing fields.
+- [ ] Validate CRS/units, geometry and topology. No assumption unknown fields are passable.
+- [ ] Add endpoint, import and failure tests; API docs and reproducible local startup.
+**Gate:** local sample and synthetic fixture supported; actual OSM source only if fetched/licensed, otherwise explicitly blocked. Health, profiles, score, route and no-path behavior verified using real local API tests.
+
+## M3 — Vision pipeline (2–3 sessions)
+- [ ] Select one suitable pretrained detector/segmenter; record model source, exact revision, dependency and weight license, model classes and local hardware prerequisites.
+- [ ] Implement provider interface, offline mock for tests, optional real implementation (no automatic large download); pre/postprocessing, image size validation, explicit unavailable state.
+- [ ] Execute actual inference on at least one authorized/licensed sample after model setup. Keep source manifest and raw output or summary without personal details. Use 5–10 licensed images later for qualitative evaluation if available.
+- [ ] Translate supported predictions into evidence (observed/estimated with method, unknown measurements remain null). No exact metric dimensions from monocular images.
+- [ ] Add API upload endpoint only after provider works; test input errors and mock vs actual mode.
+**Gate:** real model run with recorded runtime/output (or mark BLOCKED); test mock not reported as successful model inference. No precision, recall or accuracy claim without labeled evaluation.
+
+## M4 — Local dashboard (1–2 sessions)
+- [ ] TypeScript web app, MapLibre or local graph rendering fallback; connect to actual API.
+- [ ] Select robot profile, inspect segments, show status + score + coverage + evidence/attribution; choose start/end, run route, show no-path. Distinguish synthetic and imported data.
+- [ ] Show image analysis only if real provider available; mock/demo explicitly marked.
+- [ ] Responsive design, visible keyboard interactions and error states, no inert controls.
+**Gate:** API-backed user actions work, including profile switch, route failure and unknown status, local browser/manual check and frontend checks if environment allows.
+
+## M5 — QA, reproducibility and release (1–2 sessions)
+- [ ] Run backend and frontend suites, verify on fresh local install where feasible; record commands/outcomes.
+- [ ] Update docs: architecture, model/data manifest, scoring limits, reproduction, viewable demo.
+- [ ] Provide short demo walkthrough and prioritized engineering backlog, no unverified market claims.
+**Gate:** supported local demo works from instructions; blockers disclosed; no cloud bill/deployment by default.
+
+## Backlog after MVP
+Field/ground truth collection when user approves, calibration/validation, deployment governance and accessibility audit, reliable network measurements, terrain provider, PostGIS persistence, mobile scanner, external stakeholders and commercial evaluation. Do not begin now.

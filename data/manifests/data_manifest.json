@@ -1,0 +1,20 @@
+{
+  "manifest_version": "0.1.0",
+  "updated_at": "2026-12-16T00:00:00Z",
+  "real_data_imported": false,
+  "datasets": [
+    {
+      "dataset_id": "synthetic_urban_grid_v0_1",
+      "path": "data/synthetic/synthetic_pedestrian_network.json",
+      "dataset_mode": "synthetic",
+      "is_synthetic": true,
+      "source_type": "synthetic",
+      "license_id": "CC0-1.0-SYNTHETIC",
+      "attribution": "RobotReady Project — Synthetic M0/M1 Test Fixture (no external or real-world geospatial source)",
+      "real_world_validity": false,
+      "notes": "Offline synthetic fixture only; must never be merged silently into verified field evidence or treated as real urban sidewalk data."
+    }
+  ],
+  "external_sources": [],
+  "models": []
+}
