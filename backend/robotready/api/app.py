@@ -1,12 +1,16 @@
-"""FastAPI HTTP transport layer for RobotReady (Milestone M2+).
+"""FastAPI HTTP transport layer for RobotReady (Milestones M2–M3+).
 
 All assessment and routing decisions delegate directly to the deterministic
 core (`profiles`, `score`, `route`) without duplicating decision logic.
+Vision inference separates real model execution (`SegFormerONNXProvider`) from
+explicitly labeled simulated test stubs (`MockVisionProvider`).
 """
 
 from __future__ import annotations
 
-from fastapi import FastAPI, HTTPException, Query
+from typing import Literal
+
+from fastapi import FastAPI, File, HTTPException, Query, UploadFile
 from pydantic import BaseModel, ConfigDict, Field
 
 from robotready.core.profiles import get_default_profiles, get_profile_by_id
@@ -25,6 +29,15 @@ from robotready.models import (
 from robotready.providers.geo.geojson_importer import load_sample_geojson_dataset
 from robotready.providers.geo.osm_importer import load_imported_osm_dataset
 from robotready.providers.geo.synthetic import load_synthetic_dataset
+from robotready.providers.vision.base import (
+    MAX_UPLOAD_BYTES,
+    InvalidImageInputError,
+    VisionAnalysisResult,
+    VisionProvider,
+    VisionProviderUnavailableError,
+)
+from robotready.providers.vision.mock_provider import MockVisionProvider
+from robotready.providers.vision.segformer_onnx import SegFormerONNXProvider
 
 
 class DatasetSummary(BaseModel):
@@ -91,8 +104,15 @@ def load_available_datasets() -> dict[str, PedestrianNetworkDataset]:
     return datasets
 
 
-def create_app() -> FastAPI:
+def create_app(
+    vision_provider: VisionProvider | None = None,
+) -> FastAPI:
     """Construct the RobotReady FastAPI application."""
+    real_vision: VisionProvider = (
+        vision_provider if vision_provider is not None else SegFormerONNXProvider()
+    )
+    mock_vision = MockVisionProvider()
+
     app = FastAPI(
         title="RobotReady Decision-Support API",
         version="0.1.0",
@@ -126,7 +146,10 @@ def create_app() -> FastAPI:
             "rule_version": RULE_VERSION,
             "datasets_available": list(datasets.keys()),
             "profiles_available": [p.id for p in profiles],
-            "vision_provider": "disabled",
+            "vision_provider": (
+                real_vision.provider_name if real_vision.is_available() else "unavailable"
+            ),
+            "vision_real_available": real_vision.is_available(),
         }
 
     @app.get("/v1/profiles")
@@ -234,6 +257,41 @@ def create_app() -> FastAPI:
             profile=profile,
             mode=request.mode,
         )
+
+    @app.get("/v1/vision/status")
+    def vision_status() -> dict[str, object]:
+        return {
+            "real_provider": real_vision.status_info(),
+            "mock_provider": mock_vision.status_info(),
+            "max_upload_bytes": MAX_UPLOAD_BYTES,
+            "persists_raw_uploads": False,
+        }
+
+    @app.post("/v1/vision/analyze", response_model=VisionAnalysisResult)
+    async def analyze_vision(
+        file: UploadFile = File(...),
+        mode: Literal["real", "mock"] = Query(default="real"),
+    ) -> VisionAnalysisResult:
+        raw_bytes = await file.read(MAX_UPLOAD_BYTES + 1)
+        if len(raw_bytes) > MAX_UPLOAD_BYTES:
+            raise HTTPException(
+                status_code=413,
+                detail=f"Uploaded image exceeds max allowed size of {MAX_UPLOAD_BYTES} bytes.",
+            )
+
+        provider = mock_vision if mode == "mock" else real_vision
+        try:
+            return provider.analyze_image_bytes(
+                raw_bytes,
+                source_reference=f"upload://{file.filename or 'in-memory'}",
+                license_id="user-provided",
+            )
+        except InvalidImageInputError as exc:
+            msg = str(exc)
+            status_code = 415 if "Unsupported image format" in msg else 400
+            raise HTTPException(status_code=status_code, detail=msg) from exc
+        except VisionProviderUnavailableError as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
 
     return app
 

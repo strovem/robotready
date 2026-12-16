@@ -1,16 +1,16 @@
 # Current project state
 
 - Project: RobotReady
-- Baseline: v0.1 M2 API and geo importers implemented
-- Status: M0, M1, and M2 complete and verified; M3–M5 not started.
+- Baseline: v0.1 M3 vision pipeline implemented
+- Status: M0–M3 complete and verified; M4–M5 not started.
 - Scope: technical MVP only; field work and commercial presentation deferred.
-- Current milestone: M2 complete (next: M3 — Vision pipeline)
-- Next action: Implement M3 vision provider interface, SegFormer-B0 ONNX CPU inference, licensed sample evaluation, and `/v1/vision/*` endpoints.
-- Decisions: one modular Python backend (`robotready`) with Pydantic v2 (`2.14.3`), NetworkX (`3.7`), FastAPI (`0.163.2`), and httpx (`0.29.0`); WGS84 haversine metric length; GeoJSON and policy-compliant ODbL-1.0 OSM micro-importer preserving missing fields as `null` and never assuming road centrelines have sidewalks.
-- Tests executed: `pytest -v` in `/home/antigravity/backend` — 41 passed in 1.05s (`test_api.py`, `test_geo_import.py`, `test_models.py`, `test_profiles.py`, `test_route.py`, `test_score.py`, `test_synthetic_fixture.py`).
-- Model weights installed: none.
-- Real data imported: `osm_sultanahmet_pedestrian_v1` (28 nodes, 22 ways from `api.openstreetmap.org/api/0.6/map.json?bbox=28.9775,41.0078,28.9785,41.0086`, ODbL-1.0) + local sample `geojson_sample_micro_v1` (CC0-1.0).
-- Known limitations: OSM tags lack width/slope/step measurements (honestly `null`, yielding `unknown` in strict mode); score weights and demo robot profiles remain hypothetical; no vision weights or frontend yet.
+- Current milestone: M3 complete (next: M4 — Local dashboard)
+- Next action: Build M4 TypeScript web dashboard connected to FastAPI endpoints with local geometry fallback, profile switching, segment inspection, routing, and explicit vision status.
+- Decisions: one modular Python backend (`robotready`) with Pydantic v2 (`2.14.3`), NetworkX (`3.7`), FastAPI (`0.163.2`), httpx (`0.29.0`), numpy (`2.5.5`), and onnxruntime (`1.32.0`); SegFormer-B0 quantized ONNX (`Xenova/segformer-b0-finetuned-ade-512-512`, ~4.4 MB, CPU-only) kept strictly separate from simulated test mock; metric dimensions from monocular images remain `null`; raw uploads never persisted.
+- Tests executed: `pytest -v` in `/home/antigravity/backend` — 47 passed in 3.16s (`test_api.py`, `test_geo_import.py`, `test_models.py`, `test_profiles.py`, `test_route.py`, `test_score.py`, `test_synthetic_fixture.py`, `test_vision.py`); 5-image real inference run via `python3 -m robotready.providers.vision.setup_model`.
+- Model weights installed: `Xenova/segformer-b0-finetuned-ade-512-512` quantized ONNX (`4.4 MB`, rev `d3e5499fa8701ff0453ca940a8dfeae39b2f1504`, upstream `nvidia/segformer-b0-finetuned-ade-512-512` non-commercial research license) in gitignored `models/weights/segformer_b0_ade20k/`.
+- Real data imported: `osm_sultanahmet_pedestrian_v1` (28 nodes, 22 ways, ODbL-1.0) + local `geojson_sample_micro_v1` (CC0-1.0) + 5 authorized vision evaluation samples (`data/manifests/vision_manifest.json`).
+- Known limitations: SegFormer weights are non-commercial research licensed; vision evaluation is a 5-image qualitative smoke log with no precision/recall validation; monocular images do not measure metric width/slope/step; frontend dashboard not built yet.
 
 ## Session log
 Append dated entries with milestone, files changed, commands executed, outcomes, blockers, and the next ticket.
@@ -55,3 +55,16 @@ Append dated entries with milestone, files changed, commands executed, outcomes,
   - `pytest -v` (in `/home/antigravity/backend`) -> `41 passed in 1.05s`
 - **Blockers:** None for M2.
 - **Next ticket:** M3 — Vision pipeline.
+
+### 2026-12-16 — Milestone M3 (Vision Pipeline)
+- **Milestone:** M3 — Vision pipeline
+- **Files created/updated:**
+  - Vision & API: `backend/robotready/providers/vision/base.py`, `backend/robotready/providers/vision/mock_provider.py`, `backend/robotready/providers/vision/segformer_onnx.py`, `backend/robotready/providers/vision/setup_model.py`, `backend/robotready/api/app.py`, `backend/pyproject.toml`, `backend/requirements.lock.txt`, `.gitignore`
+  - Manifests & docs: `data/manifests/vision_manifest.json`, `docs/evaluation/m3_vision_evaluation.json`, `docs/decisions/0002-m3-vision-model-and-license-review.md`
+  - Tests & state: `backend/tests/test_vision.py`, `TASKS.md`, `PROJECT_STATE.md`
+- **Commands executed & outcomes:**
+  - `pip install "numpy==2.5.5" "onnxruntime==1.32.0"` -> CPU ONNXRuntime installed
+  - `python3 -m robotready.providers.vision.setup_model` -> downloaded `Xenova/segformer-b0-finetuned-ade-512-512` (4.4 MB, rev `d3e5499f`) and 5 authorized images; ran real CPU inference (211–748 ms/image); metric fields remained `null`
+  - `pytest -v` (in `/home/antigravity/backend`) -> `47 passed in 3.16s`
+- **Blockers:** None for M3 (non-commercial weight license documented for future commercial swap).
+- **Next ticket:** M4 — Local dashboard.

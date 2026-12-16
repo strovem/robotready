@@ -1,0 +1,83 @@
+{
+  "manifest_version": "0.1.0",
+  "updated_at": "2026-12-16T20:48:27.707734+00:00",
+  "model": {
+    "model_id": "Xenova/segformer-b0-finetuned-ade-512-512",
+    "model_revision": "d3e5499fa8701ff0453ca940a8dfeae39b2f1504",
+    "onnx_url": "https://huggingface.co/Xenova/segformer-b0-finetuned-ade-512-512/resolve/d3e5499fa8701ff0453ca940a8dfeae39b2f1504/onnx/model_quantized.onnx",
+    "config_url": "https://huggingface.co/Xenova/segformer-b0-finetuned-ade-512-512/resolve/d3e5499fa8701ff0453ca940a8dfeae39b2f1504/config.json",
+    "upstream_model_id": "nvidia/segformer-b0-finetuned-ade-512-512",
+    "upstream_revision": "489d5cd81a0b59fab9b7ea758d3548ebe99677da",
+    "weight_license": "NVIDIA-NonCommercial-Research (upstream nvidia/segformer-b0-finetuned-ade-512-512; not licensed for commercial deployment)",
+    "local_onnx_bytes": 4418863,
+    "hardware_used": "CPU (onnxruntime CPUExecutionProvider)"
+  },
+  "images": [
+    {
+      "filename": "picsum_17_footpath.jpg",
+      "source_url": "https://huggingface.co/datasets/hf-internal-testing/fixtures_image_utils/resolve/main/picsum_17_150x500.jpg",
+      "source_dataset": "hf-internal-testing/fixtures_image_utils",
+      "license_id": "unsplash-license",
+      "attribution": "Unsplash / Picsum ID 17 via hf-internal-testing/fixtures_image_utils (PROVENANCE.md GREEN)",
+      "expected_qualitative_classes": [
+        "path",
+        "earth",
+        "tree",
+        "grass"
+      ]
+    },
+    {
+      "filename": "car_street.png",
+      "source_url": "https://huggingface.co/datasets/hf-internal-testing/fixtures_image_utils/resolve/main/car.png",
+      "source_dataset": "hf-internal-testing/fixtures_image_utils",
+      "license_id": "apache-2.0",
+      "attribution": "ybelkada/segment-anything asset via hf-internal-testing/fixtures_image_utils (PROVENANCE.md GREEN)",
+      "expected_qualitative_classes": [
+        "car",
+        "road",
+        "sidewalk",
+        "building"
+      ]
+    },
+    {
+      "filename": "picsum_231_landscape.jpg",
+      "source_url": "https://huggingface.co/datasets/hf-internal-testing/fixtures_image_utils/resolve/main/picsum_231_200x300.jpg",
+      "source_dataset": "hf-internal-testing/fixtures_image_utils",
+      "license_id": "unsplash-license",
+      "attribution": "Unsplash / Picsum ID 231 via hf-internal-testing/fixtures_image_utils (PROVENANCE.md GREEN)",
+      "expected_qualitative_classes": [
+        "sky",
+        "mountain",
+        "earth",
+        "grass"
+      ]
+    },
+    {
+      "filename": "ade_val_00000001.jpg",
+      "source_url": "https://huggingface.co/datasets/hf-internal-testing/fixtures_ade20k/resolve/main/ADE_val_00000001.jpg",
+      "source_dataset": "hf-internal-testing/fixtures_ade20k",
+      "license_id": "ADE20K-Research-NonCommercial",
+      "attribution": "ADE20K Validation Fixture via hf-internal-testing/fixtures_ade20k (non-commercial research fixture)",
+      "expected_qualitative_classes": [
+        "building",
+        "sidewalk",
+        "road",
+        "tree",
+        "grass"
+      ]
+    },
+    {
+      "filename": "ade_val_00000002.jpg",
+      "source_url": "https://huggingface.co/datasets/hf-internal-testing/fixtures_ade20k/resolve/main/ADE_val_00000002.jpg",
+      "source_dataset": "hf-internal-testing/fixtures_ade20k",
+      "license_id": "ADE20K-Research-NonCommercial",
+      "attribution": "ADE20K Validation Fixture via hf-internal-testing/fixtures_ade20k (non-commercial research fixture)",
+      "expected_qualitative_classes": [
+        "building",
+        "road",
+        "sidewalk",
+        "sky"
+      ]
+    }
+  ]
+}

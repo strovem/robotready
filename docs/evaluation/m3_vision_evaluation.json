@@ -1,0 +1,304 @@
+{
+  "evaluated_at": "2026-12-16T20:48:27.707734+00:00",
+  "model_id": "Xenova/segformer-b0-finetuned-ade-512-512",
+  "model_revision": "d3e5499fa8701ff0453ca940a8dfeae39b2f1504",
+  "weight_license": "NVIDIA-NonCommercial-Research (upstream nvidia/segformer-b0-finetuned-ade-512-512; not licensed for commercial deployment)",
+  "is_mock": false,
+  "note": "Qualitative smoke and 5-image inference log only. No labeled pixel ground-truth accuracy, precision, recall, or metric width/slope validation is claimed.",
+  "samples": [
+    {
+      "filename": "picsum_17_footpath.jpg",
+      "source_url": "https://huggingface.co/datasets/hf-internal-testing/fixtures_image_utils/resolve/main/picsum_17_150x500.jpg",
+      "source_dataset": "hf-internal-testing/fixtures_image_utils",
+      "license_id": "unsplash-license",
+      "attribution": "Unsplash / Picsum ID 17 via hf-internal-testing/fixtures_image_utils (PROVENANCE.md GREEN)",
+      "expected_qualitative_classes": [
+        "path",
+        "earth",
+        "tree",
+        "grass"
+      ],
+      "inference_time_ms": 748.06,
+      "image_size": [
+        150,
+        500
+      ],
+      "detected_classes": [
+        {
+          "label": "path",
+          "pixel_fraction": 0.3327,
+          "mean_confidence": 0.7782
+        },
+        {
+          "label": "grass",
+          "pixel_fraction": 0.2028,
+          "mean_confidence": 0.8984
+        },
+        {
+          "label": "sky",
+          "pixel_fraction": 0.1883,
+          "mean_confidence": 0.8942
+        },
+        {
+          "label": "tree",
+          "pixel_fraction": 0.0992,
+          "mean_confidence": 0.5801
+        },
+        {
+          "label": "ceiling",
+          "pixel_fraction": 0.0981,
+          "mean_confidence": 0.4639
+        },
+        {
+          "label": "sand",
+          "pixel_fraction": 0.0529,
+          "mean_confidence": 0.5095
+        },
+        {
+          "label": "mountain",
+          "pixel_fraction": 0.0101,
+          "mean_confidence": 0.2756
+        },
+        {
+          "label": "rock",
+          "pixel_fraction": 0.0065,
+          "mean_confidence": 0.354
+        },
+        {
+          "label": "wall",
+          "pixel_fraction": 0.0051,
+          "mean_confidence": 0.3803
+        }
+      ],
+      "pedestrian_surface_cues": [
+        "path (33.3% pixels)",
+        "grass (20.3% pixels)",
+        "sand (5.3% pixels)"
+      ],
+      "potential_obstacle_cues": [
+        "tree (9.9% pixels)",
+        "rock (0.7% pixels)",
+        "wall (0.5% pixels)"
+      ],
+      "metric_dimensions_extracted": {
+        "width_m": null,
+        "slope_pct": null,
+        "step_m": null
+      }
+    },
+    {
+      "filename": "car_street.png",
+      "source_url": "https://huggingface.co/datasets/hf-internal-testing/fixtures_image_utils/resolve/main/car.png",
+      "source_dataset": "hf-internal-testing/fixtures_image_utils",
+      "license_id": "apache-2.0",
+      "attribution": "ybelkada/segment-anything asset via hf-internal-testing/fixtures_image_utils (PROVENANCE.md GREEN)",
+      "expected_qualitative_classes": [
+        "car",
+        "road",
+        "sidewalk",
+        "building"
+      ],
+      "inference_time_ms": 667.52,
+      "image_size": [
+        2646,
+        1764
+      ],
+      "detected_classes": [
+        {
+          "label": "road",
+          "pixel_fraction": 0.3624,
+          "mean_confidence": 0.97
+        },
+        {
+          "label": "building",
+          "pixel_fraction": 0.3149,
+          "mean_confidence": 0.9238
+        },
+        {
+          "label": "car",
+          "pixel_fraction": 0.2621,
+          "mean_confidence": 0.7903
+        },
+        {
+          "label": "van",
+          "pixel_fraction": 0.0314,
+          "mean_confidence": 0.6181
+        },
+        {
+          "label": "sidewalk",
+          "pixel_fraction": 0.0292,
+          "mean_confidence": 0.6954
+        }
+      ],
+      "pedestrian_surface_cues": [
+        "road (36.2% pixels)",
+        "sidewalk (2.9% pixels)"
+      ],
+      "potential_obstacle_cues": [
+        "car (26.2% pixels)",
+        "van (3.1% pixels)"
+      ],
+      "metric_dimensions_extracted": {
+        "width_m": null,
+        "slope_pct": null,
+        "step_m": null
+      }
+    },
+    {
+      "filename": "picsum_231_landscape.jpg",
+      "source_url": "https://huggingface.co/datasets/hf-internal-testing/fixtures_image_utils/resolve/main/picsum_231_200x300.jpg",
+      "source_dataset": "hf-internal-testing/fixtures_image_utils",
+      "license_id": "unsplash-license",
+      "attribution": "Unsplash / Picsum ID 231 via hf-internal-testing/fixtures_image_utils (PROVENANCE.md GREEN)",
+      "expected_qualitative_classes": [
+        "sky",
+        "mountain",
+        "earth",
+        "grass"
+      ],
+      "inference_time_ms": 219.0,
+      "image_size": [
+        200,
+        300
+      ],
+      "detected_classes": [
+        {
+          "label": "mountain",
+          "pixel_fraction": 0.8292,
+          "mean_confidence": 0.9154
+        },
+        {
+          "label": "sky",
+          "pixel_fraction": 0.1666,
+          "mean_confidence": 0.9765
+        }
+      ],
+      "pedestrian_surface_cues": [],
+      "potential_obstacle_cues": [],
+      "metric_dimensions_extracted": {
+        "width_m": null,
+        "slope_pct": null,
+        "step_m": null
+      }
+    },
+    {
+      "filename": "ade_val_00000001.jpg",
+      "source_url": "https://huggingface.co/datasets/hf-internal-testing/fixtures_ade20k/resolve/main/ADE_val_00000001.jpg",
+      "source_dataset": "hf-internal-testing/fixtures_ade20k",
+      "license_id": "ADE20K-Research-NonCommercial",
+      "attribution": "ADE20K Validation Fixture via hf-internal-testing/fixtures_ade20k (non-commercial research fixture)",
+      "expected_qualitative_classes": [
+        "building",
+        "sidewalk",
+        "road",
+        "tree",
+        "grass"
+      ],
+      "inference_time_ms": 211.3,
+      "image_size": [
+        683,
+        512
+      ],
+      "detected_classes": [
+        {
+          "label": "sky",
+          "pixel_fraction": 0.3895,
+          "mean_confidence": 0.9899
+        },
+        {
+          "label": "house",
+          "pixel_fraction": 0.3683,
+          "mean_confidence": 0.7733
+        },
+        {
+          "label": "grass",
+          "pixel_fraction": 0.1591,
+          "mean_confidence": 0.9658
+        },
+        {
+          "label": "tree",
+          "pixel_fraction": 0.0286,
+          "mean_confidence": 0.8193
+        },
+        {
+          "label": "building",
+          "pixel_fraction": 0.0236,
+          "mean_confidence": 0.5957
+        },
+        {
+          "label": "wall",
+          "pixel_fraction": 0.0193,
+          "mean_confidence": 0.5652
+        },
+        {
+          "label": "plant",
+          "pixel_fraction": 0.0068,
+          "mean_confidence": 0.6539
+        }
+      ],
+      "pedestrian_surface_cues": [
+        "grass (15.9% pixels)"
+      ],
+      "potential_obstacle_cues": [
+        "tree (2.9% pixels)",
+        "wall (1.9% pixels)",
+        "plant (0.7% pixels)"
+      ],
+      "metric_dimensions_extracted": {
+        "width_m": null,
+        "slope_pct": null,
+        "step_m": null
+      }
+    },
+    {
+      "filename": "ade_val_00000002.jpg",
+      "source_url": "https://huggingface.co/datasets/hf-internal-testing/fixtures_ade20k/resolve/main/ADE_val_00000002.jpg",
+      "source_dataset": "hf-internal-testing/fixtures_ade20k",
+      "license_id": "ADE20K-Research-NonCommercial",
+      "attribution": "ADE20K Validation Fixture via hf-internal-testing/fixtures_ade20k (non-commercial research fixture)",
+      "expected_qualitative_classes": [
+        "building",
+        "road",
+        "sidewalk",
+        "sky"
+      ],
+      "inference_time_ms": 212.2,
+      "image_size": [
+        500,
+        364
+      ],
+      "detected_classes": [
+        {
+          "label": "sky",
+          "pixel_fraction": 0.4781,
+          "mean_confidence": 0.9875
+        },
+        {
+          "label": "building",
+          "pixel_fraction": 0.4172,
+          "mean_confidence": 0.7785
+        },
+        {
+          "label": "tree",
+          "pixel_fraction": 0.0883,
+          "mean_confidence": 0.6442
+        },
+        {
+          "label": "wall",
+          "pixel_fraction": 0.0139,
+          "mean_confidence": 0.384
+        }
+      ],
+      "pedestrian_surface_cues": [],
+      "potential_obstacle_cues": [
+        "tree (8.8% pixels)",
+        "wall (1.4% pixels)"
+      ],
+      "metric_dimensions_extracted": {
+        "width_m": null,
+        "slope_pct": null,
+        "step_m": null
+      }
+    }
+  ]
+}

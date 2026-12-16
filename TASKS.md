@@ -24,11 +24,11 @@ Check off only when acceptance tests have actually run. If a gate cannot pass, m
 **Gate:** local sample and synthetic fixture supported; actual OSM source only if fetched/licensed, otherwise explicitly blocked. Health, profiles, score, route and no-path behavior verified using real local API tests.
 
 ## M3 — Vision pipeline (2–3 sessions)
-- [ ] Select one suitable pretrained detector/segmenter; record model source, exact revision, dependency and weight license, model classes and local hardware prerequisites.
-- [ ] Implement provider interface, offline mock for tests, optional real implementation (no automatic large download); pre/postprocessing, image size validation, explicit unavailable state.
-- [ ] Execute actual inference on at least one authorized/licensed sample after model setup. Keep source manifest and raw output or summary without personal details. Use 5–10 licensed images later for qualitative evaluation if available.
-- [ ] Translate supported predictions into evidence (observed/estimated with method, unknown measurements remain null). No exact metric dimensions from monocular images.
-- [ ] Add API upload endpoint only after provider works; test input errors and mock vs actual mode.
+- [x] Select one suitable pretrained detector/segmenter; record model source, exact revision, dependency and weight license, model classes and local hardware prerequisites.
+- [x] Implement provider interface, offline mock for tests, optional real implementation (no automatic large download); pre/postprocessing, image size validation, explicit unavailable state.
+- [x] Execute actual inference on at least one authorized/licensed sample after model setup. Keep source manifest and raw output or summary without personal details. Use 5–10 licensed images later for qualitative evaluation if available.
+- [x] Translate supported predictions into evidence (observed/estimated with method, unknown measurements remain null). No exact metric dimensions from monocular images.
+- [x] Add API upload endpoint only after provider works; test input errors and mock vs actual mode.
 **Gate:** real model run with recorded runtime/output (or mark BLOCKED); test mock not reported as successful model inference. No precision, recall or accuracy claim without labeled evaluation.
 
 ## M4 — Local dashboard (1–2 sessions)

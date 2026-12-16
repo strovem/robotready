@@ -32,6 +32,7 @@ models/weights/
 # User-uploaded / raw imagery (privacy & data-protection default)
 data/uploads/
 data/raw_images/
+data/vision_samples/
 *.jpg
 *.jpeg
 *.png
@@ -53,6 +54,7 @@ upload/
 .android/
 .gradle/
 .cache/
+.gemini/
 .npm/
 .config/
 .local/

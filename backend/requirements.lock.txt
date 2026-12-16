@@ -26,5 +26,13 @@ setuptools==84.2.1
 # API stack (M2)
 click==8.5.1
 fastapi==0.163.2
+python-multipart==0.0.34
 starlette==1.10.0
 uvicorn==0.54.0
+
+# Vision inference stack (M3, CPU)
+flatbuffers==26.12.11
+numpy==2.5.5
+onnxruntime==1.32.0
+pillow==13.0.0
+protobuf==7.37.0
