@@ -352,6 +352,7 @@ class RobotProfile(BaseModel):
     max_step_m: float = Field(ge=0.0)
     require_network: bool
     minimum_network_rating: float | None = Field(default=None, ge=0.0, le=100.0)
+    require_surface_rating: bool = False
     minimum_surface_rating: float = Field(default=40.0, ge=0.0, le=100.0)
     incompatible_surfaces: list[str] = Field(default_factory=list)
     source_type: ProfileSourceType

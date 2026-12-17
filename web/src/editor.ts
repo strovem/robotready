@@ -27,7 +27,12 @@ export function editProfile(base: RobotProfile, saved: (profile: RobotProfile) =
     field.type = "number";
     field.min = "0";
     field.step = "any";
+    if (key === "minimum_surface_rating" || key === "minimum_network_rating") field.max = "100";
+    if (key === "minimum_surface_rating") field.required = true;
   }
+  const requireSurface = input("require_surface_rating", "Yüzey puanı eşiğini zorunlu tut", "");
+  requireSurface.type = "checkbox";
+  requireSurface.checked = base.require_surface_rating;
   input("payload", "Yük sınıfı", base.payload_category ?? "");
   input("surfaces", "Uyumsuz yüzeyler (virgülle)", base.incompatible_surfaces.join(", "));
   const button = document.createElement("button");
@@ -39,7 +44,7 @@ export function editProfile(base: RobotProfile, saved: (profile: RobotProfile) =
     const error = document.getElementById("profile-error")!;
     error.textContent = "";
     const numbers = Object.fromEntries(Object.keys(fields).map(k => [k, data.get(k) ? Number(data.get(k)) : null]));
-    const profile = { ...base, ...numbers, name: data.get("name"), id: "local_" + Date.now(),
+    const profile = { ...base, ...numbers, require_surface_rating: requireSurface.checked, name: data.get("name"), id: "local_" + Date.now(),
       source_type: "hypothetical", provenance: "Yerel senaryo · " + base.id, description: null,
       payload_category: data.get("payload") || null, require_network: numbers.minimum_network_rating !== null,
       incompatible_surfaces: String(data.get("surfaces")).split(",").map(x => x.trim()).filter(Boolean) };

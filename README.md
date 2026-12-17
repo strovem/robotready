@@ -216,3 +216,7 @@ Bir nesne zemini örtebilir veya kutu arka planı içerebilir. Bu paylar fizikse
 ### Kaldırım ve taşıt yolu karşılaştırması
 
 Studio içinde **Görüntü analizi → Kaldırım ve yol algılaması ne kadar başarılı?** bölümünü açın. İki SegFormer sürümünün aynı 470 görüntüdeki sonuçlarını inceleyebilir, sınıfı değiştirebilir ve JSON raporunu indirebilirsiniz. Paneldeki ölçümler kayıtlı deneyden gelir. Cityscapes modeli yalnızca bu deneyde kullanılır. Raporu görmek için model indirmeniz gerekmez. [Veri seçimi, yöntem, lisanslar ve yeniden üretim](docs/evaluation/urban.md).
+
+### Zorunlu yüzey eşiği
+
+Profil düzenleyicisinde **Yüzey puanı eşiğini zorunlu tut** seçeneğiyle 0–100 aralığındaki asgari puanı katı rota koşuluna dönüştürün. Örneğin 80 sınırında 79 engellenir, 80 kabul edilir, 78–82 belirsizlik aralığı ölçüm gerektirir. Eski profillerde bu seçenek kapalıdır. Yüzey malzemesi yasakları ve diğer fiziksel sınırlar ayrıca uygulanır.

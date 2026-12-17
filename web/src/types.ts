@@ -112,6 +112,7 @@ export interface RobotProfile {
   max_step_m: number;
   require_network: boolean;
   minimum_network_rating: number | null;
+  require_surface_rating: boolean;
   minimum_surface_rating: number;
   incompatible_surfaces: string[];
   source_type: "hypothetical" | "documented";

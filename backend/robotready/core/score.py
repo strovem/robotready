@@ -27,7 +27,7 @@ from robotready.models import (
     SourceType,
 )
 
-RULE_VERSION = "0.1.0-exp"
+RULE_VERSION = "0.2.0-exp"
 MIN_SCORE_COVERAGE = 0.60
 
 DEFAULT_SOFT_WEIGHTS: dict[str, float] = {
@@ -414,6 +414,20 @@ def evaluate_segment(
             criterion="network_requirement",
             measurement=segment.network_rating_0_100,
             min_limit=profile.minimum_network_rating,
+            unit_label="rating_0_100",
+            segment=segment,
+        )
+        hard_statuses.append(st)
+        if issue is not None:
+            issues.append(issue)
+        uncertainty_exposed = uncertainty_exposed or used_uncertainty
+
+    # Legacy profiles use surface quality for soft scoring and remediation only.
+    if profile.require_surface_rating:
+        st, issue, used_uncertainty = _check_lower_bound(
+            criterion="surface_requirement",
+            measurement=segment.surface_rating_0_100,
+            min_limit=profile.minimum_surface_rating,
             unit_label="rating_0_100",
             segment=segment,
         )

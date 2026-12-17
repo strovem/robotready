@@ -39,3 +39,7 @@ Agreement preserves the full envelope of reported intervals. Missing intervals a
 ## Stored urban evaluation
 
 GET `/v1/vision/evaluation` returns the pinned offline experiment summary in `data/manifests/urban_eval.json` or 404 when absent. It is independent of inference availability and public-demo restrictions. Precision, recall and IoU are pixel fractions in [0, 1] or null when undefined. Differences and their paired bootstrap percentiles use fractional units. The interface multiplies differences by 100 for percentage points. `negative_images_with_any_prediction` counts frames without reference pixels of the requested class containing at least one non-void pixel predicted as that class. The report describes a dataset sample. It must not supply per-image confidence or relax route checks.
+
+## Surface rating gate, rule 0.2.0-exp
+
+RobotProfile.require_surface_rating defaults to false for backward compatibility. When true, apply the existing inclusive lower-bound check to surface_rating_0_100 against minimum_surface_rating. Missing or threshold-straddling evidence yields unknown. An upper bound below the threshold blocks. Surface material exclusions remain independent. Weighting and soft-score coverage stay unchanged. Hypothetical repairs can improve a known failing rating. Missing ratings require measurements and remain unknown. A user-defined rating is a policy input, not a sensor observation.

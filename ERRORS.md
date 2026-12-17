@@ -61,3 +61,5 @@ This file tracks runtime, tooling, network, or test issues encountered during au
 - **2026-12-17 · feat: show image-plane sidewalk, road and step coverage for each YOLOS box** Distinguish absent model data from zero boxes and zero overlap. Differentiate roads, steps and sidewalks in overlays to reduce misleading interpretations.
 
 - **2026-12-17 · feat: compare sidewalk segmentation on 470 paired ADE frames and publish reproducible Studio results** The original single positive image could not characterize sidewalk performance. Larger sample changes the estimate, not the weights. Results apply only to the selected ADE domain.
+
+- **2026-12-17 · fix: honor optional surface rating gates across assessments and route simulations** The profile minimum previously only informed hypothetical resurfacing. Added below-bound, equality, missing, interval and route regressions.

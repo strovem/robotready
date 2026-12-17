@@ -87,3 +87,13 @@ def test_malformed_coordinates_rejected():
                 geojson={"type":"FeatureCollection", "features":[{"type":"Feature",
                          "geometry":{"type":"LineString","coordinates":[[0],[0,1]]}}]})
     assert client.post("/v1/datasets/import-geojson", json=data).status_code == 400
+
+
+def test_required_surface_changes_route_eligibility():
+    with TestClient(create_app()) as client:
+        base = next(p for p in client.get("/v1/profiles").json()["profiles"] if p["id"] == "narrow_robot_v1")
+        p = dict(base, id="strict_surface", minimum_surface_rating=100, require_surface_rating=True)
+        assert client.post("/v1/profiles", json=p).status_code == 201
+        payload = dict(start_node="N_HUB", end_node="N_DEST_A", profile_id=p["id"])
+        assert client.post("/v1/routes", json=payload).json()["status"] == "no_path"
+        assert client.post("/v1/routes/alternatives", json=payload).json()["candidates"] == []

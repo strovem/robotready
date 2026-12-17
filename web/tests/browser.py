@@ -47,7 +47,10 @@ with sync_playwright() as p:
     expect(find("#route-result-box")).to_contain_text("NO_PATH")
     page.click("details:has(#profile-editor) summary")
     page.fill("#profile-editor [name=name]", "Browser fixture")
+    page.check("#profile-editor [name=require_surface_rating]")
+    page.fill("#profile-editor [name=minimum_surface_rating]", "95")
     page.click("#profile-editor button")
+    expect(find("#profile-summary")).to_contain_text("Zorunlu · en az 95/100")
     expect(find("#profile-summary")).to_contain_text("Browser fixture")
     sample = Path(__file__).resolve().parents[2] / "data/vision_samples/picsum_17_footpath.jpg"
     if os.getenv("NO_MODELS"):

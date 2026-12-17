@@ -307,3 +307,26 @@ def test_synthetic_fixture_assessments_across_both_profiles() -> None:
     assert wider_res["S10"].status == AssessmentStatus.UNKNOWN
     assert narrow_res["S10"].score_0_100 is None
     assert narrow_res["S10"].uncertainty_exposed is True
+
+
+@pytest.mark.parametrize("rating,interval,decision", [
+    (80, None, "compatible"), (79, None, "blocked"), (None, None, "unknown"),
+    (80, (78, 82), "unknown"), (76, (75, 79), "blocked"), (84, (80, 90), "compatible"),
+])
+def test_opt_in_surface_limit(rating, interval, decision):
+    from robotready.core.whatif import plan_segment_remediation
+    profile = get_profile_by_id("narrow_robot_v1")
+    segment = _base_segment(surface_rating_0_100=None if rating is None else
+                            _m(rating, MeasurementUnit.RATING_0_100, interval=interval))
+    assert evaluate_segment(segment, profile).status == "compatible"
+    required = profile.model_copy(update={"require_surface_rating": True, "minimum_surface_rating": 80})
+    result = evaluate_segment(segment, required)
+    assert result.status == decision
+    if decision != "compatible":
+        assert any(i.criterion == "surface_requirement" and i.is_hard_check for i in result.issues)
+    plan = plan_segment_remediation(segment, required)
+    if decision == "unknown":
+        assert plan.requires_field_measurement and plan.projected_status == "unknown"
+    if decision == "blocked":
+        assert plan.projected_status == "compatible"
+    assert evaluate_segment(segment, required).status == decision

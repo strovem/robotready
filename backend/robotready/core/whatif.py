@@ -321,6 +321,29 @@ def _simulate_segment_remediation(
             )
         )
 
+    if profile.require_surface_rating:
+        rating = sim.surface_rating_0_100
+        threshold = profile.minimum_surface_rating
+        uncertainty = rating.uncertainty_interval if rating else None
+        if (rating is None or rating.value is None or
+                (uncertainty and uncertainty[0] < threshold <= uncertainty[1])):
+            requires_field_measurement = True
+            actions.append(RemediationAction(
+                segment_id=sim.id, action_type="field_measurement",
+                current_value=rating.value if rating else None, target_value=threshold,
+                delta_description="Confirm surface quality against the required minimum rating.",
+            ))
+        elif rating.value < threshold:
+            sim.surface_rating_0_100 = _make_simulated_measurement(
+                value=threshold, unit=MeasurementUnit.RATING_0_100,
+                base_measurement=rating, segment=sim,
+            )
+            actions.append(RemediationAction(
+                segment_id=sim.id, action_type="improve_surface_rating",
+                current_value=rating.value, target_value=threshold,
+                delta_description="Simulate surface repair up to the profile minimum.",
+            ))
+
     # 4. Clear width >= required_clear_width_m
     req_width = profile.required_clear_width_m
     width_m = sim.width_m
