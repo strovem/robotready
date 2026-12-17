@@ -108,3 +108,5 @@ This file records autonomous architectural, data-governance, and implementation 
 - **2026-12-17 · feat(studio): make Türkiye the home map and plan routes on the Eskişehir network** Serve the offline Leaflet map at / and preserve the v0.5 lab at /studio. Filter analytics by edge centre, keep routing on full pack.
 
 - **2026-12-17 · fix(geo): exclude restricted nodes and paved stairs from incompatible routes** Keep surface material in OSM tags and treat steps as stairs. Apply node restrictions only to incident split edges.
+
+- **2026-12-17 · feat(map): surface paved survey corridors and shared paths with Copernicus context** Explicitly pedestrian-designated cycleways qualify for inspection. Keep survey leads separate from scores and DSM separate from slope.

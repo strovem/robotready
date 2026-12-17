@@ -366,7 +366,7 @@ def import_osm_json_elements(
                         "sidewalk:both:width", "sidewalk:left:width",
                         "sidewalk:right:width", "crossing", "kerb", "surface",
                         "smoothness", "step_count", "barrier", "oneway:foot",
-                        "lit", "tactile_paving", "access", "foot",
+                        "lit", "tactile_paving", "access", "foot", "bicycle", "segregated",
                     ) if k in tags}},
                     pedestrian_allowed=chunk_access,
                     hard_blocked_obstruction=chunk_obstruction,

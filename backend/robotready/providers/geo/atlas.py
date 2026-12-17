@@ -27,7 +27,20 @@ def map_record(seg, assessment):
     if status == "unknown" and any(i.is_hard_check and i.uncertainty_note
                                    and i.status.value == "unknown" for i in assessment.issues):
         status = "conditional"
-    return dict(id=seg.id, a=seg.from_node, b=seg.to_node,
+    # A survey lead, never a routing permission. Require explicit non-road
+    # geometry, mapped hard surfacing and no known access or profile veto.
+    tags = seg.infrastructure_tags
+    shared = tags.get("highway") == "cycleway"
+    candidate = (
+        status == "unknown" and seg.pedestrian_allowed is True
+        and tags.get("highway") in {"cycleway", "footway", "pedestrian", "path"}
+        and seg.surface_type in {"asphalt", "paved", "paving_stones", "concrete"}
+        and tags.get("footway") != "crossing"
+        and tags.get("smoothness") in (None, "excellent", "good", "intermediate")
+        and not any(k.split(":")[-1] in {"barrier", "kerb", "crossing"} for k in tags)
+    )
+    return dict(candidate=candidate, shared=shared, surface=seg.surface_type,
+                id=seg.id, a=seg.from_node, b=seg.to_node,
                 path=[(y, x) for x, y in seg.geometry.coordinates],
                 name=seg.name, length=round(seg.length_m, 3), layer=status,
                 status=assessment.status, coverage=assessment.coverage_0_1,

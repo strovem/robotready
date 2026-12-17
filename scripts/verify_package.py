@@ -71,7 +71,7 @@ def verify(archive: Path):
                     if not get("assets/" + asset):
                         raise ValueError(asset)
                 network = json.loads(get("v1/map/network?dataset_id=osm_city_eskisehir&profile_id=narrow_robot_v1"))
-                if len(network["segments"]) != 2711 or network["synthetic"]:
+                if len(network["segments"]) != 2839 or network["synthetic"]:
                     raise ValueError("Unexpected Eskişehir extract")
                 health = json.loads(get("health"))
                 if health["status"] != "ok" or health["available_vision_modes"]:

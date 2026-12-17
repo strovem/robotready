@@ -7,11 +7,13 @@
 
 ## Türkiye haritası
 
+[Harita araştırması ve örnek yollar](MAP_SOURCES_TR.md) · Eskişehir pilotunda **İnceleme adaylarını keşfet** düğmesiyle mor kesikli yolları inceleyin. Copernicus katmanı yalnızca yüzey yüksekliğini gösterir.
+
 Ana sayfada **Eskişehir pilotunu aç** seçeneğini kullanın. İlçe seçimi bir merkez noktasına yaklaşır. Adres araması pilot paketindeki OSM kayıtlarıyla sınırlıdır. Haritanın sağındaki kesikli kareye basıp iki köşe seçerek analiz alanını belirleyin. Hesaba orta noktası bu alanda kalan tüm ağ kesimleri girer. Alan seçimi rotaları kısıtlamaz.
 
 **Rota** sekmesinde haritadan iki nokta seçin veya **Örnek koridor** düğmesini kullanın. Katı mod eksik kanıt nedeniyle rota bulamaz. Keşif modunda isteğe bağlı Wh/km değeriyle alternatifleri karşılaştırın. Örnek uçlar park içindeki gerçek OSM düğümleridir. Operasyonel bir öneri değildir.
 
-İki hazır profil için 2.711 kesimden 61'i uyumsuz, kalan 2.650'si bilinmiyor. Katmanların aynı görünmesi beklenir. Profil etkisini görmek için **Yeni** ile hipotetik bir senaryo oluşturup uyumsuz yüzeylere `asphalt` ekleyin. Gri kesimler geçilebilir sayılmaz. Görsel analiz ve eski araçlar [Laboratuvar](http://127.0.0.1:8765/studio) sayfasında da kullanılabilir.
+İki hazır profil için 2.839 kesimden 61'i uyumsuz, kalan 2.778 tanesi bilinmiyor. Katmanların aynı görünmesi beklenir. Profil etkisini görmek için **Yeni** ile hipotetik bir senaryo oluşturup uyumsuz yüzeylere `asphalt` ekleyin. Gri kesimler geçilebilir sayılmaz. Görsel analiz ve eski araçlar [Laboratuvar](http://127.0.0.1:8765/studio) sayfasında da kullanılabilir.
 
 Türkiye genel görünümü Natural Earth verilerini kullanır. Merkezler ve Eskişehir ağı [© OpenStreetMap katkıcıları](https://www.openstreetmap.org/copyright) tarafından ODbL 1.0 ile sağlanır. [Veri üretimi, lisanslar ve sınırlamalar](MAP_FIRST.md).
 

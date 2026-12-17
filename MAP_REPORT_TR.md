@@ -1,5 +1,7 @@
 # RobotReady harita sürümü uygulama raporu
 
+Bu rapor 89bde67 sürümüne aittir. Yeni ağ kapsamı ve bulgular için [harita araştırmasına](MAP_SOURCES_TR.md) bakın.
+
 ## Kapsam
 
 Çalışma 0586a30 birleşik v0.5 dalından ayrılan feature/map-first-studio üzerinde yapıldı. Ana dal değiştirilmedi. Yerel web sunucusu, tarayıcı ve paket davranışı test kapsamındadır. Buluttaki canlı kurulum ve fiziksel robot doğrulaması bu sonuçlara dahil değildir.

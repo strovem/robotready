@@ -1,0 +1,11 @@
+{
+  "id": "copernicus_glo30_n39_e030",
+  "url": "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N39_00_E030_00_DEM/Copernicus_DSM_COG_10_N39_00_E030_00_DEM.tif",
+  "source_sha256": "3f2b17d9b39b0ea4414204068bec5cd5de7c4604e4ee3c0741e0a8ee10d50b9d",
+  "license": "https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM",
+  "notice": "produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.",
+  "acquisition": "TanDEM-X 2011–2015, possible earlier gap filling. Exact pixel dates unknown.",
+  "method": "scripts/map_elevation.sh, nearest neighbour, Web Mercator, display only",
+  "bounds_wgs84": [30.495,39.754,30.547,39.795],
+  "limitations": "One arc second surface model includes roofs and vegetation. Never used in scoring, slope estimates or routing."
+}

@@ -61,6 +61,9 @@ type Edge = {
   name: string | null;
   length: number;
   layer: Layer;
+  candidate: boolean;
+  shared: boolean;
+  surface: string | null;
   status: string;
   coverage: number;
   missing: string[];
@@ -218,6 +221,83 @@ function buildLegend() {
     row.append(input);
   }
 }
+const elevation = L.imageOverlay(
+  "/assets/atlas/eskisehir-dsm.png",
+  [
+    [39.754, 30.495],
+    [39.795, 30.547],
+  ],
+  { opacity: 0.47, pane: "tilePane", zIndex: 2, className: "dsm" },
+);
+function updateElevation() {
+  const enabled = ready && dataset === pilot && field("dsm").checked;
+  $("dsm-key").hidden = !enabled;
+  if (enabled) elevation.addTo(map);
+  else elevation.remove();
+}
+
+// Pack edges are consecutive node pairs in OSM way order. Never bridge
+// a gap, a vetoed node or a split between different source ways.
+function leads() {
+  open("leads", "İnceleme adayları");
+  field("leads-on").checked = true;
+  field("unknown").checked = true;
+  paint();
+  stats();
+  const out = $("report");
+  add(
+    out,
+    "p",
+    "Pilot genelinde kaplaması kayıtlı, bilinen engeli olmayan adaylar. Sıralama aynı OSM yolundaki kesintisiz uzunluğa göre. Genişlik, eğim ve geçiş doğrulanmadı.",
+  );
+  const runs: { path: Edge[]; length: number }[] = [];
+  for (const e of edges) {
+    if (!e.candidate) continue;
+    const last = runs.at(-1),
+      prev = last?.path.at(-1);
+    if (
+      last &&
+      prev &&
+      prev.b === e.a &&
+      prev.id.split("_")[2] === e.id.split("_")[2]
+    ) {
+      last.path.push(e);
+      last.length += e.length;
+    } else runs.push({ path: [e], length: e.length });
+  }
+  if (!runs.length) add(out, "p", "Bu profil için aday yok.");
+  for (const run of runs.sort((a, b) => b.length - a.length).slice(0, 10)) {
+    const first = run.path[0],
+      last = run.path.at(-1)!;
+    const label = first.shared
+      ? "Ortak yaya ve bisiklet yolu"
+      : first.name || "Yaya yolu";
+    const button = add(out, "button", dist(run.length) + " · " + label);
+    add(
+      button,
+      "small",
+      first.surface +
+        " · OSM " +
+        first.id.split("_")[2] +
+        (first.a === last.b ? " · Halka" : ""),
+    );
+    button.onclick = () => {
+      const path = run.path.flatMap((e) => e.path);
+      frameRoute(path);
+      highlights.clearLayers();
+      highlights.addLayer(
+        L.polyline(path, {
+          color: "#7334ab",
+          weight: 7,
+          dashArray: "8 5",
+          interactive: false,
+        }),
+      );
+      for (const b of out.querySelectorAll("button"))
+        b.classList.toggle("selected", button === b);
+    };
+  }
+}
 function paint() {
   network.clearLayers();
   lines = new Map();
@@ -225,8 +305,10 @@ function paint() {
     (a, b) => Number(b.layer === "unknown") - Number(a.layer === "unknown"),
   )) {
     if (!field(e.layer).checked) continue;
+    const candidate = e.candidate && field("leads-on").checked;
     const line = L.polyline(e.path, {
-      color: layers[e.layer][1],
+      color: candidate ? "#8749c8" : layers[e.layer][1],
+      dashArray: candidate ? "7 4" : undefined,
       weight: e.layer === "unknown" ? 4 : 6,
       opacity: 0.92,
       bubblingMouseEvents: false,
@@ -247,6 +329,8 @@ function stats() {
     bounds.contains(L.latLngBounds(e.path).getCenter()),
   );
   const total = visible.length;
+  const survey = visible.filter((e) => e.candidate);
+  $("lead-count").textContent = fmt(survey.length);
   for (const k of Object.keys(layers))
     $("count-" + k).textContent = ready
       ? fmt(visible.filter((e) => e.layer === k).length)
@@ -290,6 +374,10 @@ function stats() {
     "Karar verilen": assessed,
     "Karar verilenlerde uyum": pct(good, assessed),
     "Engelli kesim": blocked,
+    "Ölçüm adayı": dist(survey.reduce((sum, e) => sum + e.length, 0)),
+    "Ortak yaya ve bisiklet": dist(
+      visible.filter((e) => e.shared).reduce((sum, e) => sum + e.length, 0),
+    ),
     Kararsız: total - assessed,
     "Ortalama puan kapsamı": pct(
       visible.reduce((s, e) => s + e.coverage, 0),
@@ -337,6 +425,18 @@ async function inspect(e: Edge) {
       evidence,
     } = await fetchSegmentAssessment(e.id, dataset, profile().id);
     if (id !== inspection) return;
+    if (e.candidate)
+      add(
+        out,
+        "p",
+        "İnceleme adayı · Sert kaplama kayıtlı. Eksik ölçümler nedeniyle katı rotaya alınmadı.",
+      );
+    if (e.shared)
+      add(
+        out,
+        "p",
+        "Yaya ve bisiklet kullanımı · Bisiklet trafiği ve geçiş önceliği incelenmeli.",
+      );
     const t = s.infrastructure_tags ?? {},
       ped = ["path", "footway", "steps", "pedestrian"].includes(t.highway);
     const attr = (key: string) =>
@@ -353,7 +453,11 @@ async function inspect(e: Edge) {
     add(
       out,
       "small",
-      (ped ? "Haritalanmış yaya yolu" : "Yol merkez çizgisi") +
+      (e.shared
+        ? "Ortak yol"
+        : ped
+          ? "Haritalanmış yaya yolu"
+          : "Yol merkez çizgisi") +
         " · " +
         t.highway +
         " · Kaldırım geometrisi doğrulanmadı.",
@@ -513,6 +617,8 @@ async function load(name: string, keep = false) {
   $("matches").replaceChildren();
   field("search").value = "";
   ready = false;
+  $("extra").hidden = true;
+  updateElevation();
   edges = [];
   clearRoute();
   network.clearLayers();
@@ -563,6 +669,9 @@ async function load(name: string, keep = false) {
     edges = data.segments;
     context = ctx;
     ready = true;
+    $("extra").hidden = false;
+    $("dsm-label").hidden = dataset !== pilot;
+    updateElevation();
     draw(ctx);
     paint();
     $("scope").textContent = fmt(edges.length) + " kesim · OSM pilot alanı";
@@ -793,6 +902,8 @@ async function plan() {
           " · Darboğaz " +
           (c.bottleneck_ids.join(", ") || "—"),
       );
+      if (c.segment_ids.some((id) => byId.get(id)?.shared))
+        add(button, "small", "Ortak yaya ve bisiklet yolu içerir.");
       button.onclick = () => show(c, button);
       if (c === data.candidates[0]) show(c, button);
     }
@@ -864,6 +975,9 @@ async function init() {
   filters(!mobile());
   country();
   buildLegend();
+  $("leads").onclick = leads;
+  $("leads-on").onchange = paint;
+  $("dsm").onchange = updateElevation;
   const [tr, packs, robots] = await Promise.all([
     requestJson<Atlas>("/assets/atlas/tr.json"),
     requestJson<Record<string, Pack>>("/v1/map/cities"),

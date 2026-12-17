@@ -12,7 +12,12 @@ def test_city_map_and_routes():
         assert c.get('/v1/map/context', params=dict(dataset_id='../')).status_code == 404
         path = '/v1/map/network'
         edges = c.get(path, params=PARAMS).json()['segments']
-        assert Counter(e['layer'] for e in edges) == dict(blocked=61, unknown=2650)
+        assert Counter(e['layer'] for e in edges) == dict(blocked=61, unknown=2778)
+        leads = [e for e in edges if e['candidate']]
+        assert len(leads) == 448
+        assert all(e['status'] == 'unknown' and e['surface'] for e in leads)
+        assert sum(e['shared'] for e in edges) == 128
+        assert round(sum(e['length'] for e in leads), 2) == 7652.36
         assert c.get(path, params=dict(**PARAMS, west=190)).status_code == 422
         assert not c.get(path, params=dict(**PARAMS, west=31)).json()['segments']
         points = dict(**PARAMS, start_node='OSM_N_6602157166', end_node='OSM_N_8745779184')
@@ -29,7 +34,8 @@ def test_map_profile_change():
         custom = dict(base, id='atlas_test', height_m=1.1, incompatible_surfaces=['asphalt'])
         assert c.post('/v1/profiles', json=custom).status_code == 201
         edges = c.get('/v1/map/network', params=dict(dataset_id=KEY, profile_id='atlas_test')).json()['segments']
-        assert sum(e['layer']=='blocked' for e in edges) > 61
+        assert not any(e['candidate'] and e['surface']=='asphalt' for e in edges)
+        assert sum(e['layer']=='blocked'  for e in edges) > 61
 
 
 def test_paved_steps_and_restricted_node_are_not_exploration_shortcuts():
@@ -48,3 +54,11 @@ def test_paved_steps_and_restricted_node_are_not_exploration_shortcuts():
     for p in get_default_profiles():
         scores=evaluate_dataset_segments(ds,p)
         assert [scores[s.id].status.value for s in ds.segments]==['blocked','blocked','unknown','blocked']
+
+
+def test_cycleway_needs_explicit_pedestrian_permission():
+    from robotready.providers.geo.city import is_pedestrian_or_sidewalk_candidate_way as eligible
+    assert eligible(dict(highway='cycleway', foot='designated'))
+    assert not eligible(dict(highway='cycleway'))
+    assert not eligible(dict(highway='cycleway', foot='no'))
+    assert not eligible(dict(highway='cycleway', foot='yes', access='private'))

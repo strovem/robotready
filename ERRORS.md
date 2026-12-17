@@ -81,3 +81,5 @@ This file tracks runtime, tooling, network, or test issues encountered during au
 - **2026-12-17 · feat(studio): make Türkiye the home map and plan routes on the Eskişehir network** Updated old root contract and Windows stale build detection. Reframed alternatives to keep both endpoints visible next to the route panel.
 
 - **2026-12-17 · fix(geo): exclude restricted nodes and paved stairs from incompatible routes** Audit found one paved stairway and 12 extra access exclusions. Regression covers remote edges of the same way.
+
+- **2026-12-17 · feat(map): surface paved survey corridors and shared paths with Copernicus context** Original filter missed 128 shared edges. Neighbourhood elevation includes buildings and cannot resolve curbs.

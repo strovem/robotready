@@ -643,3 +643,8 @@ dd {
     mask-image: linear-gradient(transparent, black 13%, black 87%, transparent);
   }
 }
+#extra .legend {font-size:12px}
+#extra small {margin:2px 0 7px;font-size:11px}
+#leads {padding:9px 0 4px;font-weight:650}
+#report button:has(small){display:block;text-align:left;width:100%}
+#report button small{margin-top:3px}

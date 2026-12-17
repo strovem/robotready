@@ -16,6 +16,7 @@ from .area import AreaIndex
 from .osm_importer import (
     EXPLICIT_PEDESTRIAN_HIGHWAYS,
     MOTOR_ONLY_HIGHWAYS,
+    RESTRICTED_ACCESS,
     has_unmapped_sidewalk_tag,
     import_osm_json_elements,
 )
@@ -28,6 +29,9 @@ def is_pedestrian_or_sidewalk_candidate_way(tags) -> bool:
         return False
     if highway in EXPLICIT_PEDESTRIAN_HIGHWAYS:
         return True
+    if highway == "cycleway":
+        return (tags.get("foot") in {"designated", "yes", "permissive"}
+                and tags.get("access") not in RESTRICTED_ACCESS)
     if highway in MOTOR_ONLY_HIGHWAYS:
         return False
     return has_unmapped_sidewalk_tag(tags)

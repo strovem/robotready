@@ -76,3 +76,4 @@ strovem/
 
 /release/
 !web/src/atlas/terrain.webp
+!web/src/atlas/eskisehir-dsm.png

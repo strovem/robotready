@@ -9,7 +9,7 @@ from robotready.providers.geo.atlas import ROOT
 from robotready.providers.geo.city import is_pedestrian_or_sidewalk_candidate_way as candidate
 from robotready.providers.geo.osm_importer import import_osm_json_elements
 
-FIELDS = set("name highway footway foot access crossing kerb surface barrier tactile_paving "
+FIELDS = set("name highway bicycle segregated footway foot access crossing kerb surface barrier tactile_paving "
              "smoothness step_count oneway:foot lit width incline step:height kerb:height construction".split())
 
 

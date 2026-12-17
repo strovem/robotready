@@ -29,6 +29,15 @@
 <div class="pair"><select id="city" aria-label="İl"><option value="">Tüm Türkiye</option></select><select id="district" aria-label="İlçe" disabled><option>İlçe seçin</option></select></div>
 <button id="pilot" class="primary"><i data-icon="locate-fixed"></i>Eskişehir pilotunu aç<i data-icon="arrow-right"></i></button>
 <small id="scope" role="status"></small>
+<div id="extra" hidden>
+<button id="leads" class="link">İnceleme adaylarını keşfet</button>
+<label class="legend"><i style="background:#8749c8"></i>Kaplamalı adaylar<b id="lead-count"></b><input type="checkbox" id="leads-on" checked></label>
+<small>Mor kesikli çizgi, ölçüm bekleyen yaya yoludur. Geçiş onayı vermez.</small>
+<label class="legend" id="dsm-label">Copernicus yüzey yüksekliği<input type="checkbox" id="dsm"></label>
+<small id="dsm-key" hidden><span style="display:block;height:6px;background:linear-gradient(90deg,#2375c9,#35c8aa 18%,#f7d566 41%,#c45072)"></span>
+780 m → 950 m · Yaklaşık 30 m çözünürlük. Bina ve ağaçları içerir. Kaldırım eğimi hesaplanmaz.
+<details><summary>Kaynak ve lisans</summary>produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.</details></small>
+</div>
 </section>
 <section>
 <div class="heading"><h3><i data-icon="bot"></i>Robot profili</h3><button id="new" class="link"><i data-icon="plus"></i>Yeni</button></div>
