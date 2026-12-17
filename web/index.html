@@ -9,7 +9,7 @@
   <body>
     <header class="top-bar">
       <div class="brand-block">
-        <h1>RobotReady <span class="badge badge-version">v0.1 · Karar Destek Prototipi</span></h1>
+        <h1>RobotReady <span class="badge badge-version">Studio · Araştırma</span></h1>
         <p class="subtitle">
           Üretici bağımsız yaya segmenti uygunluğu, kanıt izlenebilirliği ve modellenmiş rota analizi
         </p>
@@ -60,6 +60,9 @@
           İncelemek istediğiniz segmente tıklayın veya Tab/Enter ile seçin.
         </p>
 
+        <label><input type="checkbox" id="coverage"> Kapsam katmanı · mor eksik, turkuaz tam, kesikli belirsiz</label>
+        <button id="matrix">Profil matrisi</button>
+        <div id="matrix-result" class="study" aria-live="polite"></div>
         <div id="graph-container" class="graph-container"></div>
 
         <div class="table-wrapper">
@@ -80,6 +83,8 @@
       </section>
 
       <aside class="panel inspector-panel" aria-label="Segment ve Kanıt İnceleme">
+        <button id="review">Kanıt ve duyarlılık</button>
+        <div id="review-result" class="study" aria-live="polite"></div>
         <h2>3. Segment Kanıt ve Belirsizlik Detayı</h2>
         <div id="segment-detail-panel" class="detail-body">
           <p class="empty-msg">İncelemek için grafikten veya tablodan bir segment seçin.</p>
@@ -100,7 +105,7 @@
           <div class="field-group">
             <label for="route-mode-select">Rota Modu</label>
             <select id="route-mode-select">
-              <option value="strict">strict (yalnızca doğrulanmış uyumlu)</option>
+              <option value="strict">strict (yalnızca modelde uyumlu ve puanlı)</option>
               <option value="exploration_unverified">exploration_unverified (bilinmeyenleri uyarılı göster)</option>
             </select>
           </div>
@@ -108,6 +113,12 @@
             Rota Hesapla
           </button>
         </div>
+        <details id="scenario"><summary>Alternatifler, iyileştirme ve raporlar</summary>
+          <label>Enerji varsayımı (Wh/km, isteğe bağlı)<input id="energy" type="number" min="0.001" step="any"></label>
+          <div class="actions"><button id="alternatives">Alternatifleri karşılaştır</button><button id="whatif">Koridoru iyileştir (simülasyon)</button><button id="audits">Rota geçmişi</button>
+          <a id="report" download="robotready.md">Rapor (.md)</a><a id="geojson" download="robotready.geojson">GeoJSON</a></div>
+          <div id="scenario-result" class="study" aria-live="polite"></div>
+        </details>
         <div id="route-result-box" class="result-box" aria-live="polite">
           Başlangıç/hedef seçip "Rota Hesapla" düğmesine basın.
         </div>

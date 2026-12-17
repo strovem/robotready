@@ -338,3 +338,25 @@ button:disabled {
     grid-column: auto;
   }
 }
+
+.panel {min-width:0; overflow-wrap:anywhere}
+details {margin:1rem 0}
+summary {cursor:pointer; font-weight:650; color:#115e59}
+.actions {display:flex; flex-wrap:wrap; align-items:center; gap:.55rem; margin:.75rem 0}
+.actions a {color:#075985; font-weight:600}
+#profile-editor label, #scenario label {display:block; margin:.6rem 0}
+#profile-editor input, #energy {display:block; max-width:100%; padding:.45rem; border:1px solid #94a3b8; border-radius:.35rem}
+.study {overflow:auto; max-height:22rem; font-size:.88rem; margin:.6rem 0; white-space:pre-line}
+.study button {display:block; margin:.6rem 0; text-align:left}
+.study table {width:100%; border-collapse:collapse}
+.study td,.study th {padding:.55rem; border-bottom:1px solid #cbd5e1; text-align:left}
+.study .compatible {background:#dcfce7}
+.study .unknown {background:#fef3c7}
+.study .blocked {background:#fee2e2}
+@media(max-width:1160px){
+  .dashboard-grid {grid-template-columns:minmax(0,1fr); padding:.65rem}
+  .vision-panel,.route-panel {grid-column:auto}
+  .map-panel {grid-row:1}
+  .top-bar h1 {flex-wrap:wrap}
+}
+.study button[aria-pressed=true] {background:#115e59; color:white}

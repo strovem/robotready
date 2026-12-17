@@ -130,3 +130,5 @@ Append dated entries with milestone, files changed, commands executed, outcomes,
 - **2026-12-17 · fix: preserve parallel corridors and expose bottlenecks and energy scenarios** 30 route, Pareto, what-if and M7 API tests passed.
 
 - **2026-12-17 · feat: edit bounded hypothetical robot profiles across routing and assessments** 17 backend tests and three web tests passed. Build succeeded.
+
+- **2026-12-17 · feat: connect Studio comparison, sensitivity, simulation and report controls** Build, 3 web tests and Chromium browser.py passed including both models, mobile overflow, editor, exports and no-path.

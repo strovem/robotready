@@ -7,6 +7,7 @@ import type {
 const SVG_NS = "http://www.w3.org/2000/svg";
 
 export interface GraphRenderOptions {
+  coverage?: boolean;
   nodes: GraphNode[];
   segments: SegmentWithAssessment[];
   selectedSegmentId: string | null;
@@ -157,14 +158,15 @@ export function renderLocalGeometryGraph(
       );
     }
 
+    const coverage = item.assessment?.coverage_0_1 ?? 0;
     const lineAttrs: Record<string, string | number> = {
       points: pointsAttr,
       fill: "none",
-      stroke: isRoute ? "#0284c7" : STATUS_COLORS[status],
+      stroke: options.coverage ? `hsl(${270 - 100 * coverage} 72% 36%)` : isRoute ? "#0284c7" : STATUS_COLORS[status],
       "stroke-width": isRoute || isSelected ? 4.5 : 3.2,
       "stroke-linecap": "round",
       "stroke-linejoin": "round",
-      "stroke-dasharray": status === "unknown" && !isRoute ? "6 4" : "none",
+      "stroke-dasharray": (options.coverage ? item.assessment?.uncertainty_exposed || coverage < 1 : status === "unknown" && !isRoute) ? "6 4" : "none",
     };
     if (seg.directed) {
       lineAttrs["marker-end"] = "url(#arrow-directed)";

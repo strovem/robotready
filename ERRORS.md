@@ -27,3 +27,5 @@ This file tracks runtime, tooling, network, or test issues encountered during au
 - **2026-12-17 · fix: preserve parallel corridors and expose bottlenecks and energy scenarios** Old tie test expected a discarded arc. Updated to require all three equal-cost paths.
 
 - **2026-12-17 · feat: edit bounded hypothetical robot profiles across routing and assessments** Profiles expire on process restart. No manufacturer verification.
+
+- **2026-12-17 · feat: connect Studio comparison, sensitivity, simulation and report controls** Removed language implying strict mode verifies physical conditions.

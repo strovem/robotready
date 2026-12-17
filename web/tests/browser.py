@@ -1,0 +1,55 @@
+"""Exercise a local Uvicorn instance after building the web app."""
+import os
+from pathlib import Path
+from playwright.sync_api import sync_playwright, expect
+
+with sync_playwright() as p:
+    browser = p.chromium.launch(executable_path=os.getenv("CHROMIUM"))
+    page = browser.new_page()
+    page.set_default_timeout(6000)
+    errors = []
+    page.on("pageerror", lambda exc: errors.append(str(exc)))
+    page.goto("http://127.0.0.1:8765/")
+    find = page.locator
+    expect(find("#segment-table-body tr")).to_have_count(11)
+    page.check("#coverage")
+    page.click("#matrix")
+    expect(find("#matrix-result tr")).to_have_count(12)
+    page.click("#review")
+    expect(find("#review-result")).to_contain_text("Ağırlık")
+    page.click("#plan-route-btn")
+    expect(find("#route-result-box")).to_contain_text("454.0")
+    page.click("#scenario summary")
+    page.fill("#energy", "10")
+    page.click("#alternatives")
+    expect(find("#scenario-result")).to_contain_text("4.54 Wh")
+    find("#scenario-result button").first.click()
+    expect(find(".is-route").first).to_be_visible()
+    page.click("#whatif")
+    expect(find("#scenario-result")).to_contain_text("Sonra")
+    page.click("#audits")
+    expect(find("#scenario-result")).to_contain_text("narrow_robot_v1")
+    for link in ("#report", "#geojson"):
+        with page.expect_download() as result:
+            page.click(link)
+        assert result.value.path().stat().st_size > 100
+    page.select_option("#end-node-select", "N_ISLAND_2")
+    page.click("#plan-route-btn")
+    expect(find("#route-result-box")).to_contain_text("NO_PATH")
+    page.click(".controls-panel summary")
+    page.fill("#profile-editor [name=name]", "Browser fixture")
+    page.click("#profile-editor button")
+    expect(find("#profile-summary")).to_contain_text("Browser fixture")
+    sample = Path(__file__).resolve().parents[2] / "data/vision_samples/picsum_17_footpath.jpg"
+    if os.getenv("REAL_VISION"):
+        page.set_input_files("#vision-file-input", sample)
+        for mode in ["real", "depth"]:
+            page.select_option("#vision-mode-select", mode)
+            page.click("#vision-analyze-btn")
+            expect(find("#vision-result-box img")).to_be_visible(timeout=30000)
+            expect(find("#vision-result-box")).to_contain_text("GERÇEK MODEL")
+    page.set_viewport_size({"width":390, "height":844})
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    assert not errors, errors
+    browser.close()
+    print("Studio browser checks passed")

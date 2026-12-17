@@ -1,3 +1,4 @@
+import { studio } from "./studio.js";
 import { editProfile } from "./editor.js";
 import {
   ApiError,
@@ -182,13 +183,20 @@ function renderSegmentTable(): void {
   }
 }
 
+let preview: string[] | null = null;
+const refreshStudio = studio(() => state.selectedSegmentId, ids => {
+  preview = ids;
+  renderGraph();
+});
+
 function renderGraph(): void {
   const container = el<HTMLDivElement>("graph-container");
   const startSel = el<HTMLSelectElement>("start-node-select");
   const endSel = el<HTMLSelectElement>("end-node-select");
-  const routeSegs = new Set(state.lastRoute?.segment_ids ?? []);
+  const routeSegs = new Set(preview ?? state.lastRoute?.segment_ids ?? []);
 
   renderLocalGeometryGraph(container, {
+    coverage: el<HTMLInputElement>("coverage").checked,
     nodes: state.dataset?.nodes ?? [],
     segments: state.segments,
     selectedSegmentId: state.selectedSegmentId,
@@ -202,6 +210,7 @@ function renderGraph(): void {
 }
 
 async function selectSegment(segmentId: string): Promise<void> {
+  el("review-result").replaceChildren();
   state.selectedSegmentId = segmentId;
   renderSegmentTable();
   renderGraph();
@@ -308,6 +317,7 @@ async function runRouteQuery(): Promise<void> {
   const endNode = el<HTMLSelectElement>("end-node-select").value;
   const mode = el<HTMLSelectElement>("route-mode-select").value as RouteMode;
   const box = el<HTMLDivElement>("route-result-box");
+  refreshStudio();
   box.textContent = "Rota hesaplanıyor...";
 
   try {
@@ -358,6 +368,8 @@ async function loadDatasetAndAssessments(resetNodes: boolean): Promise<void> {
   if (resetNodes) {
     populateNodeSelectors();
   }
+  refreshStudio();
+  el("route-result-box").replaceChildren();
   renderSegmentTable();
   renderGraph();
 
@@ -478,8 +490,14 @@ async function bootstrap(): Promise<void> {
       void loadDatasetAndAssessments(false);
     });
 
-    el<HTMLSelectElement>("start-node-select").addEventListener("change", renderGraph);
-    el<HTMLSelectElement>("end-node-select").addEventListener("change", renderGraph);
+    el("coverage").onchange = renderGraph;
+    for (const id of ["start-node-select","end-node-select","route-mode-select"]) {
+      el(id).onchange = () => {
+        state.lastRoute = null;
+        el("route-result-box").replaceChildren();
+        refreshStudio();
+      };
+    }
     el<HTMLButtonElement>("plan-route-btn").addEventListener("click", () => {
       void runRouteQuery();
     });

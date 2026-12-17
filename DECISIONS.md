@@ -47,3 +47,5 @@ This file records autonomous architectural, data-governance, and implementation 
 - **2026-12-17 · fix: preserve parallel corridors and expose bottlenecks and energy scenarios** MultiDiGraph for Dijkstra. Split directed arcs for Yen. Pareto front relative to K candidates.
 
 - **2026-12-17 · feat: edit bounded hypothetical robot profiles across routing and assessments** Session-only additions, deny documented claims, no invented turning, payload or clearance constraints.
+
+- **2026-12-17 · feat: connect Studio comparison, sensitivity, simulation and report controls** Use local SVG and on-demand panels. Alternative preview is separate from baseline export.
