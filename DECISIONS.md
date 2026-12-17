@@ -53,3 +53,5 @@ This file records autonomous architectural, data-governance, and implementation 
 - **2026-12-17 · test: separate offline and research CI and measure a 10000-edge graph** Explicit research workflow requests both models. Separate cold index time from query and route.
 
 - **2026-12-17 · build: ship a bounded read-only demo and reproducible local research setup** Bound request body before parsing. Public demo disables uploads, profile writes and audits. Images exclude weights.
+
+- **2026-12-17 · fix: retain explicit zero measurements and reject ambiguous direction flags** Prefer present canonical fields, including null and zero, over conflicting aliases.

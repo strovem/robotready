@@ -33,3 +33,5 @@ This file tracks runtime, tooling, network, or test issues encountered during au
 - **2026-12-17 · test: separate offline and research CI and measure a 10000-edge graph** Two deprecation warnings in FastAPI telemetry and Starlette TestClient. Chain is not a city workload.
 
 - **2026-12-17 · build: ship a bounded read-only demo and reproducible local research setup** Container required build-only CA, reduced VFS layers and readable bundled code. Verified after fixes.
+
+- **2026-12-17 · fix: retain explicit zero measurements and reject ambiguous direction flags** Falsy fallback erased level surfaces. String false had implied verification.

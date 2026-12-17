@@ -140,3 +140,5 @@ Append dated entries with milestone, files changed, commands executed, outcomes,
 - **2026-12-17 · test: separate offline and research CI and measure a 10000-edge graph** REAL_VISION=1 pytest 89 passed. Clean archive 87 passed, 2 optional tests skipped. Synthetic route 527 ms.
 
 - **2026-12-17 · build: ship a bounded read-only demo and reproducible local research setup** 90 backend and 3 web tests passed. Non-root read-only Docker served health, status and Studio HTTP 200. CLI 454 m.
+
+- **2026-12-17 · fix: retain explicit zero measurements and reject ambiguous direction flags** Seven GeoJSON and OSM tests passed.

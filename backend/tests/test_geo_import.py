@@ -157,3 +157,14 @@ def test_imported_sultanahmet_osm_dataset_preserves_unknowns_in_strict_core() ->
     n0, n1 = osm_ds.segments[0].from_node, osm_ds.segments[0].to_node
     route_res = plan_route(osm_ds, n0, n1, narrow)
     assert route_res.status == RouteStatus.NO_PATH
+
+
+def test_explicit_zero_and_direction_provenance():
+    props = {"slope_pct": 0, "step_m": 0, "incline": "5%", "kerb_height_m": .05}
+    data = {"type": "FeatureCollection", "features": [{"type": "Feature", "properties": props,
+            "geometry": {"type": "LineString", "coordinates": [[0, 0], [.001, 0]]}}]}
+    segment = import_geojson_pedestrian_network(data).segments[0]
+    assert segment.slope_pct.value == segment.step_m.value == 0
+    props["directed_verified"] = "false"
+    with pytest.raises(ValueError, match="JSON boolean"):
+        import_geojson_pedestrian_network(data)

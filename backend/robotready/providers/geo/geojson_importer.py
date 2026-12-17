@@ -198,7 +198,10 @@ def import_geojson_pedestrian_network(
             raise ValueError(f"Feature #{idx} properties must be an object")
 
         base_id = str(feat.get("id") or props.get("id") or f"GJ_SEG_{idx}").strip()
-        directed = bool(props.get("directed", False))
+        for flag in ("directed", "directed_verified"):
+            if props.get(flag) is not None and not isinstance(props[flag], bool):
+                raise ValueError(f"{flag} must be a JSON boolean")
+        directed = props.get("directed") is True
         pedestrian_allowed = _derive_pedestrian_allowed(props)
         hard_blocked = (
             props.get("hard_blocked_obstruction")
@@ -210,11 +213,11 @@ def import_geojson_pedestrian_network(
         if surface_type is None and str(props.get("highway", "")).strip().lower() == "steps":
             surface_type = "stairs"
 
-        width_val = parse_metric_length_m(props.get("width_m") or props.get("width"))
+        width_val = parse_metric_length_m(props.get("width_m", props.get("width")))
         if width_val is not None and width_val <= 0.0:
             width_val = None
-        slope_val = parse_abs_slope_pct(props.get("slope_pct") or props.get("incline"))
-        step_val = parse_metric_length_m(props.get("step_m") or props.get("kerb_height_m"))
+        slope_val = parse_abs_slope_pct(props.get("slope_pct", props.get("incline")))
+        step_val = parse_metric_length_m(props.get("step_m", props.get("kerb_height_m")))
 
         surf_r = parse_rating_0_100(props.get("surface_rating_0_100"))
         obst_r = parse_rating_0_100(props.get("obstacle_rating_0_100"))
