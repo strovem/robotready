@@ -116,3 +116,5 @@ Append dated entries with milestone, files changed, commands executed, outcomes,
   - `python3 -m robotready.cli --profile narrow_robot_v1 --start N_HUB --end N_DEST_A` (in `/home/antigravity/backend`) -> exit 0 (`['S01', 'S02', 'S05']`, `454.0 m`, cost `607.37`)
 - **Blockers:** None.
 - **Next ticket:** Optional dashboard UI panels for M7 what-if/Pareto/exports, field survey calibration, or commercial vision weight replacement.
+
+- **2026-12-17 · docs: audit M7 baseline and sequence research milestones** 190a9c8 baseline 79 passed, 2 failed. Web 3 passed.
