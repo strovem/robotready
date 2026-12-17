@@ -154,3 +154,5 @@ Append dated entries with milestone, files changed, commands executed, outcomes,
 - **2026-12-17 · feat: add independent Apache-2.0 YOLOS detector and fixed-camera motion review** 96 backend and 3 web tests passed. Chromium tested SegFormer, Depth Anything and YOLOS. Detector smoke recorded in ADR 0003.
 
 - **2026-12-17 · fix: isolate research weights and report per-provider readiness** 97 backend tests passed. With research disabled, segmentation returned 403 and detector and depth returned 200.
+
+- **2026-12-17 · fix: keep Studio startup deterministic after importing additional networks** Typecheck, three frontend tests and Chromium including reload passed with prior imports. Clean backend 95 passed and two optional skips.

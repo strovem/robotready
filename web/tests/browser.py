@@ -63,6 +63,9 @@ with sync_playwright() as p:
     expect(find("#provenance-banner")).to_contain_text("CC0 shared example")
     page.set_viewport_size({"width":390, "height":844})
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.reload()
+    expect(find("#dataset-select")).to_have_value("synthetic_urban_grid_v0_1")
+    expect(find("#segment-table-body tr")).to_have_count(11)
     assert not errors, errors
     browser.close()
     print("Studio browser checks passed")

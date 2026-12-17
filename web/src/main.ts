@@ -549,7 +549,7 @@ async function bootstrap(): Promise<void> {
       )
       .join("");
     if (datasets.length > 0) {
-      state.activeDatasetId = datasets[0].dataset_id;
+      state.activeDatasetId = datasets.find(d => d.dataset_id === "synthetic_urban_grid_v0_1")?.dataset_id ?? datasets[0].dataset_id;
       dsSelect.value = state.activeDatasetId;
     }
 

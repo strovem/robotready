@@ -67,3 +67,5 @@ This file records autonomous architectural, data-governance, and implementation 
 - **2026-12-17 · feat: add independent Apache-2.0 YOLOS detector and fixed-camera motion review** No claim of physical motion from a single frame. Preserve nullable evidence and separate detector from research segmentation.
 
 - **2026-12-17 · fix: isolate research weights and report per-provider readiness** Expose available_vision_modes separately from the legacy SegFormer flag. Never silently select simulation.
+
+- **2026-12-17 · fix: keep Studio startup deterministic after importing additional networks** Prefer the explicit synthetic demo ID on initial load to avoid loading arbitrary imported datasets.
