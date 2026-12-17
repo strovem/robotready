@@ -91,3 +91,5 @@ This file records autonomous architectural, data-governance, and implementation 
 - **2026-12-17 · perf: index SQLite graph summaries and isolate private networks from public demos** Persist summaries alongside networks. Default public demo uses bundled data only and never opens the private DB path. Exact IDs can be opted in explicitly.
 
 - **2026-12-17 · feat: rank alternative corridors by exposure and export distance trade-offs** Use a nonnegative search penalty before Yen candidate truncation. Preserve default scoring, strict gates, parallel segments and original cost. Add uncertain metres as a Pareto objective only when requested.
+
+- **2026-12-17 · feat: diagnose disconnected, blocked and evidence-limited corridors without changing routes** Use topology reachability then minimize unresolved segments, unresolved gates and length lexicographically. Never include blocked links in an evidence checklist.

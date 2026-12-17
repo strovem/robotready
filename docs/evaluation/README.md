@@ -42,3 +42,12 @@ Monaco sample, 8,106 nodes, 8,500 segments, source and attribution in [monaco.js
 | /health | 284.99 | 4.19 | 257.84 | 3.65 |
 
 The old implementation decoded all stored networks on every list or health request. The new catalog pays a one-time indexing cost for old rows and stores summaries transactionally on new writes. Run `python benchmark_catalog.py /path/to/city.sqlite` from backend to repeat on a temporary SQLite snapshot. For a before comparison run the script with the backend from f602516. These measurements do not establish city routing or production throughput.
+
+## Monaco evidence gap smoke test
+
+For the same OSM snapshot, with narrow_robot_v1, start at the lexicographically smallest node in the largest strongly connected component. Select the farthest reachable node by directed unweighted hop count, breaking ties by lexicographically largest ID. Run this procedure on topology and then on the graph without known blocked links. Both strict route queries returned no path.
+
+* OSM_N_10025656374 → OSM_N_1696714052, 243 topology hops, diagnosed blocked.
+* OSM_N_10025656374 → OSM_N_12642567685, 205 hops after exclusions, diagnosed missing_evidence. All 205 identified segments lacked sufficient width, obstruction, slope, step and soft coverage evidence. 133 also required surface compatibility review.
+
+This is a deterministic graph check, not an assertion about current physical infrastructure. © OpenStreetMap contributors, ODbL-1.0.

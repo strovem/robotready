@@ -57,13 +57,14 @@ export function studio(segment:()=>string|null, highlight:(ids:string[] | null)=
       (node(kind) as HTMLAnchorElement).href = "/v1/export/"+kind+"?"+new URLSearchParams(params());
     }
     node("scenario-result").replaceChildren();
+    node("diagnose-result").replaceChildren();
     node("review-result").replaceChildren();
     node("matrix-result").replaceChildren();
     highlight(null);
   }
   function action(id:string, fn:(out:HTMLElement)=>Promise<void>) {
     node(id).onclick = async () => {
-      const target = node((["review","matrix"].includes(id) ? id : "scenario")+"-result");
+      const target = node((["review","matrix","diagnose"].includes(id) ? id : "scenario")+"-result");
       const out = document.createElement("div");
       target.replaceChildren(out);
       out.textContent = "Hesaplanıyor…";
@@ -71,6 +72,44 @@ export function studio(segment:()=>string|null, highlight:(ids:string[] | null)=
       try { await fn(out); } catch(e) {out.textContent=String(e);}
     };
   }
+  action("diagnose", async out => {
+    const {dataset_id,profile_id,start_node,end_node} = params();
+    const descriptions = {
+      strict_connected: "Katı kurallara uyan bağlantı var. Bu bir saha onayı değildir.",
+      disconnected: "Ağda bu yönde bağlantı yok. Düğüm ve yön bilgilerini inceleyin.",
+      blocked: "Her bağlantıda en az bir bilinen engel veya profil sınırı ihlali var.",
+      missing_evidence: "Kanıtlar yetersiz. Aşağıdaki liste en az eksik segment içeren bir koridor içindir. Ölçümler yeni engeller gösterebilir.",
+    };
+    const labels:Record<string,string> = {
+      clear_width:"net genişlik", max_slope:"eğim", max_step:"basamak",
+      pedestrian_access:"yaya izni", hard_obstruction:"fiziksel engel",
+      surface_compatibility:"yüzey türü", network_requirement:"bağlantı",
+      surface_requirement:"yüzey puanı", score_coverage:"puan kapsamı",
+    };
+    const query = new URLSearchParams({dataset_id,profile_id,start_node,end_node});
+    const url = "/v1/routes/evidence-gaps?" + query;
+    const r = await requestJson<{diagnosis:keyof typeof descriptions;is_synthetic:boolean;
+      gaps:{segment_id:string; unresolved_checks:string[];coverage:number}[]}>(url);
+    out.textContent = (r.is_synthetic ? "Sentetik ağ · " : "") + descriptions[r.diagnosis];
+    if (!r.gaps.length) return;
+    out.append("\nİncelenecek segment sayısı " + r.gaps.length + ". Bu bir rota önerisi değildir.");
+    const mark = document.createElement("button");
+    mark.textContent = "Eksik segmentleri haritada göster";
+    mark.onclick = () => highlight(r.gaps.map(g => g.segment_id));
+    out.append(mark);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "robotready-evidence.json";
+    link.textContent = "Kanıt listesini indir (JSON)";
+    out.append(link);
+    for (const gap of r.gaps.slice(0, 30)) {
+      const row = document.createElement("p");
+      row.textContent = gap.segment_id+" · "+gap.unresolved_checks.map(k=>labels[k]??k).join(", ")+
+        " · Kapsam %"+Math.round(100*gap.coverage);
+      out.append(row);
+    }
+    if (r.gaps.length > 30) out.append("İlk 30 segment gösteriliyor. Tam liste için JSON dosyasını indirin.");
+  });
   action("alternatives", async out => {
     const wh = value("energy");
     const start = value("charge"), reserve = value("reserve"), high = value("high-rate");

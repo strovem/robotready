@@ -114,3 +114,5 @@ Check off only when acceptance tests have actually run. If a gate cannot pass, m
 - **2026-12-17 · perf: index SQLite graph summaries and isolate private networks from public demos** Added reproducible snapshot benchmark and migration tests. Direct, area, route, matrix and list visibility checks covered.
 
 - **2026-12-17 · feat: rank alternative corridors by exposure and export distance trade-offs** Expose affected metres, unverified subset and extra distance. Compare a penalty scenario to the unmodified baseline.
+
+- **2026-12-17 · feat: diagnose disconnected, blocked and evidence-limited corridors without changing routes** Added a separate strict diagnostic and JSON checklist. Preserve profile limits, directed links, parallel choices and evidence IDs.

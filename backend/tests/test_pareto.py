@@ -562,3 +562,34 @@ def test_distance_ranking_respects_hard_gates_and_counts_exposure_once():
     assert first.uncertain_m == first.unverified_m == first.search_cost == 55
     assert first.cost == 165
     assert first.unverified_ids == ["unknown"]
+
+
+def test_gap_planning_prefers_fewer_constraints_and_never_uses_blocked():
+    from robotready.core.gaps import diagnose
+    p = get_profile_by_id("narrow_robot_v1")
+    ds = _dataset_from_segments("gaps", ["A", "B", "C"], [
+        _seg("short", "A", "B", length_m=15, width_m=None, step_m=None, directed=True),
+        _seg("survey", "A", "B", length_m=60, width_m=None, directed=True),
+        _seg("barrier", "A", "B", length_m=1, hard_blocked=True, directed=True),
+        _seg("blocked", "B", "C", hard_blocked=True, directed=True)])
+    r = diagnose(ds, p, "A", "B")
+    assert r.diagnosis == "missing_evidence"
+    assert [g.segment_id for g in r.gaps] == ["survey"]
+    assert r.gaps[0].unresolved_checks == ["clear_width"]
+    assert diagnose(ds, p, "A", "C").diagnosis == "blocked"
+    assert diagnose(ds, p, "B", "A").diagnosis == "disconnected"
+    assert plan_route(ds, "A", "B", p).status == "no_path"
+
+
+def test_gap_coverage_and_strict_detour():
+    from robotready.core.gaps import diagnose
+    p = get_profile_by_id("narrow_robot_v1")
+    ds = _dataset_from_segments("gaps", ["A", "B"], [
+        _seg("low", "A", "B", length_m=5, rating=None)])
+    r = diagnose(ds, p, "A", "B")
+    assert r.gaps[0].unresolved_checks == ["score_coverage"]
+    assert "surface_quality" in r.gaps[0].missing_soft_inputs
+    ds.segments.append(_seg("long", "A", "B", length_m=800))
+    assert diagnose(ds, p, "A", "B").diagnosis == "strict_connected"
+    with pytest.raises(ValueError):
+        diagnose(ds, p, "A", "A")

@@ -71,3 +71,5 @@ This file tracks runtime, tooling, network, or test issues encountered during au
 - **2026-12-17 · perf: index SQLite graph summaries and isolate private networks from public demos** Listing graphs decoded all stored networks. Public read-only access could still expose imported datasets. New catalog and access checks fix both.
 
 - **2026-12-17 · feat: rank alternative corridors by exposure and export distance trade-offs** Boolean uncertainty obscured length of affected corridor. A single ambiguous metre now contributes at most once. Exploration by distance can prioritize a shortcut with missing data and is explicitly marked.
+
+- **2026-12-17 · feat: diagnose disconnected, blocked and evidence-limited corridors without changing routes** No path previously conflated disconnected topology, blocked links and missing evidence. Verified separate results and retained no_path.

@@ -249,3 +249,7 @@ SQLite veri kataloğu ağları yüklemeden sayı ve lisans bilgilerini sunar. Ö
 **Alternatifler, iyileştirme ve raporlar** altında mesafeye göre veya mesafe ve uygunluğu birlikte değerlendirerek arama yapın. Belirsiz kesimin her metresi için ek maliyet seçebilirsiniz. Örneğin mesafe modunda 100 m uzunluğunda tamamen belirsiz bir yolun maliyeti katsayı 1 ile 200 olur. Bu durumda 130 m uzunluğunda belirsizlik işareti taşımayan bir alternatif öne çıkabilir. Sonuçta 30 m ek mesafe gösterilir. Bu değerler model varsayımıdır.
 
 Belirsiz kesim uzunluğu tekil engel boyunu göstermez. Keşif modunda salt mesafe sıralaması ölçülmemiş bir kestirmeyi öne çıkarabilir. Katı modun kuralları değişmez. **Adayları ve varsayımları indir** seçeneği JSON karşılaştırmasını verir. Markdown raporu temel rota içindir.
+
+### Katı rota neden bulunamadı?
+
+Başlangıç ve hedefi seçtikten sonra **Katı rota için kanıt eksiklerini incele** düğmesine basın. Sistem yönlü bağlantı kopukluğunu, bilinen engelleri ve kanıt eksiklerini ayırır. Kanıt eksikse incelenecek segmentleri haritada vurgulayabilir ve kanıt referanslarıyla JSON olarak indirebilirsiniz. Panelin gösterdiği ilk 30 kayıt dışındaki segmentler de indirmeye dahildir. Liste en az sayıda belirsiz segment içeren bir koridoru inceler. Daha fazla kanıt toplandığında yeni engeller ortaya çıkabilir.

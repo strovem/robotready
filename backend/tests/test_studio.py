@@ -97,3 +97,15 @@ def test_required_surface_changes_route_eligibility():
         payload = dict(start_node="N_HUB", end_node="N_DEST_A", profile_id=p["id"])
         assert client.post("/v1/routes", json=payload).json()["status"] == "no_path"
         assert client.post("/v1/routes/alternatives", json=payload).json()["candidates"] == []
+
+
+def test_evidence_gap_api():
+    query = dict(dataset_id="synthetic_urban_grid_v0_1", profile_id="narrow_robot_v1",
+                 start_node="N_HUB", end_node="N_ISOLATED_1")
+    url = "/v1/routes/evidence-gaps"
+    response = client.get(url, params=query)
+    assert response.status_code == 200
+    assert response.json()["diagnosis"] == "blocked"
+    assert response.json()["is_synthetic"] is True
+    assert client.get(url, params=dict(query, end_node="invalid")).status_code == 422
+    assert client.get(url, params=dict(query, dataset_id="invalid")).status_code == 404

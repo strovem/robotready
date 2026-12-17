@@ -71,6 +71,7 @@ from robotready.providers.vision.base import (
 from threading import Lock
 from functools import lru_cache
 from robotready.providers.geo.area import AreaIndex
+from robotready.core.gaps import GapReport, diagnose
 from robotready.core.intelligence import Review, review
 from robotready.providers.vision.combined import CombinedAnalysis, combine
 from robotready.providers.vision.detector import Detector
@@ -457,6 +458,15 @@ def create_app(
         if not public:
             sqlite_store.record_route_audit(dataset, result)
         return result
+
+    @app.get("/v1/routes/evidence-gaps")
+    def evidence_gaps(dataset_id: str, profile_id: str, start_node: str, end_node: str) -> GapReport:
+        dataset = _get_dataset_or_404(dataset_id)
+        profile = _get_profile_or_404(profile_id)
+        try:
+            return diagnose(dataset, profile, start_node, end_node)
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
 
     @app.post("/v1/routes/review")
     def reviewed_route(request: ReviewedRouteRequest):

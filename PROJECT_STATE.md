@@ -178,3 +178,5 @@ Append dated entries with milestone, files changed, commands executed, outcomes,
 - **2026-12-17 · perf: index SQLite graph summaries and isolate private networks from public demos** 141 backend tests, three web tests, typecheck, build and both Chromium scenarios passed. Monaco warm catalog median 275.30 to 4.02 ms, health 257.84 to 3.65 ms. Legacy first catalog call 692.27 ms.
 
 - **2026-12-17 · feat: rank alternative corridors by exposure and export distance trade-offs** 143 backend tests, 3 web tests, typecheck, build and two Chromium scenarios passed. Verified alternative download inputs and ranking.
+
+- **2026-12-17 · feat: diagnose disconnected, blocked and evidence-limited corridors without changing routes** 146 backend tests, 3 frontend tests, typecheck, build and two Chromium runs passed. Monaco produced a blocked example and a 205-gap evidence-limited example, both no_path.
