@@ -1,6 +1,6 @@
 """Linux CPU smoke benchmark. ADE raw labels 1..150, void 0."""
 import json
-import resource
+import sys
 from time import perf_counter
 import numpy as np
 from PIL import Image
@@ -11,10 +11,13 @@ SOURCE = "https://huggingface.co/datasets/hf-internal-testing/fixtures_ade20k/re
 
 
 def confusion(target, prediction):
-    if target.shape != prediction.shape or target.max() > 150 or prediction.max() >= 150:
+    if (target.shape != prediction.shape or not target.size
+            or target.dtype.kind not in "iu" or prediction.dtype.kind not in "iu"
+            or target.min() < 0 or prediction.min() < 0
+            or target.max() > 150 or prediction.max() >= 150):
         raise ValueError("Expected aligned ADE masks")
     valid = target != 0
-    idx = (target[valid].astype(int)-1)*150 + prediction[valid]
+    idx = (target[valid].astype(int)-1)*150 + prediction[valid].astype(int)
     return np.bincount(idx, minlength=22500).reshape(150, 150)
 
 
@@ -30,6 +33,13 @@ def metrics(matrix):
 
     return dict(pixels=int(actual.sum()), accuracy=float(tp.sum()/actual.sum()),
                 mean_iou=macro(union), macro_precision=macro(predicted), macro_recall=macro(actual))
+
+
+def peak_kib():
+    if not sys.platform.startswith("linux"):
+        return None
+    import resource
+    return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
 
 
 if __name__ == "__main__":
@@ -51,5 +61,5 @@ if __name__ == "__main__":
         mask = Image.fromarray(pred).resize(truth.size, Image.Resampling.NEAREST)
         matrix += confusion(np.asarray(truth), np.asarray(mask))
     print(json.dumps(dict(revision=MODEL_REVISION, images=2, source=SOURCE, predict_ms=times,
-                          peak_process_kib=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
+                          peak_process_kib=peak_kib(),
                           **metrics(matrix)), indent=2))

@@ -162,3 +162,5 @@ Append dated entries with milestone, files changed, commands executed, outcomes,
 - **2026-12-17 · feat: handle busy Studio ports and verify local vision inference on Windows** Linux checks passed with REAL_VISION=1 pytest -q (106), npm run typecheck, build and test (3). Chromium exercised two concurrent servers, one with all three real providers and one without weights. Synthetic inference succeeded for all three. Windows cmd remains untested on native hardware.
 
 - **2026-12-17 · feat: analyze a single upload with three real vision models and review cues together** Linux REAL_VISION=1 pytest -q passed 110 tests. Typecheck, build, 3 web tests and Chromium with and without models passed. Combined browser run produced 3 overlays and a temporary route review.
+
+- **2026-12-17 · feat: measure per-class segmentation support and errors on pinned ADE validation data** 115 backend tests passed with REAL_VISION=1. Ten-image evaluation at docs/evaluation/ade10.json includes 2,289,286 labeled pixels. Only one sidewalk-positive image.

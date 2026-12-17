@@ -55,3 +55,5 @@ This file tracks runtime, tooling, network, or test issues encountered during au
 - **2026-12-17 · feat: handle busy Studio ports and verify local vision inference on Windows** WinError 10048 left users on a stale server. Added OS-assigned fallback port and regression tests for exclusive Windows binds. Prior tunnel still returns 403 here.
 
 - **2026-12-17 · feat: analyze a single upload with three real vision models and review cues together** Missing or disabled providers no longer prevent combined review of available models. All unavailable yields 503. No native Windows test or accuracy claim.
+
+- **2026-12-17 · feat: measure per-class segmentation support and errors on pinned ADE validation data** Original fixtures lack sidewalk labels. Ten-row sample includes those fixtures. Avoid double counting and treating overall pixel accuracy as sidewalk performance.

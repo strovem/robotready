@@ -75,3 +75,5 @@ This file records autonomous architectural, data-governance, and implementation 
 - **2026-12-17 · feat: handle busy Studio ports and verify local vision inference on Windows** Reserve a loopback socket through startup. Explicit opt-in for downloads, independent offline inference check and visible simulation fallback.
 
 - **2026-12-17 · feat: analyze a single upload with three real vision models and review cues together** Share upload and inference limits. Keep predictions separate, deduplicate labels only and never treat a shared frame as independent measured evidence.
+
+- **2026-12-17 · feat: measure per-class segmentation support and errors on pinned ADE validation data** Keep PyArrow optional. Pin the validation file by digest, ignore void and report undefined denominators as null. No raw images committed.
