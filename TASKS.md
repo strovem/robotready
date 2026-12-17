@@ -50,4 +50,9 @@ Check off only when acceptance tests have actually run. If a gate cannot pass, m
   - [x] Terrain observation adapter rejecting regional raster DEM for curb height / short-segment slopes (`providers/terrain.py`) and connectivity observation adapter (`providers/network.py`).
   - [x] Local SQLite dataset persistence & route audit trail (`providers/storage/sqlite_store.py`) wired to `GET /v1/audit/routes` and `POST /v1/datasets/import-geojson`.
   - [x] Automated unit & API integration tests (`tests/test_m6_extensions.py`).
+- [x] **M7 — Planning, Trade-Off & Export Extensions (What-If Remediation, Pareto Alternatives, Readiness Matrix & Exporters):**
+  - [x] Deterministic what-if infrastructure intervention & corridor remediation planner (`core/whatif.py`) keeping inputs immutable and flagging missing/uncertain attributes for field measurement.
+  - [x] K-shortest loop-free Pareto alternative route enumeration and multi-profile readiness matrix (`core/pareto.py`).
+  - [x] WGS84 GeoJSON and Markdown engineering audit report exporters (`providers/geo/exporter.py`) preserving provenance, `null` unknowns, and non-operational disclaimers.
+  - [x] FastAPI M7 endpoints (`GET /v1/segments/{segment_id}/whatif`, `POST /v1/routes/whatif`, `POST /v1/routes/alternatives`, `GET /v1/matrix`, `GET /v1/export/geojson`, `GET /v1/export/report`) and automated unit + API integration tests (`tests/test_whatif.py`, `tests/test_pareto.py`, `tests/test_exporter.py`, `tests/test_m7_api.py`).
 - Remaining deferred items: actual field ground-truth collection with user permission, commercial vision weight replacement, deployment governance & accessibility audit, mobile scanner, and external stakeholder evaluation.

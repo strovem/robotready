@@ -1,16 +1,16 @@
 # Current project state
 
 - Project: RobotReady
-- Baseline: v0.2 M6 post-MVP engineering core implemented
-- Status: M0–M6 complete, verified, and pushed to `github.com/strovem/robotready`.
-- Scope: technical prototype + calibration/adapter/persistence engineering core; field campaign and commercial launch deferred.
-- Current milestone: M6 complete
-- Next action: Field survey calibration or commercial vision checkpoint swap when explicitly requested by user.
-- Decisions: modular Python monolith (`robotready`) with Pydantic v2, NetworkX, FastAPI, SegFormer-B0 ONNX (CPU), ODbL-1.0 OSM micro-importer, TypeScript local SVG dashboard (`web/dist`), ground-truth calibration & ±20% weight sensitivity evaluator, terrain/connectivity adapters, and SQLite dataset + route audit persistence.
-- Tests executed: backend `pytest -v` (`53 passed in 4.50s`), frontend `npm run typecheck && npm run build && npm test` (`3 passed`), CLI `python3 -m robotready.cli` (`exit 0`).
+- Baseline: v0.3 M7 planning, Pareto trade-off, and export extensions implemented
+- Status: M0–M7 complete, verified, and pushed to `github.com/strovem/robotready`.
+- Scope: technical prototype + calibration/adapter/persistence + what-if/Pareto/export engineering core; field campaign and commercial launch deferred.
+- Current milestone: M7 complete
+- Next action: Field survey calibration, UI integration of M7 endpoints, or commercial vision checkpoint swap when explicitly requested by user.
+- Decisions: modular Python monolith (`robotready`) with Pydantic v2, NetworkX, FastAPI, SegFormer-B0 ONNX (CPU), ODbL-1.0 OSM micro-importer, TypeScript local SVG dashboard (`web/dist`), ground-truth calibration & ±20% weight sensitivity evaluator, terrain/connectivity adapters, SQLite dataset + route audit persistence, what-if remediation planner, K-shortest Pareto route & readiness matrix analyzer, and WGS84 GeoJSON/Markdown audit exporters.
+- Tests executed: backend `pytest -v` (`81 passed in 4.00s`), frontend `npm run typecheck && npm test` (`3 passed`), CLI `python3 -m robotready.cli --profile narrow_robot_v1 --start N_HUB --end N_DEST_A` (`exit 0`).
 - Model weights installed: `Xenova/segformer-b0-finetuned-ade-512-512` quantized ONNX (`4.4 MB`, rev `d3e5499fa8701ff0453ca940a8dfeae39b2f1504`, upstream `nvidia/segformer-b0-finetuned-ade-512-512` non-commercial research license) in gitignored `models/weights/segformer_b0_ade20k/`.
 - Real data imported: `osm_sultanahmet_pedestrian_v1` (28 nodes, 22 ways, ODbL-1.0) + local `geojson_sample_micro_v1` (CC0-1.0) + 5 authorized vision evaluation samples (`data/manifests/vision_manifest.json`).
-- Known limitations: SegFormer weights are non-commercial research licensed; vision evaluation is qualitative only (no precision/recall); monocular imagery yields null metric dimensions; demo profiles/weights are hypothetical; no field validation.
+- Known limitations: SegFormer weights are non-commercial research licensed; vision evaluation is qualitative only (no precision/recall); monocular imagery yields null metric dimensions; demo profiles/weights and what-if interventions are hypothetical/simulated; no field validation.
 
 ## Session log
 Append dated entries with milestone, files changed, commands executed, outcomes, blockers, and the next ticket.
@@ -103,3 +103,16 @@ Append dated entries with milestone, files changed, commands executed, outcomes,
   - `pytest -v` (in `/home/antigravity/backend`) -> `53 passed in 4.50s`
 - **Blockers:** None.
 - **Next ticket:** Field calibration with user-authorized survey data or commercial vision checkpoint upgrade.
+
+### 2026-12-17 — Milestone M7 (What-If Remediation, Pareto Alternatives, Readiness Matrix & Exporters)
+- **Milestone:** M7 — Planning, Trade-Off & Export Extensions
+- **Files created/updated:**
+  - Core & Geo Exporters: `backend/robotready/core/whatif.py`, `backend/robotready/core/pareto.py`, `backend/robotready/providers/geo/exporter.py`
+  - API & Config: `backend/robotready/api/app.py`, `.gitignore`
+  - Tests & Docs: `backend/tests/test_whatif.py`, `backend/tests/test_pareto.py`, `backend/tests/test_exporter.py`, `backend/tests/test_m7_api.py`, `TASKS.md`, `PROJECT_STATE.md`, `DECISIONS.md`, `README.md`
+- **Commands executed & outcomes:**
+  - `pytest -v` (in `/home/antigravity/backend`) -> `81 passed in 4.00s` (verified again before final commit/push)
+  - `npm run typecheck && npm test` (in `/home/antigravity/web`) -> `tsc --noEmit` 0 errors, `3 passed, 0 failed`
+  - `python3 -m robotready.cli --profile narrow_robot_v1 --start N_HUB --end N_DEST_A` (in `/home/antigravity/backend`) -> exit 0 (`['S01', 'S02', 'S05']`, `454.0 m`, cost `607.37`)
+- **Blockers:** None.
+- **Next ticket:** Optional dashboard UI panels for M7 what-if/Pareto/exports, field survey calibration, or commercial vision weight replacement.

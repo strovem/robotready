@@ -69,3 +69,6 @@ RobotReady_MVP_v0.1.zip
 *.db
 *.sqlite
 *.sqlite3
+
+# Sandbox connected repository mirror (not part of working tree)
+strovem/

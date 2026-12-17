@@ -1,4 +1,4 @@
-# RobotReady (v0.2 — M0–M6)
+# RobotReady (v0.3 — M0–M7)
 
 **RobotReady**, kentsel yaya segmentlerinin farklı tekerlekli servis/teslimat robotu profilleriyle fiziksel ve operasyonel uyumluluğunu değerlendirmek üzere tasarlanan, üretici bağımsız, kanıt-tabanlı bir karar destek prototipidir.
 
@@ -24,13 +24,16 @@ robotready/
 │   │   │   ├── profiles.py           # İki hipotetik robot profili
 │   │   │   ├── score.py              # Saf deterministik skorlayıcı (M1)
 │   │   │   ├── route.py              # Strict NetworkX Dijkstra rota çözücü (M1)
-│   │   │   └── calibration.py        # Yer gerçeği kalibrasyon & ağırlık duyarlılık analizi (M6)
+│   │   │   ├── calibration.py        # Yer gerçeği kalibrasyon & ağırlık duyarlılık analizi (M6)
+│   │   │   ├── whatif.py             # Simüle edilmiş müdahale / iyileştirme planlayıcı (M7)
+│   │   │   └── pareto.py             # K-en kısa Pareto alternatif rotalar & profil matrisi (M7)
 │   │   ├── providers/
 │   │   │   ├── geo/
 │   │   │   │   ├── synthetic.py      # 10 düğüm, 11 segment sentetik test ağı
 │   │   │   │   ├── geometry.py       # WGS84 CRS doğrulama & haversine metrik mesafe
 │   │   │   │   ├── geojson_importer.py
-│   │   │   │   └── osm_importer.py   # Politika uyumlu mikro-OSM içe aktarıcı (ODbL-1.0)
+│   │   │   │   ├── osm_importer.py   # Politika uyumlu mikro-OSM içe aktarıcı (ODbL-1.0)
+│   │   │   │   └── exporter.py       # WGS84 GeoJSON & Markdown denetim raporu dışa aktarıcı (M7)
 │   │   │   ├── terrain.py            # Ölçek kısıtlı arazi/eğim/basamak adaptörü (M6)
 │   │   │   ├── network.py            # Kanıt-tabanlı bağlantı gözlem adaptörü (M6)
 │   │   │   ├── storage/
@@ -41,8 +44,8 @@ robotready/
 │   │   │       ├── segformer_onnx.py # CPU SegFormer-B0 ONNX çıkarım sağlayıcısı
 │   │   │       └── setup_model.py    # 4.4 MB ONNX ağırlık + 5 görsel değerlendirme betiği
 │   │   └── api/
-│   │       └── app.py                # FastAPI HTTP uç noktaları + statik dashboard + denetim API
-│   └── tests/                        # 53 otomatik backend testi
+│   │       └── app.py                # FastAPI HTTP uç noktaları + statik dashboard + M6–M7 API
+│   └── tests/                        # 81 otomatik backend testi
 ├── web/                              # Tip güvenli TypeScript + SVG yerel geometri paneli
 │   ├── package.json / tsconfig.json / scripts/build.mjs
 │   ├── index.html / src/ (types.ts, api.ts, graph_renderer.ts, main.ts, styles.css)
@@ -104,7 +107,7 @@ cd backend && python3 -m robotready.cli
 ## Otomatik Testleri Çalıştırma
 
 ```bash
-# Backend test paketi (M0–M4: modeller, profiller, skor, rota, geo, vision, API)
+# Backend test paketi (M0–M7: modeller, profiller, skor, rota, geo, vision, M6–M7 & API)
 cd backend && pytest -v
 
 # Frontend tip kontrolü, derleme ve sözleşme testleri
@@ -127,6 +130,17 @@ cd web && npm run typecheck && npm run build && npm test
 
 ---
 
+## M7 Karar Destek, Pareto ve Dışa Aktarım Uç Noktaları
+
+- `GET /v1/segments/{segment_id}/whatif?profile_id=...&dataset_id=...`: Girdi verisini değiştirmeden segment için minimal simüle edilmiş altyapı müdahalelerini (`SegmentRemediationPlan`) ve eksik ölçümler için `requires_field_measurement=True` bilgisini döner.
+- `POST /v1/routes/whatif`: `start_node`, `end_node`, `profile_id`, `dataset_id` ve opsiyonel `target_segment_ids` üzerinden baz rota ile müdahale sonrası simüle edilmiş koridor rotasını (`CorridorImprovementReport`) karşılaştırır.
+- `POST /v1/routes/alternatives`: Döngüsüz K-en kısa aday rotaları ve mesafe–skor–maliyet ödünleşimleri için Pareto cephesini (`AlternativeRoutesReport`) hesaplar.
+- `GET /v1/matrix?dataset_id=...`: Tüm profiller için ağ hazırbulunuşluk özetini ve segment bazlı uyumluluk matrisini (`ProfileReadinessMatrix`) döner.
+- `GET /v1/export/geojson?dataset_id=...&profile_id=...&start_node=...&end_node=...`: Kanıt kaynaklarını, `null` skorları ve seçili rota vurgusunu koruyan standart WGS84 GeoJSON `FeatureCollection` çıktısı üretir.
+- `GET /v1/export/report?dataset_id=...`: `text/markdown` formatında kendi kendine yeten mühendislik denetim raporu üretir.
+
+---
+
 ## Veri ve Model Lisans Manifesti
 
 | Varlık | Tür | Kaynak / Revizyon | Lisans / Koşul |
@@ -142,7 +156,7 @@ cd web && npm run typecheck && npm run build && npm test
 ## Bilinen Sınırlamalar
 
 - **Empirik Doğrulama Yok:** Çevrimdışı testler yazılım doğruluğunu kanıtlar; saha geometrisi, kaldırım kalitesi veya görüntü modeli doğruluk/kesinlik (precision/recall) ölçümü yapılmamıştır.
-- **Hipotetik Profiller & Ağırlıklar:** 25/15/15/20/15/10 yumuşak skor ağırlıkları ve robot profilleri deneyseldir.
+- **Hipotetik Profiller, Ağırlıklar & Simüle Müdahaleler:** 25/15/15/20/15/10 yumuşak skor ağırlıkları, robot profilleri ve M7 what-if iyileştirme senaryoları deneysel/simüle edilmiş kararlardır; inşaat tasarımı veya saha ölçümü yerine geçmez.
 - **Ticari Model Kısıtı:** Mevcut SegFormer-B0 ağırlıkları ticari olmayan araştırma lisansı taşır (`docs/decisions/0002-m3-vision-model-and-license-review.md`).
 - **Tek Görüntüden Ölçüm Yok:** Monoküler görsellerden metrik genişlik, eğim veya basamak yüksekliği hesaplanmaz.
 
@@ -152,6 +166,6 @@ cd web && npm run typecheck && npm run build && npm test
 
 1. **P0 — Ticari Lisanslı Görüntü Modeli Değişimi:** Ticari kullanım için Apache-2.0/MIT lisanslı segmentasyon/engel modeline geçiş ve etiketli yaya veri seti üzerinde nicel doğrulama.
 2. **P0 — Saha Yer Gerçeği (Ground Truth) Kalibrasyonu:** İzinli pilot koridorda lazer/şerit metre ile ölçülen genişlik, eğim ve bordür basamağı verisiyle skor ağırlıklarının kalibrasyonu.
-3. **P1 — Kalıcı Mekânsal Depolama:** Çoklu şehir/oturum senaryoları için SQLite/Spatialite veya PostGIS kalıcılık katmanı.
+3. **P1 — Kalıcı Mekânsal Depolama & Dashboard Entegrasyonu:** Çoklu şehir/oturum senaryoları için kalıcılık genişletmeleri ve M7 what-if / Pareto / dışa aktarım panellerinin web arayüzüne bağlanması.
 4. **P1 — Gerçek Arazi (DEM) ve Hücresel Kapsama Sağlayıcıları:** İzinli yüksek çözünürlüklü LiDAR/DEM eğim adaptörü ve saha onaylı ağ kalitesi ölçümleri.
 5. **P2 — Erişilebilirlik & Yönetişim Denetimi:** Yaya önceliği, gizlilik (yüz/plaka anonimleştirme) ve belediye/regülasyon onay iş akışları.

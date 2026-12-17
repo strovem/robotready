@@ -13,13 +13,25 @@ from pathlib import Path
 from typing import Any, Literal
 
 from fastapi import FastAPI, File, HTTPException, Query, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 
+from robotready.core.pareto import (
+    AlternativeRoutesReport,
+    ProfileReadinessMatrix,
+    compute_profile_readiness_matrix,
+    find_alternative_routes,
+)
 from robotready.core.profiles import get_default_profiles, get_profile_by_id
 from robotready.core.route import evaluate_dataset_segments, plan_route
 from robotready.core.score import RULE_VERSION, evaluate_segment
+from robotready.core.whatif import (
+    CorridorImprovementReport,
+    SegmentRemediationPlan,
+    plan_segment_remediation,
+    simulate_corridor_interventions,
+)
 from robotready.models import (
     DatasetMode,
     Evidence,
@@ -27,9 +39,14 @@ from robotready.models import (
     RobotProfile,
     RouteMode,
     RouteResult,
+    RouteStatus,
     ScoreResult,
     Segment,
     SourceType,
+)
+from robotready.providers.geo.exporter import (
+    export_assessed_geojson,
+    generate_markdown_audit_report,
 )
 from robotready.providers.geo.geojson_importer import (
     import_geojson_pedestrian_network,
@@ -94,6 +111,27 @@ class RouteRequest(BaseModel):
     profile_id: str = Field(min_length=1)
     mode: RouteMode = RouteMode.STRICT
     dataset_id: str = Field(default="synthetic_urban_grid_v0_1", min_length=1)
+
+
+class RouteWhatIfRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    start_node: str = Field(min_length=1)
+    end_node: str = Field(min_length=1)
+    profile_id: str = Field(min_length=1)
+    dataset_id: str = Field(default="synthetic_urban_grid_v0_1", min_length=1)
+    target_segment_ids: list[str] | None = None
+
+
+class AlternativeRoutesRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    start_node: str = Field(min_length=1)
+    end_node: str = Field(min_length=1)
+    profile_id: str = Field(min_length=1)
+    dataset_id: str = Field(default="synthetic_urban_grid_v0_1", min_length=1)
+    max_candidates: int = Field(default=5, ge=1, le=50)
+    mode: RouteMode = RouteMode.STRICT
 
 
 class GeoJSONImportRequest(BaseModel):
@@ -171,6 +209,17 @@ def create_app(
             return get_profile_by_id(profile_id)
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+    def _get_segment_or_404(
+        dataset: PedestrianNetworkDataset, segment_id: str
+    ) -> Segment:
+        seg = next((s for s in dataset.segments if s.id == segment_id), None)
+        if seg is None:
+            raise HTTPException(
+                status_code=404,
+                detail=f"Segment '{segment_id}' not found in dataset '{dataset.dataset_id}'",
+            )
+        return seg
 
     @app.get("/health")
     def health() -> dict[str, object]:
@@ -286,13 +335,7 @@ def create_app(
     ) -> SegmentAssessmentResponse:
         dataset = _get_dataset_or_404(dataset_id)
         profile = _get_profile_or_404(profile_id)
-
-        seg = next((s for s in dataset.segments if s.id == segment_id), None)
-        if seg is None:
-            raise HTTPException(
-                status_code=404,
-                detail=f"Segment '{segment_id}' not found in dataset '{dataset_id}'",
-            )
+        seg = _get_segment_or_404(dataset, segment_id)
 
         evidence_by_id = {ev.id: ev for ev in dataset.evidence}
         score_result = evaluate_segment(seg, profile, evidence_by_id=evidence_by_id)
@@ -312,6 +355,21 @@ def create_app(
             evidence=segment_evidence,
         )
 
+    @app.get(
+        "/v1/segments/{segment_id}/whatif",
+        response_model=SegmentRemediationPlan,
+    )
+    def whatif_segment(
+        segment_id: str,
+        profile_id: str = Query(default="narrow_robot_v1"),
+        dataset_id: str = Query(default="synthetic_urban_grid_v0_1"),
+    ) -> SegmentRemediationPlan:
+        dataset = _get_dataset_or_404(dataset_id)
+        profile = _get_profile_or_404(profile_id)
+        seg = _get_segment_or_404(dataset, segment_id)
+        evidence_by_id = {ev.id: ev for ev in dataset.evidence}
+        return plan_segment_remediation(seg, profile, evidence_by_id=evidence_by_id)
+
     @app.post("/v1/routes", response_model=RouteResult)
     def compute_route(request: RouteRequest) -> RouteResult:
         dataset = _get_dataset_or_404(request.dataset_id)
@@ -325,6 +383,140 @@ def create_app(
         )
         sqlite_store.record_route_audit(dataset, result)
         return result
+
+    @app.post("/v1/routes/whatif", response_model=CorridorImprovementReport)
+    def whatif_route(request: RouteWhatIfRequest) -> CorridorImprovementReport:
+        dataset = _get_dataset_or_404(request.dataset_id)
+        profile = _get_profile_or_404(request.profile_id)
+        try:
+            return simulate_corridor_interventions(
+                dataset,
+                start_node=request.start_node,
+                end_node=request.end_node,
+                profile=profile,
+                target_segment_ids=request.target_segment_ids,
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.post("/v1/routes/alternatives", response_model=AlternativeRoutesReport)
+    def alternative_routes(request: AlternativeRoutesRequest) -> AlternativeRoutesReport:
+        dataset = _get_dataset_or_404(request.dataset_id)
+        profile = _get_profile_or_404(request.profile_id)
+        return find_alternative_routes(
+            dataset,
+            start_node=request.start_node,
+            end_node=request.end_node,
+            profile=profile,
+            max_candidates=request.max_candidates,
+            mode=request.mode,
+        )
+
+    @app.get("/v1/matrix", response_model=ProfileReadinessMatrix)
+    def profile_readiness_matrix(
+        dataset_id: str = Query(default="synthetic_urban_grid_v0_1"),
+        profile_ids: list[str] | None = Query(default=None),
+    ) -> ProfileReadinessMatrix:
+        dataset = _get_dataset_or_404(dataset_id)
+        profiles = (
+            [_get_profile_or_404(pid) for pid in profile_ids]
+            if profile_ids is not None
+            else None
+        )
+        try:
+            return compute_profile_readiness_matrix(dataset, profiles=profiles)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.get("/v1/export/geojson")
+    def export_geojson(
+        dataset_id: str = Query(default="synthetic_urban_grid_v0_1"),
+        profile_id: str = Query(default="narrow_robot_v1"),
+        start_node: str | None = Query(default=None),
+        end_node: str | None = Query(default=None),
+        mode: RouteMode = Query(default=RouteMode.STRICT),
+    ) -> dict[str, Any]:
+        dataset = _get_dataset_or_404(dataset_id)
+        profile = _get_profile_or_404(profile_id)
+        has_start = start_node is not None and bool(start_node.strip())
+        has_end = end_node is not None and bool(end_node.strip())
+        if has_start != has_end:
+            raise HTTPException(
+                status_code=400,
+                detail="Both start_node and end_node must be provided together to highlight a route.",
+            )
+        route: RouteResult | None = None
+        if has_start and has_end:
+            assert start_node is not None and end_node is not None
+            route = plan_route(
+                dataset,
+                start_node=start_node.strip(),
+                end_node=end_node.strip(),
+                profile=profile,
+                mode=mode,
+            )
+            if route.status == RouteStatus.INVALID_INPUT:
+                raise HTTPException(
+                    status_code=400,
+                    detail=route.explanation or "Invalid start_node or end_node for route.",
+                )
+        return export_assessed_geojson(dataset, profile, route=route)
+
+    @app.get("/v1/export/report")
+    def export_markdown_report(
+        dataset_id: str = Query(default="synthetic_urban_grid_v0_1"),
+        profile_id: str | None = Query(default=None),
+        start_node: str | None = Query(default=None),
+        end_node: str | None = Query(default=None),
+        mode: RouteMode = Query(default=RouteMode.STRICT),
+    ) -> Response:
+        dataset = _get_dataset_or_404(dataset_id)
+        selected_profile = (
+            _get_profile_or_404(profile_id) if profile_id is not None else None
+        )
+        has_start = start_node is not None and bool(start_node.strip())
+        has_end = end_node is not None and bool(end_node.strip())
+        if has_start != has_end:
+            raise HTTPException(
+                status_code=400,
+                detail="Both start_node and end_node must be provided together to include a route summary.",
+            )
+        route: RouteResult | None = None
+        if has_start and has_end:
+            assert start_node is not None and end_node is not None
+            route_profile = (
+                selected_profile
+                if selected_profile is not None
+                else _get_profile_or_404("narrow_robot_v1")
+            )
+            route = plan_route(
+                dataset,
+                start_node=start_node.strip(),
+                end_node=end_node.strip(),
+                profile=route_profile,
+                mode=mode,
+            )
+            if route.status == RouteStatus.INVALID_INPUT:
+                raise HTTPException(
+                    status_code=400,
+                    detail=route.explanation or "Invalid start_node or end_node for route.",
+                )
+        profiles_arg = [selected_profile] if selected_profile is not None else None
+        markdown = generate_markdown_audit_report(
+            dataset,
+            profiles=profiles_arg,
+            route=route,
+        )
+        safe_id = "".join(
+            ch if ch.isalnum() or ch in "-_." else "_" for ch in dataset.dataset_id
+        )
+        return Response(
+            content=markdown,
+            media_type="text/markdown",
+            headers={
+                "Content-Disposition": f'inline; filename="{safe_id}_audit_report.md"'
+            },
+        )
 
     @app.get("/v1/audit/routes")
     def list_route_audits(
