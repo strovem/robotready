@@ -61,5 +61,11 @@ upload/
 .bashrc
 .profile
 .bash_logout
+.bash_history
+.gitconfig
 
-
+# Local archives & runtime databases
+RobotReady_MVP_v0.1.zip
+*.db
+*.sqlite
+*.sqlite3
