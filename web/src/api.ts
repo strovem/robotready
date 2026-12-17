@@ -90,7 +90,7 @@ export async function fetchVisionStatus(): Promise<VisionStatusResponse> {
 
 export async function postVisionAnalyze(
   file: File,
-  mode: "real" | "mock"
+  mode: "real" | "mock" | "depth"
 ): Promise<VisionAnalysisResult> {
   const form = new FormData();
   form.append("file", file);

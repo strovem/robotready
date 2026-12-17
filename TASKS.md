@@ -60,3 +60,5 @@ Check off only when acceptance tests have actually run. If a gate cannot pass, m
 - **2026-12-17 · docs: audit M7 baseline and sequence research milestones** Audit complete, follow docs/ROADMAP.md.
 
 - **2026-12-17 · fix: verify SegFormer assets and report CPU readiness without mock fallback** Local P0 verified, hosted diagnosis pending runtime access.
+
+- **2026-12-17 · feat: add relative depth, semantic overlays and labeled CPU benchmark** Two-image smoke metrics recorded. Dedicated curb, crossing, damage and motion validation open.

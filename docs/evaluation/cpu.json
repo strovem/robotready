@@ -1,0 +1,15 @@
+{
+  "revision": "d3e5499fa8701ff0453ca940a8dfeae39b2f1504",
+  "images": 2,
+  "source": "https://huggingface.co/datasets/hf-internal-testing/fixtures_ade20k/resolve/850d349e5038f291284e7999fcacbedc0922534b",
+  "predict_ms": [
+    707.14,
+    611.56
+  ],
+  "peak_process_kib": 468832,
+  "pixels": 510803,
+  "accuracy": 0.706642286752427,
+  "mean_iou": 0.30989718268258937,
+  "macro_precision": 0.60558684011701,
+  "macro_recall": 0.44386348410762555
+}

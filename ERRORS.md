@@ -17,3 +17,5 @@ This file tracks runtime, tooling, network, or test issues encountered during au
 - **2026-12-17 · docs: audit M7 baseline and sequence research milestones** Both real tests require ignored assets. No live deployment URL.
 
 - **2026-12-17 · fix: verify SegFormer assets and report CPU readiness without mock fallback** Missing weights reproduced. No host paths in diagnostics.
+
+- **2026-12-17 · feat: add relative depth, semantic overlays and labeled CPU benchmark** No calibrated depth or city ground truth. Leave dimensions null.

@@ -192,3 +192,24 @@ def test_corrupt_checkpoint_not_ready(tmp_path):
     assert not info["available"]
     assert "checksum" in info["reason"]
     assert str(tmp_path) not in str(info)
+
+
+def test_mask_metrics_ignore_void():
+    import numpy as np
+    from robotready.providers.vision.benchmark import confusion, metrics
+    values = metrics(confusion(np.array([0, 1, 2]), np.array([9, 0, 0])))
+    assert values["pixels"] == 2
+    assert values["mean_iou"] == .25
+    assert values["accuracy"] == values["macro_precision"] == values["macro_recall"] == .5
+
+
+def test_depth_contract():
+    from robotready.providers.vision.depth import PATH
+    response = client.post("/v1/vision/analyze?mode=depth", files={"file": ("x.png", _make_png_bytes())})
+    if not PATH.exists():
+        assert response.status_code == 503
+        return
+    result = response.json()
+    assert result["overlay_png"] and not result["is_mock"]
+    assert result["derived_evidence"][0]["confidence"] is None
+    assert all(v is None for v in result["metric_dimensions_extracted"].values())

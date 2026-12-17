@@ -11,6 +11,7 @@ Rules enforced here:
 
 from __future__ import annotations
 
+from datetime import datetime, timezone
 from io import BytesIO
 from typing import Any, Protocol
 
@@ -52,6 +53,8 @@ class VisionAnalysisResult(BaseModel):
     image_width: int
     image_height: int
     image_format: str
+    inferred_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    overlay_png: str | None = None
     inference_time_ms: float = Field(ge=0.0)
     detected_classes: list[DetectedClassSummary]
     pedestrian_surface_cues: list[str]
@@ -114,3 +117,10 @@ def validate_image_bytes(raw_bytes: bytes) -> tuple[Image.Image, int, int, str]:
             )
         rgb_image = img.convert("RGB")
         return rgb_image, width, height, img_format
+
+
+def png(image: Image.Image) -> str:
+    import base64
+    buffer = BytesIO()
+    image.save(buffer, format="PNG")
+    return base64.b64encode(buffer.getvalue()).decode("ascii")

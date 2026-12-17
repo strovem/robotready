@@ -200,6 +200,7 @@ export interface VisionProviderInfo {
 }
 
 export interface VisionStatusResponse {
+  depth_provider: VisionProviderInfo;
   real_provider: VisionProviderInfo;
   mock_provider: VisionProviderInfo;
   max_upload_bytes: number;
@@ -213,6 +214,8 @@ export interface DetectedClassSummary {
 }
 
 export interface VisionAnalysisResult {
+  overlay_png: string | null;
+  inferred_at: string;
   provider_name: string;
   is_mock: boolean;
   model_id: string;

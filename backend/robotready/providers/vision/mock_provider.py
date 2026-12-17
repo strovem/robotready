@@ -51,10 +51,10 @@ class MockVisionProvider:
 
         evidence = Evidence(
             id=ev_id,
-            source_type=SourceType.OTHER,
+            source_type=SourceType.SYNTHETIC,
             source_reference=source_reference,
             license_id=license_id,
-            observed_at=now,
+            observed_at=None,
             ingested_at=now,
             method="simulated_vision_mock_not_a_model",
             confidence=None,
@@ -75,7 +75,7 @@ class MockVisionProvider:
             image_width=width,
             image_height=height,
             image_format=img_format,
-            inference_time_ms=0.1,
+            inference_time_ms=0.0,
             detected_classes=[
                 DetectedClassSummary(
                     label="sidewalk", pixel_fraction=0.35, mean_confidence=None

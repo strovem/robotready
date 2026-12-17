@@ -65,6 +65,7 @@ from robotready.providers.vision.base import (
     VisionProvider,
     VisionProviderUnavailableError,
 )
+from robotready.providers.vision.depth import DepthProvider
 from robotready.providers.vision.mock_provider import MockVisionProvider
 from robotready.providers.vision.segformer_onnx import SegFormerONNXProvider
 
@@ -174,6 +175,7 @@ def create_app(
         vision_provider if vision_provider is not None else SegFormerONNXProvider()
     )
     mock_vision = MockVisionProvider()
+    providers = {"real": real_vision, "mock": mock_vision, "depth": DepthProvider()}
     sqlite_store = (
         store
         if store is not None
@@ -529,6 +531,7 @@ def create_app(
         return {
             "real_provider": real_vision.status_info(),
             "mock_provider": mock_vision.status_info(),
+            "depth_provider": providers["depth"].status_info(),
             "max_upload_bytes": MAX_UPLOAD_BYTES,
             "persists_raw_uploads": False,
         }
@@ -536,7 +539,7 @@ def create_app(
     @app.post("/v1/vision/analyze", response_model=VisionAnalysisResult)
     def analyze_vision(
         file: UploadFile = File(...),
-        mode: Literal["real", "mock"] = Query(default="real"),
+        mode: Literal["real", "mock", "depth"] = Query(default="real"),
     ) -> VisionAnalysisResult:
         raw_bytes = file.file.read(MAX_UPLOAD_BYTES + 1)
         if len(raw_bytes) > MAX_UPLOAD_BYTES:
@@ -545,7 +548,7 @@ def create_app(
                 detail=f"Uploaded image exceeds max allowed size of {MAX_UPLOAD_BYTES} bytes.",
             )
 
-        provider = mock_vision if mode == "mock" else real_vision
+        provider = providers[mode]
         try:
             return provider.analyze_image_bytes(
                 raw_bytes,

@@ -9,3 +9,8 @@ SHA256 = {
     "config.json": "435799652b2b64c3e422dea20fed4c59651dae9f0e291fd885e9e067fee0ce2a",
     "model_quantized.onnx": "9a98d6daf3d926869ab8cc4c2ed7374a2bc23b889bb7ca3b0915d15e3c4756bb"
 }
+SHA256.update({
+    "depth.onnx": "fcf51f1b230362b28690bb9d1809bf0431f29cad20534e3f589bd7285547f20d",
+    "ADE_val_00000001.png": "7724c8b985ba9978e968fed231d74fb9e72abd4179f3c4b58bb87c525efb9ae7",
+    "ADE_val_00000002.png": "db1497cd6acd98c61178fbff5611da0604877f55cb7b72655d4e4ecac386904f",
+})

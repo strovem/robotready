@@ -37,3 +37,5 @@ This file records autonomous architectural, data-governance, and implementation 
 - **2026-12-17 · docs: audit M7 baseline and sequence research milestones** Preserve the monolith and offline graph.
 
 - **2026-12-17 · fix: verify SegFormer assets and report CPU readiness without mock fallback** Verify hashes and initialize once under lock. Separate downloads from report regeneration.
+
+- **2026-12-17 · feat: add relative depth, semantic overlays and labeled CPU benchmark** ADR 0003 documents research rights, operational limits and metric definitions.

@@ -371,6 +371,7 @@ async function loadVisionPanelStatus(): Promise<void> {
     const st = await fetchVisionStatus();
     state.visionStatus = st;
     const real = st.real_provider;
+    modeSelect.options[1].disabled = !st.depth_provider.available;
     const badge = real.available
       ? `<span class="badge badge-compatible">GERÇEK MODEL HAZIR</span>`
       : `<span class="badge badge-unknown">GERÇEK MODEL YOK</span>`;
@@ -390,7 +391,7 @@ async function loadVisionPanelStatus(): Promise<void> {
 
 async function runVisionAnalyze(): Promise<void> {
   const fileInput = el<HTMLInputElement>("vision-file-input");
-  const mode = el<HTMLSelectElement>("vision-mode-select").value as "real" | "mock";
+  const mode = el<HTMLSelectElement>("vision-mode-select").value as "real" | "mock" | "depth";
   const box = el<HTMLDivElement>("vision-result-box");
   const file = fileInput.files?.[0];
   if (!file) {
@@ -413,6 +414,8 @@ async function runVisionAnalyze(): Promise<void> {
 
     box.innerHTML = `
       <div>${modeBadge}</div>
+      ${res.overlay_png ? `<figure><img style="max-width:100%" src="data:image/png;base64,${res.overlay_png}" alt="Model çıktısı"><figcaption>${mode === "depth" ? "Göreli derinlik" : "Mavi yüzey · turuncu olası engel"}</figcaption></figure>` : ""}
+      <small>${escapeHtml(res.inferred_at)} · ${escapeHtml(res.model_revision ?? "Simülasyon")}</small>
       <div><strong>Model:</strong> ${escapeHtml(res.model_id)} · <strong>Boyut:</strong> ${res.image_width}×${res.image_height} (${escapeHtml(res.image_format)})</div>
       <div><strong>Metrik Ölçümler:</strong> width_m=<code>null</code>, slope_pct=<code>null</code>, step_m=<code>null</code></div>
       <ul class="kv-list">${classesHtml}</ul>

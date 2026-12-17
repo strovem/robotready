@@ -186,9 +186,17 @@ def setup_weights_and_run_evaluation() -> dict:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
+    parser.add_argument("--depth", action="store_true")
     parser.add_argument("--weights-only", action="store_true")
     parser.add_argument("--fixtures", action="store_true", help="Install assets without modifying reports")
     args = parser.parse_args()
+    if args.depth:
+        from .depth import MODEL, REV, PATH, DepthProvider
+        _download_file(f"https://huggingface.co/{MODEL}/resolve/{REV}/onnx/model_quantized.onnx", PATH)
+        if reason := DepthProvider().diagnostic():
+            raise SystemExit(reason)
+        print("Relative depth CPU ready")
+        raise SystemExit(0)
     if args.weights_only or args.fixtures:
         _download_file(ONNX_URL, DEFAULT_ONNX_PATH)
         _download_file(CONFIG_URL, DEFAULT_CONFIG_PATH)

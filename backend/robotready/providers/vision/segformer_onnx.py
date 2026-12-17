@@ -30,7 +30,7 @@ from robotready.providers.vision.base import (
     DetectedClassSummary,
     VisionAnalysisResult,
     VisionProviderUnavailableError,
-    validate_image_bytes,
+    validate_image_bytes, png,
 )
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
@@ -175,14 +175,7 @@ class SegFormerONNXProvider:
         exp_vals = np.exp(shifted)
         return exp_vals / np.sum(exp_vals, axis=1, keepdims=True)
 
-    def analyze_image_bytes(
-        self,
-        raw_bytes: bytes,
-        *,
-        source_reference: str = "upload://in-memory",
-        license_id: str = "user-provided",
-    ) -> VisionAnalysisResult:
-        rgb_image, width, height, img_format = validate_image_bytes(raw_bytes)
+    def predict(self, rgb_image: Image.Image):
         session, id2label = self._ensure_loaded()
 
         t0 = time.perf_counter()
@@ -194,6 +187,28 @@ class SegFormerONNXProvider:
         pred_ids = np.argmax(probs, axis=0)  # (128, 128)
         max_probs = np.max(probs, axis=0)
         elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 2)
+
+        return pred_ids, max_probs, id2label, elapsed_ms
+
+    def analyze_image_bytes(
+        self,
+        raw_bytes: bytes,
+        *,
+        source_reference: str = "upload://in-memory",
+        license_id: str = "user-provided",
+    ) -> VisionAnalysisResult:
+        rgb_image, width, height, img_format = validate_image_bytes(raw_bytes)
+        pred_ids, max_probs, id2label, elapsed_ms = self.predict(rgb_image)
+        colors = np.zeros((*pred_ids.shape, 4), dtype=np.uint8)
+        for i in np.unique(pred_ids):
+            label = id2label[int(i)].lower()
+            if label in POTENTIAL_OBSTACLE_LABELS:
+                colors[pred_ids == i] = (242, 81, 45, 145)
+            elif label in PEDESTRIAN_SURFACE_LABELS:
+                colors[pred_ids == i] = (25, 170, 230, 140)
+        rgb_image.thumbnail((800, 800))
+        overlay = Image.alpha_composite(rgb_image.convert("RGBA"),
+            Image.fromarray(colors).resize(rgb_image.size, Image.Resampling.NEAREST))
 
         total_pixels = float(pred_ids.size)
         unique_classes, counts = np.unique(pred_ids, return_counts=True)
@@ -249,7 +264,7 @@ class SegFormerONNXProvider:
             else SourceType.LICENSED_IMAGERY,
             source_reference=source_reference,
             license_id=license_id,
-            observed_at=now,
+            observed_at=None,
             ingested_at=now,
             method=f"onnx_semantic_segmentation:{MODEL_ID}@{MODEL_REVISION[:8]}",
             confidence=mean_top_conf,
@@ -269,6 +284,7 @@ class SegFormerONNXProvider:
         return VisionAnalysisResult(
             provider_name=self.provider_name,
             is_mock=False,
+            overlay_png=png(overlay),
             model_id=MODEL_ID,
             model_revision=MODEL_REVISION,
             weight_license=WEIGHT_LICENSE,
