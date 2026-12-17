@@ -12,7 +12,7 @@ def test_city_map_and_routes():
         assert c.get('/v1/map/context', params=dict(dataset_id='../')).status_code == 404
         path = '/v1/map/network'
         edges = c.get(path, params=PARAMS).json()['segments']
-        assert Counter(e['layer'] for e in edges) == dict(blocked=48, unknown=2663)
+        assert Counter(e['layer'] for e in edges) == dict(blocked=61, unknown=2650)
         assert c.get(path, params=dict(**PARAMS, west=190)).status_code == 422
         assert not c.get(path, params=dict(**PARAMS, west=31)).json()['segments']
         points = dict(**PARAMS, start_node='OSM_N_6602157166', end_node='OSM_N_8745779184')
@@ -29,4 +29,22 @@ def test_map_profile_change():
         custom = dict(base, id='atlas_test', height_m=1.1, incompatible_surfaces=['asphalt'])
         assert c.post('/v1/profiles', json=custom).status_code == 201
         edges = c.get('/v1/map/network', params=dict(dataset_id=KEY, profile_id='atlas_test')).json()['segments']
-        assert sum(e['layer']=='blocked' for e in edges) > 48
+        assert sum(e['layer']=='blocked' for e in edges) > 61
+
+
+def test_paved_steps_and_restricted_node_are_not_exploration_shortcuts():
+    from robotready.providers.geo.osm_importer import import_osm_json_elements
+    from robotready.core.profiles import get_default_profiles
+    from robotready.core.route import evaluate_dataset_segments
+
+    nodes = [dict(type='node', id=i, lon=30.5+i/10000, lat=39.77,
+                  tags={'access':'private','barrier':'gate'} if i==2 else {}) for i in range(1,6)]
+    ways = [dict(type='way', id=10, nodes=[1,2,3,4], tags={'highway':'footway'}),
+            dict(type='way', id=11, nodes=[4,5], tags={'highway':'steps','surface':'paving_stones'})]
+    ds = import_osm_json_elements(dict(elements=nodes+ways), split_edges=True)
+    assert [s.pedestrian_allowed for s in ds.segments] == [False,False,True,True]
+    assert ds.segments[-1].infrastructure_tags['surface']=='paving_stones'
+    assert ds.segments[-1].surface_type=='stairs'
+    for p in get_default_profiles():
+        scores=evaluate_dataset_segments(ds,p)
+        assert [scores[s.id].status.value for s in ds.segments]==['blocked','blocked','unknown','blocked']

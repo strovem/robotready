@@ -130,3 +130,5 @@ Check off only when acceptance tests have actually run. If a gate cannot pass, m
 - **2026-12-17 · feat(geo): index Eskişehir OSM pilot and package Türkiye overview** Connect map, route picker and inspection UI to city packs.
 
 - **2026-12-17 · feat(studio): make Türkiye the home map and plan routes on the Eskişehir network** Field measurements, more cities and independent validation remain open.
+
+- **2026-12-17 · fix(geo): exclude restricted nodes and paved stairs from incompatible routes** Add measured attributes before interpreting compatibility, expand packs separately.

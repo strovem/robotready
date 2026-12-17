@@ -42,7 +42,7 @@ def load_pbf(path: Path, source: str):
     omitted = Counter()
     for obj in osmium.FileProcessor(path).with_locations():
         if obj.is_node():
-            tags = {k: obj.tags[k] for k in ("crossing", "kerb", "barrier", "tactile_paving")
+            tags = {k: obj.tags[k] for k in ("crossing", "kerb", "barrier", "tactile_paving", "access", "foot")
                     if k in obj.tags}
             if tags:
                 annotations[obj.id] = tags

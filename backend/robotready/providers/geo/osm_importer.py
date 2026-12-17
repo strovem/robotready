@@ -48,6 +48,8 @@ DEFAULT_OSM_DATASET_PATH = (
 MAX_BBOX_SPAN_DEG = 0.005
 DEFAULT_SULTANAHMET_BBOX = (28.9775, 41.0078, 28.9785, 41.0086)
 
+RESTRICTED_ACCESS = {"no", "private", "permit", "customers", "use_sidepath"}
+
 EXPLICIT_PEDESTRIAN_HIGHWAYS = {
     "footway",
     "pedestrian",
@@ -113,7 +115,7 @@ def has_unmapped_sidewalk_tag(tags: Mapping[str, Any]) -> bool:
     """Return True when a road carries an unmapped sidewalk=* tag without foot prohibition."""
     foot = str(tags.get("foot", "")).strip().lower()
     access = str(tags.get("access", "")).strip().lower()
-    if foot in ("no", "private", "use_sidepath") or access in ("no", "private"):
+    if foot in RESTRICTED_ACCESS or access in RESTRICTED_ACCESS:
         return False
 
     sidewalk = str(tags.get("sidewalk", "")).strip().lower()
@@ -131,7 +133,7 @@ def has_unmapped_sidewalk_tag(tags: Mapping[str, Any]) -> bool:
 def _osm_pedestrian_allowed(tags: Mapping[str, Any]) -> tuple[bool | None, str | None]:
     foot = str(tags.get("foot", "")).strip().lower()
     access = str(tags.get("access", "")).strip().lower()
-    if foot in ("no", "private", "use_sidepath") or access in ("no", "private"):
+    if foot in RESTRICTED_ACCESS or access in RESTRICTED_ACCESS:
         return False, None
     if foot in ("yes", "designated", "permissive"):
         return True, None
@@ -272,7 +274,9 @@ def import_osm_json_elements(
 
         surface_raw = tags.get("surface")
         surface_type = str(surface_raw).strip().lower() if surface_raw else None
-        if surface_type is None and highway == "steps":
+        # Retain the material in infrastructure_tags, but a paved staircase is
+        # still stairs for the profile's categorical incompatibility check.
+        if highway == "steps":
             surface_type = "stairs"
 
         if highway in EXPLICIT_PEDESTRIAN_HIGHWAYS:
@@ -328,10 +332,21 @@ def import_osm_json_elements(
             to_id = _register_node(chunk_nids[-1])
             seg_ev_refs = [ev_tag_id, ev_unmeasured_id]
             notes_parts = [f"OSM highway={highway}"]
+            chunk_access = ped_allowed
+            chunk_obstruction = hard_obs
+            endpoint_tags = {}
             for nid in chunk_nids:
-                for key in ("crossing", "kerb", "barrier", "tactile_paving"):
-                    if key in node_tags.get(nid, {}):
-                        notes_parts.append(f"node {nid} {key}={node_tags[nid][key]}")
+                attrs = node_tags.get(nid, {})
+                # Restrictions belong to incident edges only. The public routing
+                # scenario has no owner, customer or permit credentials.
+                if any(str(attrs.get(k, "")).strip().lower() in RESTRICTED_ACCESS for k in ("access", "foot")):
+                    chunk_access = False
+                if _osm_hard_obstruction(attrs) is True:
+                    chunk_obstruction = True
+                for key in ("crossing", "kerb", "barrier", "tactile_paving", "access", "foot"):
+                    if key in attrs:
+                        endpoint_tags[f"node:{nid}:{key}"] = str(attrs[key])
+                        notes_parts.append(f"node {nid} {key}={attrs[key]}")
             if road_note:
                 notes_parts.append(road_note)
 
@@ -345,16 +360,16 @@ def import_osm_json_elements(
                     length_m=length_m,
                     directed=directed,
                     direction_uncertain=oneway not in ("yes", "1", "true", "-1", "no", "0", "false"),
-                    infrastructure_tags={k: str(tags[k]) for k in (
+                    infrastructure_tags={**endpoint_tags, **{k: str(tags[k]) for k in (
                         "highway", "footway", "sidewalk", "sidewalk:both",
                         "sidewalk:left", "sidewalk:right", "sidewalk:width",
                         "sidewalk:both:width", "sidewalk:left:width",
                         "sidewalk:right:width", "crossing", "kerb", "surface",
                         "smoothness", "step_count", "barrier", "oneway:foot",
-                        "lit", "tactile_paving",
-                    ) if k in tags},
-                    pedestrian_allowed=ped_allowed,
-                    hard_blocked_obstruction=hard_obs,
+                        "lit", "tactile_paving", "access", "foot",
+                    ) if k in tags}},
+                    pedestrian_allowed=chunk_access,
+                    hard_blocked_obstruction=chunk_obstruction,
                     surface_type=surface_type,
                     width_m=(
                         Measurement(

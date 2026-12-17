@@ -9,7 +9,7 @@ def exercise(page, url):
     expect(find(".pilot")).to_be_visible()
     page.click(".pilot span")
     expect(find("#scope")).to_contain_text("2.711")
-    expect(find("#count-blocked")).to_have_text("48")
+    expect(find("#count-blocked")).to_have_text("61")
     expect(find("#count-compatible")).to_have_text("0")
     page.select_option("#profile", "wider_robot_v1")
     expect(find("#spec")).to_contain_text("80 cm")
@@ -27,9 +27,9 @@ def exercise(page, url):
     page.click("#profile-editor button")
     expect(find("#profile option:checked")).to_contain_text("Atlas test")
     expect(find("#scope")).to_contain_text("2.711")
-    assert int(find("#count-blocked").inner_text().replace(".", "")) > 48
+    assert int(find("#count-blocked").inner_text().replace(".", "")) > 61
     page.select_option("#profile", "narrow_robot_v1")
-    expect(find("#count-blocked")).to_have_text("48")
+    expect(find("#count-blocked")).to_have_text("61")
     page.click("#route")
     page.click("#sample")
     # Read positions of the two real sample endpoints, clear them, pick again by mouse.

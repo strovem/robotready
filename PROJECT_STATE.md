@@ -205,3 +205,5 @@ Append dated entries with milestone, files changed, commands executed, outcomes,
 - **2026-12-17 · feat(geo): index Eskişehir OSM pilot and package Türkiye overview** 165 backend tests pass, including real vision and city API regressions.
 
 - **2026-12-17 · feat(studio): make Türkiye the home map and plan routes on the Eskişehir network** 165 Python and four web tests passed. Playwright passed map and lab flows with three real models and again without weights.
+
+- **2026-12-17 · fix(geo): exclude restricted nodes and paved stairs from incompatible routes** 166 Python and four web tests passed. Both Playwright modes passed. Corrected pilot result 61 blocked, 2650 unknown.
