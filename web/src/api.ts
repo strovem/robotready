@@ -1,12 +1,19 @@
 import type {
+  AlternativeRoutesReport,
+  CorridorImprovementReport,
+  CustomProfileCreatePayload,
   DatasetSummary,
   PedestrianNetworkDataset,
+  ProfileReadinessMatrix,
   RobotProfile,
+  RouteAuditRecord,
   RouteMode,
   RouteResult,
   SegmentAssessmentResponse,
+  SegmentRemediationPlan,
   SegmentsListResponse,
   VisionAnalysisResult,
+  VisionComplianceResponse,
   VisionStatusResponse,
 } from "./types.js";
 
@@ -41,6 +48,16 @@ export async function fetchProfiles(): Promise<RobotProfile[]> {
   return data.profiles;
 }
 
+export async function postCustomProfile(
+  payload: CustomProfileCreatePayload
+): Promise<RobotProfile> {
+  return requestJson<RobotProfile>("/v1/profiles", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
 export async function fetchDatasets(): Promise<DatasetSummary[]> {
   const data = await requestJson<{ datasets: DatasetSummary[] }>("/v1/datasets");
   return data.datasets;
@@ -70,6 +87,17 @@ export async function fetchSegmentAssessment(
   );
 }
 
+export async function fetchSegmentWhatIf(
+  segmentId: string,
+  datasetId: string,
+  profileId: string
+): Promise<SegmentRemediationPlan> {
+  const q = new URLSearchParams({ dataset_id: datasetId, profile_id: profileId });
+  return requestJson<SegmentRemediationPlan>(
+    `/v1/segments/${encodeURIComponent(segmentId)}/whatif?${q.toString()}`
+  );
+}
+
 export async function postRoute(params: {
   dataset_id: string;
   profile_id: string;
@@ -84,8 +112,108 @@ export async function postRoute(params: {
   });
 }
 
+export async function postRouteWhatIf(params: {
+  dataset_id: string;
+  profile_id: string;
+  start_node: string;
+  end_node: string;
+  target_segment_ids?: string[] | null;
+}): Promise<CorridorImprovementReport> {
+  return requestJson<CorridorImprovementReport>("/v1/routes/whatif", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(params),
+  });
+}
+
+export async function postRouteAlternatives(params: {
+  dataset_id: string;
+  profile_id: string;
+  start_node: string;
+  end_node: string;
+  max_candidates?: number;
+  mode?: RouteMode;
+}): Promise<AlternativeRoutesReport> {
+  return requestJson<AlternativeRoutesReport>("/v1/routes/alternatives", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(params),
+  });
+}
+
+export async function fetchReadinessMatrix(
+  datasetId: string,
+  profileIds?: string[]
+): Promise<ProfileReadinessMatrix> {
+  const q = new URLSearchParams({ dataset_id: datasetId });
+  if (profileIds && profileIds.length > 0) {
+    for (const pid of profileIds) {
+      q.append("profile_ids", pid);
+    }
+  }
+  return requestJson<ProfileReadinessMatrix>(`/v1/matrix?${q.toString()}`);
+}
+
+export async function fetchRouteAudits(limit = 50): Promise<RouteAuditRecord[]> {
+  const safeLimit = Math.max(1, Math.min(500, Math.trunc(limit)));
+  const q = new URLSearchParams({ limit: String(safeLimit) });
+  const data = await requestJson<{ audits: RouteAuditRecord[] }>(
+    `/v1/audit/routes?${q.toString()}`
+  );
+  return data.audits;
+}
+
+export interface ExportUrlParams {
+  datasetId: string;
+  profileId?: string | null;
+  startNode?: string | null;
+  endNode?: string | null;
+  mode?: RouteMode;
+}
+
+function appendExportQueryParams(q: URLSearchParams, params: ExportUrlParams): void {
+  if (params.profileId && params.profileId.trim()) {
+    q.set("profile_id", params.profileId.trim());
+  }
+  const start = params.startNode?.trim() ?? "";
+  const end = params.endNode?.trim() ?? "";
+  if (start && end && start !== end) {
+    q.set("start_node", start);
+    q.set("end_node", end);
+    if (params.mode) {
+      q.set("mode", params.mode);
+    }
+  }
+}
+
+export function buildExportGeoJsonUrl(params: ExportUrlParams): string {
+  const q = new URLSearchParams({ dataset_id: params.datasetId });
+  appendExportQueryParams(q, params);
+  return `/v1/export/geojson?${q.toString()}`;
+}
+
+export function buildExportReportUrl(params: ExportUrlParams): string {
+  const q = new URLSearchParams({ dataset_id: params.datasetId });
+  appendExportQueryParams(q, params);
+  return `/v1/export/report?${q.toString()}`;
+}
+
 export async function fetchVisionStatus(): Promise<VisionStatusResponse> {
   return requestJson<VisionStatusResponse>("/v1/vision/status");
+}
+
+export async function fetchVisionCompliance(): Promise<VisionComplianceResponse | null> {
+  try {
+    return await requestJson<VisionComplianceResponse>("/v1/vision/compliance");
+  } catch (err) {
+    if (
+      err instanceof ApiError &&
+      (err.status === 404 || err.status === 501 || err.status === 503)
+    ) {
+      return null;
+    }
+    throw err;
+  }
 }
 
 export async function postVisionAnalyze(
@@ -100,3 +228,4 @@ export async function postVisionAnalyze(
     body: form,
   });
 }
+

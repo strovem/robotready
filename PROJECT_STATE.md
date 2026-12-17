@@ -1,16 +1,16 @@
 # Current project state
 
 - Project: RobotReady
-- Baseline: v0.3 M7 planning, Pareto trade-off, and export extensions implemented
-- Status: M0–M7 complete, verified, and pushed to `github.com/strovem/robotready`.
-- Scope: technical prototype + calibration/adapter/persistence + what-if/Pareto/export engineering core; field campaign and commercial launch deferred.
-- Current milestone: M7 complete
-- Next action: Field survey calibration, UI integration of M7 endpoints, or commercial vision checkpoint swap when explicitly requested by user.
-- Decisions: modular Python monolith (`robotready`) with Pydantic v2, NetworkX, FastAPI, SegFormer-B0 ONNX (CPU), ODbL-1.0 OSM micro-importer, TypeScript local SVG dashboard (`web/dist`), ground-truth calibration & ±20% weight sensitivity evaluator, terrain/connectivity adapters, SQLite dataset + route audit persistence, what-if remediation planner, K-shortest Pareto route & readiness matrix analyzer, and WGS84 GeoJSON/Markdown audit exporters.
-- Tests executed: backend `pytest -v` (`81 passed in 4.00s`), frontend `npm run typecheck && npm test` (`3 passed`), CLI `python3 -m robotready.cli --profile narrow_robot_v1 --start N_HUB --end N_DEST_A` (`exit 0`).
+- Baseline: v0.4 M8 dashboard integration, custom profiles, live OSM micro-bbox, vision privacy/compliance, and CI implemented
+- Status: M0–M8 complete, verified, and ready for push to `github.com/strovem/robotready`.
+- Scope: technical prototype + calibration/adapter/persistence + what-if/Pareto/export + custom profile/OSM/privacy/CI + full TypeScript UI; field campaign and commercial launch deferred.
+- Current milestone: M8 complete
+- Next action: Field survey calibration with user-authorized data or commercial vision checkpoint swap when explicitly requested by user.
+- Decisions: modular Python monolith (`robotready`) with Pydantic v2, NetworkX, FastAPI, SegFormer-B0 ONNX (CPU), ODbL-1.0 OSM micro-importer (<=0.005 deg/side), TypeScript local SVG dashboard (`web/dist`) connected to M6–M8 panels, ground-truth calibration & ±20% weight sensitivity evaluator, terrain/connectivity adapters, SQLite dataset/profile/route-audit persistence, what-if remediation planner, K-shortest Pareto route & readiness matrix analyzer, WGS84 GeoJSON/Markdown audit exporters, vision KVKK/license compliance auditor, and GitHub Actions CI.
+- Tests executed: backend `pytest -v` (`119 passed`), offline CI filter `pytest -v -k "not test_real_segformer_onnx_inference_on_authorized_sample and not test_vision_api_status_and_real_analyze_endpoints"` (`117 passed, 2 deselected`), frontend `npm run typecheck && npm run build && npm test` (`5 passed`), CLI `python3 -m robotready.cli --profile narrow_robot_v1 --start N_HUB --end N_DEST_A` (`exit 0`).
 - Model weights installed: `Xenova/segformer-b0-finetuned-ade-512-512` quantized ONNX (`4.4 MB`, rev `d3e5499fa8701ff0453ca940a8dfeae39b2f1504`, upstream `nvidia/segformer-b0-finetuned-ade-512-512` non-commercial research license) in gitignored `models/weights/segformer_b0_ade20k/`.
 - Real data imported: `osm_sultanahmet_pedestrian_v1` (28 nodes, 22 ways, ODbL-1.0) + local `geojson_sample_micro_v1` (CC0-1.0) + 5 authorized vision evaluation samples (`data/manifests/vision_manifest.json`).
-- Known limitations: SegFormer weights are non-commercial research licensed; vision evaluation is qualitative only (no precision/recall); monocular imagery yields null metric dimensions; demo profiles/weights and what-if interventions are hypothetical/simulated; no field validation.
+- Known limitations: SegFormer weights are non-commercial research licensed (`commercial_deployment_allowed=False`); vision evaluation is qualitative only (mask mIoU helper runs on supplied masks, no field precision/recall yet); monocular imagery yields null metric dimensions; demo/custom hypothetical profiles, weights, and what-if interventions are simulated; no field validation.
 
 ## Session log
 Append dated entries with milestone, files changed, commands executed, outcomes, blockers, and the next ticket.
@@ -116,3 +116,17 @@ Append dated entries with milestone, files changed, commands executed, outcomes,
   - `python3 -m robotready.cli --profile narrow_robot_v1 --start N_HUB --end N_DEST_A` (in `/home/antigravity/backend`) -> exit 0 (`['S01', 'S02', 'S05']`, `454.0 m`, cost `607.37`)
 - **Blockers:** None.
 - **Next ticket:** Optional dashboard UI panels for M7 what-if/Pareto/exports, field survey calibration, or commercial vision weight replacement.
+
+### 2026-12-17 — Milestone M8 (Dashboard UI Integration, Custom Profiles, Live OSM Guardrails, Vision Privacy/Compliance & CI)
+- **Milestone:** M8 — Full Web UI Integration, Custom Profile/OSM Endpoints, Vision Privacy/License Compliance & CI
+- **Files created/updated:**
+  - Core, Storage & Vision Privacy: `backend/robotready/core/custom_profiles.py`, `backend/robotready/providers/vision/privacy.py`, `backend/robotready/providers/storage/sqlite_store.py`, `backend/robotready/api/app.py`
+  - Frontend (`web/`): `web/src/types.ts`, `web/src/api.ts`, `web/index.html`, `web/src/styles.css`, `web/src/main.ts`, `web/tests/contract.test.mjs`
+  - CI, Tests & Docs: `.github/workflows/ci.yml`, `backend/tests/test_custom_profiles.py`, `backend/tests/test_vision_privacy.py`, `backend/tests/test_ci_workflow.py`, `backend/tests/test_m8_api.py`, `TASKS.md`, `PROJECT_STATE.md`, `DECISIONS.md`, `README.md`
+- **Commands executed & outcomes:**
+  - `npm run typecheck && npm run build && npm test` (in `/home/antigravity/web`) -> `tsc --noEmit` 0 errors, rebuilt `web/dist`, `5 passed, 0 failed`
+  - `pytest -v` (in `/home/antigravity/backend`) -> `119 passed, 1 warning`
+  - `pytest -v -k "not test_real_segformer_onnx_inference_on_authorized_sample and not test_vision_api_status_and_real_analyze_endpoints"` (in `/home/antigravity/backend`) -> `117 passed, 2 deselected, 1 warning`
+  - `python3 -m robotready.cli --profile narrow_robot_v1 --start N_HUB --end N_DEST_A` (in `/home/antigravity/backend`) -> exit 0 (`['S01', 'S02', 'S05']`, `454.0 m`, cost `607.37`)
+- **Blockers:** None (existing non-commercial NVIDIA SegFormer weight restriction explicitly surfaced via `GET /v1/vision/compliance`).
+- **Next ticket:** Field ground-truth survey calibration with user permission or commercial-license vision weight swap.

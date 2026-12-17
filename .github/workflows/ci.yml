@@ -1,0 +1,76 @@
+name: RobotReady CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  frontend-tests:
+    name: Frontend TypeScript & Contract Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install frontend dependencies
+        working-directory: web
+        run: npm ci
+
+      - name: Typecheck frontend
+        working-directory: web
+        run: npm run typecheck
+
+      - name: Build frontend dashboard
+        working-directory: web
+        run: npm run build
+
+      - name: Run frontend contract tests
+        working-directory: web
+        run: npm test
+
+  backend-tests:
+    name: Backend Offline Tests & CLI Smoke Check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22 for dashboard build
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: web/package-lock.json
+
+      - name: Build web/dist for dashboard serving tests
+        run: npm --prefix web ci && npm --prefix web run build
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: backend/requirements.lock.txt
+
+      - name: Install backend dependencies and package
+        run: pip install -r backend/requirements.lock.txt && pip install --no-build-isolation --no-deps -e ./backend
+
+      - name: Run offline backend pytest suite
+        working-directory: backend
+        run: pytest -v -k "not test_real_segformer_onnx_inference_on_authorized_sample and not test_vision_api_status_and_real_analyze_endpoints"
+
+      - name: Run offline CLI smoke check
+        working-directory: backend
+        run: python -m robotready.cli --profile narrow_robot_v1 --start N_HUB --end N_DEST_A

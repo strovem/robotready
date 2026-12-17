@@ -96,6 +96,8 @@ export interface DatasetSummary {
   segment_count: number;
 }
 
+export type ProfileSourceType = "hypothetical" | "documented";
+
 export interface RobotProfile {
   id: string;
   name: string;
@@ -108,9 +110,26 @@ export interface RobotProfile {
   minimum_network_rating: number | null;
   minimum_surface_rating: number;
   incompatible_surfaces: string[];
-  source_type: "hypothetical" | "documented";
+  source_type: ProfileSourceType;
   provenance: string;
   profile_version: string;
+}
+
+export interface CustomProfileCreatePayload {
+  id: string;
+  name: string;
+  description?: string | null;
+  width_m: number;
+  clearance_margin_m: number;
+  max_abs_slope_pct: number;
+  max_step_m: number;
+  require_network?: boolean;
+  minimum_network_rating?: number | null;
+  minimum_surface_rating?: number;
+  incompatible_surfaces?: string[];
+  source_type?: ProfileSourceType;
+  provenance?: string;
+  profile_version?: string;
 }
 
 export interface CriterionIssue {
@@ -233,3 +252,153 @@ export interface VisionAnalysisResult {
   };
   raw_persisted: boolean;
 }
+
+export interface RemediationAction {
+  segment_id: string;
+  action_type: string;
+  current_value: string | number | boolean | null;
+  target_value: string | number | boolean | null;
+  delta_description: string;
+}
+
+export interface SegmentRemediationPlan {
+  segment_id: string;
+  profile_id: string;
+  original_status: AssessmentStatus;
+  projected_status: AssessmentStatus;
+  original_score: number | null;
+  projected_score: number | null;
+  actions: RemediationAction[];
+  requires_field_measurement: boolean;
+}
+
+export interface CorridorImprovementReport {
+  start_node: string;
+  end_node: string;
+  profile_id: string;
+  baseline_route: RouteResult;
+  remediated_route: RouteResult;
+  segment_plans: SegmentRemediationPlan[];
+  unlocked_segments: string[];
+  length_reduction_m: number | null;
+  cost_reduction: number | null;
+  disclaimer: string;
+}
+
+export interface CandidateRouteOption {
+  rank: number;
+  segment_ids: string[];
+  node_path: string[];
+  length_m: number;
+  cost: number;
+  min_segment_score: number | null;
+  mean_segment_score: number | null;
+  has_uncertainty: boolean;
+  is_pareto_optimal: boolean;
+  tradeoff_note: string;
+}
+
+export interface AlternativeRoutesReport {
+  dataset_id: string;
+  is_synthetic: boolean;
+  start_node: string;
+  end_node: string;
+  profile_id: string;
+  mode: RouteMode;
+  status: RouteStatus;
+  candidates: CandidateRouteOption[];
+  pareto_front_ranks: number[];
+  scope_disclaimer: string;
+}
+
+export interface SegmentProfileAssessmentCell {
+  profile_id: string;
+  status: AssessmentStatus;
+  score_0_100: number | null;
+  coverage_0_1: number;
+  hard_checks_complete: boolean;
+  uncertainty_exposed: boolean;
+  blocking_criteria: string[];
+  unknown_criteria: string[];
+}
+
+export interface SegmentCompatibilityRow {
+  segment_id: string;
+  segment_name: string | null;
+  from_node: string;
+  to_node: string;
+  length_m: number;
+  directed: boolean;
+  source_type: SourceType;
+  statuses_by_profile: Record<string, AssessmentStatus>;
+  scores_by_profile: Record<string, number | null>;
+  cells_by_profile: Record<string, SegmentProfileAssessmentCell>;
+}
+
+export interface ProfileReadinessSummary {
+  profile_id: string;
+  profile_name: string;
+  profile_source_type: ProfileSourceType;
+  total_segments: number;
+  compatible_count: number;
+  blocked_count: number;
+  unknown_count: number;
+  compatible_length_m: number;
+  total_length_m: number;
+  compatible_length_pct: number;
+  mean_score_0_100: number | null;
+  mean_coverage_0_1: number;
+}
+
+export interface ProfileReadinessMatrix {
+  dataset_id: string;
+  dataset_mode: DatasetMode;
+  is_synthetic: boolean;
+  attribution: string;
+  license_id: string;
+  profile_ids: string[];
+  summaries: ProfileReadinessSummary[];
+  segment_matrix: SegmentCompatibilityRow[];
+  rule_version: string;
+  scope_disclaimer: string;
+}
+
+export interface RouteAuditRecord {
+  audit_id: number;
+  recorded_at: string;
+  dataset_id: string;
+  is_synthetic: boolean;
+  profile_id: string;
+  start_node: string;
+  end_node: string;
+  mode: RouteMode;
+  status: RouteStatus;
+  segment_ids: string[];
+  length_m: number | null;
+  cost: number | null;
+  rule_version: string;
+}
+
+export interface VisionLicenseComplianceReport {
+  provider_name: string;
+  model_id: string;
+  weight_license: string;
+  is_mock: boolean;
+  research_eval_allowed: boolean;
+  commercial_deployment_allowed: boolean;
+  action_required_for_commercial: string;
+}
+
+export interface VisionPrivacyPolicy {
+  persists_raw_uploads: boolean;
+  max_upload_bytes: number;
+  external_cloud_upload: boolean;
+  flagged_cue_classes: string[];
+}
+
+export interface VisionComplianceResponse {
+  real_provider_compliance: VisionLicenseComplianceReport;
+  mock_provider_compliance: VisionLicenseComplianceReport;
+  privacy_policy: VisionPrivacyPolicy;
+}
+

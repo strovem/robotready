@@ -1,8 +1,8 @@
-"""SQLite local persistence & route audit store (Milestone M6).
+"""SQLite local persistence & route audit store (Milestones M6, M8).
 
 Uses Python's built-in `sqlite3` so zero external database server is required.
-Preserves full PedestrianNetworkDataset JSON including `is_synthetic`,
-`dataset_mode`, `license_id`, and `null` unknowns across round-trips.
+Preserves full PedestrianNetworkDataset and RobotProfile JSON including
+`is_synthetic`, `dataset_mode`, `license_id`, and `null` unknowns across round-trips.
 """
 
 from __future__ import annotations
@@ -15,7 +15,13 @@ from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict
 
-from robotready.models import PedestrianNetworkDataset, RouteMode, RouteResult, RouteStatus
+from robotready.models import (
+    PedestrianNetworkDataset,
+    RobotProfile,
+    RouteMode,
+    RouteResult,
+    RouteStatus,
+)
 
 
 class RouteAuditRecord(BaseModel):
@@ -37,7 +43,7 @@ class RouteAuditRecord(BaseModel):
 
 
 class RobotReadySQLiteStore:
-    """Thread-safe local SQLite store for persisted datasets and route audits."""
+    """Thread-safe local SQLite store for persisted datasets, profiles, and route audits."""
 
     def __init__(self, db_path: Path | str = ":memory:") -> None:
         self.db_path = str(db_path)
@@ -58,6 +64,13 @@ class RobotReadySQLiteStore:
                     dataset_mode TEXT NOT NULL,
                     is_synthetic INTEGER NOT NULL,
                     license_id TEXT NOT NULL,
+                    payload_json TEXT NOT NULL,
+                    saved_at TEXT NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS profiles (
+                    profile_id TEXT PRIMARY KEY,
+                    name TEXT NOT NULL,
+                    source_type TEXT NOT NULL,
                     payload_json TEXT NOT NULL,
                     saved_at TEXT NOT NULL
                 );
@@ -124,10 +137,56 @@ class RobotReadySQLiteStore:
     def list_datasets(self) -> list[PedestrianNetworkDataset]:
         with self._lock:
             rows = self._conn.execute(
-                "SELECT payload_json FROM datasets ORDER BY saved_at ASC"
+                "SELECT payload_json FROM datasets ORDER BY saved_at ASC, rowid ASC"
             ).fetchall()
         return [
             PedestrianNetworkDataset.model_validate_json(row["payload_json"])
+            for row in rows
+        ]
+
+    def save_profile(self, profile: RobotProfile) -> None:
+        now_iso = datetime.now(timezone.utc).isoformat()
+        payload_json = profile.model_dump_json()
+        with self._lock:
+            self._conn.execute(
+                """
+                INSERT INTO profiles (
+                    profile_id, name, source_type, payload_json, saved_at
+                )
+                VALUES (?, ?, ?, ?, ?)
+                ON CONFLICT(profile_id) DO UPDATE SET
+                    name = excluded.name,
+                    source_type = excluded.source_type,
+                    payload_json = excluded.payload_json,
+                    saved_at = excluded.saved_at
+                """,
+                (
+                    profile.id,
+                    profile.name,
+                    profile.source_type.value,
+                    payload_json,
+                    now_iso,
+                ),
+            )
+            self._conn.commit()
+
+    def load_profile(self, profile_id: str) -> RobotProfile | None:
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT payload_json FROM profiles WHERE profile_id = ?",
+                (profile_id,),
+            ).fetchone()
+        if row is None:
+            return None
+        return RobotProfile.model_validate_json(row["payload_json"])
+
+    def list_profiles(self) -> list[RobotProfile]:
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT payload_json FROM profiles ORDER BY rowid ASC"
+            ).fetchall()
+        return [
+            RobotProfile.model_validate_json(row["payload_json"])
             for row in rows
         ]
 

@@ -1,4 +1,4 @@
-"""FastAPI HTTP transport layer for RobotReady (Milestones M2–M3+).
+"""FastAPI HTTP transport layer for RobotReady (Milestones M2–M8).
 
 All assessment and routing decisions delegate directly to the deterministic
 core (`profiles`, `score`, `route`) without duplicating decision logic.
@@ -17,13 +17,18 @@ from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 
+from robotready.core.custom_profiles import (
+    CustomProfileCreateRequest,
+    OSMBboxImportRequest,
+    import_osm_bbox_to_dataset,
+)
 from robotready.core.pareto import (
     AlternativeRoutesReport,
     ProfileReadinessMatrix,
     compute_profile_readiness_matrix,
     find_alternative_routes,
 )
-from robotready.core.profiles import get_default_profiles, get_profile_by_id
+from robotready.core.profiles import get_default_profiles
 from robotready.core.route import evaluate_dataset_segments, plan_route
 from robotready.core.score import RULE_VERSION, evaluate_segment
 from robotready.core.whatif import (
@@ -52,7 +57,10 @@ from robotready.providers.geo.geojson_importer import (
     import_geojson_pedestrian_network,
     load_sample_geojson_dataset,
 )
-from robotready.providers.geo.osm_importer import load_imported_osm_dataset
+from robotready.providers.geo.osm_importer import (
+    OSMProviderUnavailableError,
+    load_imported_osm_dataset,
+)
 from robotready.providers.geo.synthetic import load_synthetic_dataset
 from robotready.providers.storage.sqlite_store import (
     RobotReadySQLiteStore,
@@ -66,6 +74,13 @@ from robotready.providers.vision.base import (
     VisionProviderUnavailableError,
 )
 from robotready.providers.vision.mock_provider import MockVisionProvider
+from robotready.providers.vision.privacy import (
+    PERSONAL_AND_VEHICLE_CUE_LABELS,
+    LicenseComplianceReport,
+    PrivacyAuditSummary,
+    audit_vision_privacy,
+    check_vision_license_compliance,
+)
 from robotready.providers.vision.segformer_onnx import SegFormerONNXProvider
 
 
@@ -145,6 +160,23 @@ class GeoJSONImportRequest(BaseModel):
     geojson: dict[str, Any]
 
 
+class VisionPrivacyPolicy(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    persists_raw_uploads: bool
+    max_upload_bytes: int
+    external_cloud_upload: bool
+    flagged_cue_classes: list[str]
+
+
+class VisionComplianceResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    real_provider_compliance: LicenseComplianceReport
+    mock_provider_compliance: LicenseComplianceReport
+    privacy_policy: VisionPrivacyPolicy
+
+
 def load_available_datasets() -> dict[str, PedestrianNetworkDataset]:
     """Load synthetic fixture plus any available local GeoJSON / cached OSM datasets."""
     datasets: dict[str, PedestrianNetworkDataset] = {}
@@ -195,6 +227,14 @@ def create_app(
             datasets[persisted.dataset_id] = persisted
         return datasets
 
+    def _all_profiles() -> list[RobotProfile]:
+        profiles_by_id: dict[str, RobotProfile] = {
+            profile.id: profile for profile in get_default_profiles()
+        }
+        for persisted in sqlite_store.list_profiles():
+            profiles_by_id[persisted.id] = persisted
+        return list(profiles_by_id.values())
+
     def _get_dataset_or_404(dataset_id: str) -> PedestrianNetworkDataset:
         datasets = _all_datasets()
         if dataset_id not in datasets:
@@ -205,10 +245,14 @@ def create_app(
         return datasets[dataset_id]
 
     def _get_profile_or_404(profile_id: str) -> RobotProfile:
-        try:
-            return get_profile_by_id(profile_id)
-        except KeyError as exc:
-            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        profiles_by_id = {profile.id: profile for profile in _all_profiles()}
+        if profile_id not in profiles_by_id:
+            available = ", ".join(sorted(profiles_by_id))
+            raise HTTPException(
+                status_code=404,
+                detail=f"Unknown robot profile '{profile_id}'. Available profiles: {available}",
+            )
+        return profiles_by_id[profile_id]
 
     def _get_segment_or_404(
         dataset: PedestrianNetworkDataset, segment_id: str
@@ -224,7 +268,7 @@ def create_app(
     @app.get("/health")
     def health() -> dict[str, object]:
         datasets = _all_datasets()
-        profiles = get_default_profiles()
+        profiles = _all_profiles()
         return {
             "status": "ok",
             "rule_version": RULE_VERSION,
@@ -238,7 +282,19 @@ def create_app(
 
     @app.get("/v1/profiles")
     def list_profiles() -> dict[str, list[RobotProfile]]:
-        return {"profiles": get_default_profiles()}
+        return {"profiles": _all_profiles()}
+
+    @app.post("/v1/profiles", response_model=RobotProfile)
+    def create_profile(request: CustomProfileCreateRequest) -> RobotProfile:
+        existing_ids = {profile.id for profile in _all_profiles()}
+        if request.id in existing_ids:
+            raise HTTPException(
+                status_code=409,
+                detail=f"Robot profile '{request.id}' already exists.",
+            )
+        profile = request.to_robot_profile()
+        sqlite_store.save_profile(profile)
+        return profile
 
     @app.get("/v1/datasets")
     def list_datasets() -> dict[str, list[DatasetSummary]]:
@@ -274,6 +330,28 @@ def create_app(
                 dataset_mode=DatasetMode.IMPORTED,
                 is_synthetic=False,
             )
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+        sqlite_store.save_dataset(dataset)
+        return DatasetSummary(
+            dataset_id=dataset.dataset_id,
+            name=dataset.name,
+            description=dataset.description,
+            dataset_mode=dataset.dataset_mode,
+            is_synthetic=dataset.is_synthetic,
+            attribution=dataset.attribution,
+            license_id=dataset.license_id,
+            node_count=len(dataset.nodes),
+            segment_count=len(dataset.segments),
+        )
+
+    @app.post("/v1/datasets/import-osm-bbox", response_model=DatasetSummary)
+    def import_osm_bbox_dataset(request: OSMBboxImportRequest) -> DatasetSummary:
+        try:
+            dataset = import_osm_bbox_to_dataset(request)
+        except OSMProviderUnavailableError as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
@@ -421,7 +499,7 @@ def create_app(
         profiles = (
             [_get_profile_or_404(pid) for pid in profile_ids]
             if profile_ids is not None
-            else None
+            else _all_profiles()
         )
         try:
             return compute_profile_readiness_matrix(dataset, profiles=profiles)
@@ -501,7 +579,9 @@ def create_app(
                     status_code=400,
                     detail=route.explanation or "Invalid start_node or end_node for route.",
                 )
-        profiles_arg = [selected_profile] if selected_profile is not None else None
+        profiles_arg = (
+            [selected_profile] if selected_profile is not None else _all_profiles()
+        )
         markdown = generate_markdown_audit_report(
             dataset,
             profiles=profiles_arg,
@@ -532,6 +612,27 @@ def create_app(
             "max_upload_bytes": MAX_UPLOAD_BYTES,
             "persists_raw_uploads": False,
         }
+
+    @app.get("/v1/vision/compliance", response_model=VisionComplianceResponse)
+    def vision_compliance() -> VisionComplianceResponse:
+        return VisionComplianceResponse(
+            real_provider_compliance=check_vision_license_compliance(
+                real_vision.status_info()
+            ),
+            mock_provider_compliance=check_vision_license_compliance(
+                mock_vision.status_info()
+            ),
+            privacy_policy=VisionPrivacyPolicy(
+                persists_raw_uploads=False,
+                max_upload_bytes=MAX_UPLOAD_BYTES,
+                external_cloud_upload=False,
+                flagged_cue_classes=sorted(PERSONAL_AND_VEHICLE_CUE_LABELS),
+            ),
+        )
+
+    @app.post("/v1/vision/audit-privacy", response_model=PrivacyAuditSummary)
+    def vision_audit_privacy(result: VisionAnalysisResult) -> PrivacyAuditSummary:
+        return audit_vision_privacy(result)
 
     @app.post("/v1/vision/analyze", response_model=VisionAnalysisResult)
     async def analyze_vision(

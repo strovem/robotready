@@ -3,6 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="RobotReady: Üretici bağımsız kentsel yaya ağı robot hazırlık karar destek paneli, kanıt izlenebilirliği, Pareto alternatif rotalar ve what-if iyileştirme simülatörü."
+    />
     <title>RobotReady — Kentsel Yaya Ağı Karar Destek Paneli</title>
     <link rel="stylesheet" href="/styles.css" />
   </head>
@@ -11,7 +15,7 @@
       <div class="brand-block">
         <h1>RobotReady <span class="badge badge-version">v0.1 · Karar Destek Prototipi</span></h1>
         <p class="subtitle">
-          Üretici bağımsız yaya segmenti uygunluğu, kanıt izlenebilirliği ve modellenmiş rota analizi
+          Üretici bağımsız yaya segmenti uygunluğu, kanıt izlenebilirliği, Pareto rotalar ve what-if simülasyonu
         </p>
       </div>
       <div id="provenance-banner" class="provenance-banner" role="status" aria-live="polite">
@@ -38,6 +42,112 @@
         </div>
 
         <div id="profile-summary" class="meta-box"></div>
+
+        <hr class="panel-divider" />
+
+        <section class="sub-section" aria-label="Özel Robot Profili Oluşturucu">
+          <h3>Özel Robot Profili Oluştur</h3>
+          <p class="hint-text">
+            Oluşturulan profiller hipotetik demo parametreleridir; doğrulanmış üretici şartnamesi veya saha güvenlik garantisi değildir.
+          </p>
+          <form id="custom-profile-form" class="custom-profile-form">
+            <div class="field-group">
+              <label for="cp-id">Profil Kimliği (ID)</label>
+              <input
+                id="cp-id"
+                name="id"
+                type="text"
+                required
+                placeholder="ornek_kurye_v1"
+                autocomplete="off"
+              />
+            </div>
+            <div class="field-group">
+              <label for="cp-name">Profil Adı</label>
+              <input
+                id="cp-name"
+                name="name"
+                type="text"
+                required
+                placeholder="Özel Hipotetik Kurye"
+                autocomplete="off"
+              />
+            </div>
+            <div class="mini-grid-2">
+              <div class="field-group">
+                <label for="cp-width">Genişlik (m)</label>
+                <input
+                  id="cp-width"
+                  name="width_m"
+                  type="number"
+                  step="0.01"
+                  min="0.05"
+                  value="0.65"
+                  required
+                />
+              </div>
+              <div class="field-group">
+                <label for="cp-margin">Yan Pay (m)</label>
+                <input
+                  id="cp-margin"
+                  name="clearance_margin_m"
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  value="0.10"
+                  required
+                />
+              </div>
+              <div class="field-group">
+                <label for="cp-slope">Azami Eğim (%)</label>
+                <input
+                  id="cp-slope"
+                  name="max_abs_slope_pct"
+                  type="number"
+                  step="0.1"
+                  min="0"
+                  value="6.0"
+                  required
+                />
+              </div>
+              <div class="field-group">
+                <label for="cp-step">Azami Basamak (m)</label>
+                <input
+                  id="cp-step"
+                  name="max_step_m"
+                  type="number"
+                  step="0.005"
+                  min="0"
+                  value="0.025"
+                  required
+                />
+              </div>
+            </div>
+            <div class="network-field-row">
+              <label class="checkbox-label" for="cp-network">
+                <input id="cp-network" name="require_network" type="checkbox" />
+                <span>Ağ Kapsaması Zorunlu</span>
+              </label>
+              <div class="field-group compact-field">
+                <label for="cp-net-min">Min Ağ Puanı (0–100)</label>
+                <input
+                  id="cp-net-min"
+                  name="minimum_network_rating"
+                  type="number"
+                  step="1"
+                  min="0"
+                  max="100"
+                  value="60"
+                  disabled
+                />
+              </div>
+            </div>
+            <button id="cp-submit-btn" type="submit" class="btn-secondary">
+              Özel Profili Oluştur ve Uygula
+            </button>
+          </form>
+          <div id="custom-profile-feedback" class="meta-box hidden" aria-live="polite"></div>
+        </section>
       </section>
 
       <section class="panel map-panel" aria-label="Yerel Geometri Haritası">
@@ -76,14 +186,14 @@
       </section>
 
       <aside class="panel inspector-panel" aria-label="Segment ve Kanıt İnceleme">
-        <h2>3. Segment Kanıt ve Belirsizlik Detayı</h2>
+        <h2>3. Segment Kanıt, Belirsizlik ve What-If</h2>
         <div id="segment-detail-panel" class="detail-body">
           <p class="empty-msg">İncelemek için grafikten veya tablodan bir segment seçin.</p>
         </div>
       </aside>
 
       <section class="panel route-panel" aria-label="Modellenmiş Rota Planlayıcı">
-        <h2>4. Modellenmiş Rota Planlayıcı</h2>
+        <h2>4. Modellenmiş Rota Planlayıcı, Pareto ve What-If</h2>
         <div class="route-form">
           <div class="field-group">
             <label for="start-node-select">Başlangıç Düğümü</label>
@@ -100,18 +210,42 @@
               <option value="exploration_unverified">exploration_unverified (bilinmeyenleri uyarılı göster)</option>
             </select>
           </div>
+        </div>
+        <div class="route-actions">
           <button id="plan-route-btn" type="button" class="btn-primary">
             Rota Hesapla
           </button>
+          <button id="alt-routes-btn" type="button" class="btn-secondary">
+            Pareto Alternatif Rotalar
+          </button>
+          <button id="whatif-route-btn" type="button" class="btn-accent">
+            What-If İyileştirme Simülasyonu
+          </button>
         </div>
+
         <div id="route-result-box" class="result-box" aria-live="polite">
-          Başlangıç/hedef seçip "Rota Hesapla" düğmesine basın.
+          Başlangıç/hedef seçip "Rota Hesapla" düğmesine basın. Çıktılar yalnızca modellenmiş karar desteğidir; operasyonel/yasal onay değildir.
+        </div>
+
+        <div class="route-analysis-grid">
+          <div class="sub-box-wrap">
+            <h3>Pareto Alternatif Rotalar</h3>
+            <div id="alt-routes-box" class="result-box" aria-live="polite">
+              K-en kısa döngüsüz aday rotaları ve Pareto ödünleşimlerini (uzunluk, puan, maliyet) görmek için "Pareto Alternatif Rotalar" düğmesine basın.
+            </div>
+          </div>
+          <div class="sub-box-wrap">
+            <h3>What-If Koridor Simülatörü</h3>
+            <div id="whatif-result-box" class="result-box" aria-live="polite">
+              Engelli segmentler için simüle edilmiş hipotetik mühendislik iyileştirmelerini ve açılan koridorları görmek için "What-If İyileştirme Simülasyonu" düğmesine basın. Eksik alanlar uydurulmaz, null kalır.
+            </div>
+          </div>
         </div>
       </section>
 
       <section class="panel vision-panel" aria-label="Görüntü Analizi">
         <h2>5. Görüntü Çıkarımı (SegFormer-B0 ONNX)</h2>
-        <div id="vision-status-box" class="meta-box">Görüntü sağlayıcısı kontrol ediliyor...</div>
+        <div id="vision-status-box" class="meta-box">Görüntü sağlayıcısı ve uyumluluk kontrol ediliyor...</div>
         <div class="vision-controls">
           <div class="field-group">
             <label for="vision-file-input">Görsel Yükle (JPEG/PNG/WEBP, maks 5 MB; diske kaydedilmez)</label>
@@ -133,10 +267,60 @@
           Tek görselden metrik genişlik/eğim/basamak ölçümü üretilmez (null kalır).
         </div>
       </section>
+
+      <section class="panel matrix-panel" aria-label="Çoklu Profil Hazırlık Matrisi">
+        <div class="panel-header">
+          <h2>6. Çoklu Profil Hazırlık Matrisi</h2>
+          <span class="badge badge-version">Modellenmiş Çapraz Profil Karşılaştırması</span>
+        </div>
+        <p class="hint-text">
+          Her profil için uyumlu/engelli/bilinmiyor segment sayıları ve segment bazlı karşılaştırma. Bilinmeyen ölçümler null kalır ve sert kısıtlar tamamlanmadan uyumlu sayılmaz.
+        </p>
+        <div id="matrix-box" class="matrix-box" aria-live="polite">
+          Çoklu profil hazırlık matrisi yükleniyor...
+        </div>
+      </section>
+
+      <section class="panel audit-panel" aria-label="Rota Denetim Geçmişi ve Dışa Aktarım">
+        <div class="panel-header">
+          <h2>7. Rota Denetim Geçmişi ve Dışa Aktarım</h2>
+          <div class="export-actions">
+            <a
+              id="export-geojson-link"
+              class="btn-link"
+              href="/v1/export/geojson?dataset_id=synthetic_urban_grid_v0_1&profile_id=narrow_robot_v1"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              WGS84 GeoJSON Dışa Aktar
+            </a>
+            <a
+              id="export-report-link"
+              class="btn-link"
+              href="/v1/export/report?dataset_id=synthetic_urban_grid_v0_1&profile_id=narrow_robot_v1"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Markdown Denetim Raporu
+            </a>
+            <button id="refresh-audits-btn" type="button" class="btn-outline">
+              Geçmişi Yenile
+            </button>
+          </div>
+        </div>
+        <p id="export-scope-note" class="hint-text">
+          Dışa aktarım bağlantıları aktif veri seti, profil ve başlangıç/hedef düğüm seçimine göre otomatik güncellenir.
+        </p>
+        <div id="audit-log-box" class="result-box" aria-live="polite">
+          Rota denetim geçmişi yükleniyor...
+        </div>
+      </section>
     </main>
 
     <footer class="footer-bar">
-      <span>RobotReady Teknik MVP · Karar destek amaçlı modellenmiş çıktılardır; sahada güvenlik/yasal onay değildir.</span>
+      <span>
+        RobotReady Teknik Prototip · Çıktılar yalnızca modellenmiş karar desteğidir; sentetik test verisi gerçek değildir; hipotetik profiller üretici şartnamesi değildir; sahada güvenlik/yasal onay değildir.
+      </span>
       <span id="attribution-footer"></span>
     </footer>
 

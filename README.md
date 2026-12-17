@@ -1,9 +1,9 @@
-# RobotReady (v0.3 — M0–M7)
+# RobotReady (v0.4 — M0–M8)
 
 **RobotReady**, kentsel yaya segmentlerinin farklı tekerlekli servis/teslimat robotu profilleriyle fiziksel ve operasyonel uyumluluğunu değerlendirmek üzere tasarlanan, üretici bağımsız, kanıt-tabanlı bir karar destek prototipidir.
 
 > [!IMPORTANT]
-> Bu prototip **yalnızca teknik karar destek amaçlıdır**. İçerilen robot profilleri (`narrow_robot_v1`, `wider_robot_v1`) ve skor ağırlıkları hipotetiktir; saha ölçümü, yasal onay, operasyonel izin veya güvenlik garantisi sağlamaz. Fiziksel robot sürüşü/kontrolü kapsam dışıdır.
+> Bu prototip **yalnızca teknik karar destek amaçlıdır**. İçerilen robot profilleri (`narrow_robot_v1`, `wider_robot_v1` veya kullanıcı tanımlı özel hipotetik profiller) ve skor ağırlıkları hipotetiktir; saha ölçümü, yasal onay, operasyonel izin veya güvenlik garantisi sağlamaz. Fiziksel robot sürüşü/kontrolü kapsam dışıdır.
 
 ---
 
@@ -11,6 +11,7 @@
 
 ```text
 robotready/
+├── .github/workflows/ci.yml          # Çevrimdışı frontend & backend CI iş akışı (M8)
 ├── AGENTS.md / MASTER_PLAN.md / DATA_CONTRACT.md / TASKS.md / PROJECT_STATE.md
 ├── DECISIONS.md / ERRORS.md          # Otonom mimari karar ve hata/çözüm kayıtları
 ├── .env.example / .gitignore
@@ -21,7 +22,8 @@ robotready/
 │   │   ├── models.py                 # Kanonik Pydantic v2 domain modelleri
 │   │   ├── cli.py / __main__.py      # Çevrimdışı deterministik CLI demosu
 │   │   ├── core/
-│   │   │   ├── profiles.py           # İki hipotetik robot profili
+│   │   │   ├── profiles.py           # İki hipotetik varsayılan robot profili
+│   │   │   ├── custom_profiles.py    # Özel profil & canlı OSM mikro-bbox doğrulama (M8)
 │   │   │   ├── score.py              # Saf deterministik skorlayıcı (M1)
 │   │   │   ├── route.py              # Strict NetworkX Dijkstra rota çözücü (M1)
 │   │   │   ├── calibration.py        # Yer gerçeği kalibrasyon & ağırlık duyarlılık analizi (M6)
@@ -37,19 +39,20 @@ robotready/
 │   │   │   ├── terrain.py            # Ölçek kısıtlı arazi/eğim/basamak adaptörü (M6)
 │   │   │   ├── network.py            # Kanıt-tabanlı bağlantı gözlem adaptörü (M6)
 │   │   │   ├── storage/
-│   │   │   │   └── sqlite_store.py   # SQLite yerel veri & rota denetim deposu (M6)
+│   │   │   │   └── sqlite_store.py   # SQLite veri seti, profil & rota denetim deposu (M6, M8)
 │   │   │   └── vision/
 │   │   │       ├── base.py           # Yükleme sınırları (<=5MB) & kanıt sözleşmesi
 │   │   │       ├── mock_provider.py  # Açıkça etiketli test mock sağlayıcısı
 │   │   │       ├── segformer_onnx.py # CPU SegFormer-B0 ONNX çıkarım sağlayıcısı
+│   │   │       ├── privacy.py        # KVKK/GDPR ipucu denetimi, ticari lisans & maske mIoU (M8)
 │   │   │       └── setup_model.py    # 4.4 MB ONNX ağırlık + 5 görsel değerlendirme betiği
 │   │   └── api/
-│   │       └── app.py                # FastAPI HTTP uç noktaları + statik dashboard + M6–M7 API
-│   └── tests/                        # 81 otomatik backend testi
-├── web/                              # Tip güvenli TypeScript + SVG yerel geometri paneli
+│   │       └── app.py                # FastAPI HTTP uç noktaları + statik dashboard + M6–M8 API
+│   └── tests/                        # 119 otomatik backend testi
+├── web/                              # Tip güvenli TypeScript + SVG M6–M8 kontrol paneli
 │   ├── package.json / tsconfig.json / scripts/build.mjs
 │   ├── index.html / src/ (types.ts, api.ts, graph_renderer.ts, main.ts, styles.css)
-│   └── tests/contract.test.mjs
+│   └── tests/contract.test.mjs       # 5 frontend sözleşme testi
 ├── data/
 │   ├── synthetic/                    # Sentetik test ağı JSON
 │   ├── geo_samples/                  # Küçük izinli GeoJSON örneği
@@ -107,11 +110,14 @@ cd backend && python3 -m robotready.cli
 ## Otomatik Testleri Çalıştırma
 
 ```bash
-# Backend test paketi (M0–M7: modeller, profiller, skor, rota, geo, vision, M6–M7 & API)
+# 1. Frontend tip kontrolü, derleme (web/dist) ve 5 sözleşme testi
+cd web && npm run typecheck && npm run build && npm test
+
+# 2. Tam backend test paketi (M0–M8; yerel SegFormer ONNX modeli ve örnek görseller kuruluysa)
 cd backend && pytest -v
 
-# Frontend tip kontrolü, derleme ve sözleşme testleri
-cd web && npm run typecheck && npm run build && npm test
+# 3. CI çevrimdışı backend alt kümesi (gitignored ağırlık/örnek görsel olmadan)
+cd backend && pytest -v -k "not test_real_segformer_onnx_inference_on_authorized_sample and not test_vision_api_status_and_real_analyze_endpoints"
 ```
 
 ---
@@ -119,25 +125,26 @@ cd web && npm run typecheck && npm run build && npm test
 ## Hızlı Demo Yürüyüşü (Walkthrough)
 
 1. **Veri Seti & Kaynak Ayrımı:** Dashboard üst bandında `SENTETİK TEST VERİSİ` (`synthetic_urban_grid_v0_1`, CC0-1.0-SYNTHETIC) veya `İÇE AKTARILAN VERİ` (`osm_sultanahmet_pedestrian_v1`, ODbL-1.0) arasında geçiş yapın.
-2. **Profil Karşılaştırması:** Sentetik ağ üzerinde `N_HUB → N_DEST_A` rotasını çalıştırın:
+2. **Profil Karşılaştırması & Özel Profil Oluşturma:** Sentetik ağ üzerinde `N_HUB → N_DEST_A` rotasını çalıştırın:
    - `narrow_robot_v1`: `['S01', 'S02', 'S05']` (`454.0 m`, maliyet `607.37`)
    - `wider_robot_v1`: `S03`–`S06` engellendiği için `['S01', 'S02', 'S07', 'S08']` (`532.0 m`, maliyet `695.06`)
-3. **Bilinmeyen / Engelli Durumlar:**
-   - `S10` segmentini inceleyin: belirsizlik aralığı `[0.020, 0.036]` robot eşiğini kestiği ve genişlik `null` olduğu için `unknown` ve `score=null` görünür.
-   - `N_HUB → N_ISOLATED_1` veya `N_HUB → N_ISLAND_2` rotasında `no_path` sonucunu ve hariç tutma özetini doğrulayın.
-4. **OSM İçe Aktarılan Veri:** `osm_sultanahmet_pedestrian_v1` seçildiğinde etiketlerde genişlik/eğim/basamak bulunmadığı için segmentlerin dürüstçe `unknown` kaldığını ve yolun uydurulmadığını gözlemleyin.
-5. **Görüntü Analizi Paneli:** `Gerçek Model` modu ile JPEG/PNG/WEBP yükleyin; ham dosya diske kaydedilmez, tespit edilen ADE20K sınıfları gösterilir ve `width_m=null`, `slope_pct=null`, `step_m=null` kalır.
+   - Sol paneldeki **Özel Robot Profili Oluştur** formuyla yeni bir hipotetik profil kaydedip tüm matris/rota/what-if görünümlerini anında güncelleyin.
+3. **Pareto Alternatif Rotalar & What-If Simülatörü:** Rota panelinde `Pareto Alternatif Rotalar` ile aday yolları SVG grafikte önizleyin; `What-If İyileştirme Simülasyonu` ve segment detayındaki what-if önizlemesiyle simüle mühendislik iyileştirmelerini (eksik alanlar `null` kalarak) inceleyin.
+4. **Çoklu Profil Matrisi, Denetim Geçmişi & Dışa Aktarım:** Alt panellerde tüm profillerin hazırbulunuşluk matrisini, SQLite rota denetim geçmişini ve dinamik `WGS84 GeoJSON` / `Markdown Denetim Raporu` bağlantılarını doğrulayın.
+5. **Görüntü Analizi & Lisans/KVKK Uyumluluğu:** `Gerçek Model` modu ile JPEG/PNG/WEBP yükleyin; ham dosya diske kaydedilmez, tespit edilen ADE20K sınıfları gösterilir, ticari lisans uyarısı (`commercial_deployment_allowed=false`) sunulur ve `width_m=null`, `slope_pct=null`, `step_m=null` kalır.
 
 ---
 
-## M7 Karar Destek, Pareto ve Dışa Aktarım Uç Noktaları
+## M7–M8 Karar Destek, Özel Profil, Canlı OSM ve Gizlilik Uç Noktaları
 
+- `POST /v1/profiles`: `CustomProfileCreateRequest` doğrulamasıyla yeni özel robot profili oluşturur, yinelenen kimliklerde `409 Conflict` döner ve SQLite `profiles` tablosuna kalıcı olarak kaydeder.
+- `POST /v1/datasets/import-osm-bbox`: Kenar başına `<= 0.005°` politika sınırı içinde OpenStreetMap v0.6 mikro-alan verisini içe aktarır (`ODbL-1.0` atfı ve `null` bilinmeyenlerle SQLite'a kaydeder; üst sağlayıcı erişilemezse `503` döner).
+- `GET /v1/vision/compliance` & `POST /v1/vision/audit-privacy`: Görüntü modelinin ticari/araştırma lisans uyumluluğunu (`LicenseComplianceReport`) ve `VisionAnalysisResult` üzerindeki kişi/araç ipuçları için KVKK/GDPR uyarısını (`PrivacyAuditSummary`) üretir.
 - `GET /v1/segments/{segment_id}/whatif?profile_id=...&dataset_id=...`: Girdi verisini değiştirmeden segment için minimal simüle edilmiş altyapı müdahalelerini (`SegmentRemediationPlan`) ve eksik ölçümler için `requires_field_measurement=True` bilgisini döner.
 - `POST /v1/routes/whatif`: `start_node`, `end_node`, `profile_id`, `dataset_id` ve opsiyonel `target_segment_ids` üzerinden baz rota ile müdahale sonrası simüle edilmiş koridor rotasını (`CorridorImprovementReport`) karşılaştırır.
 - `POST /v1/routes/alternatives`: Döngüsüz K-en kısa aday rotaları ve mesafe–skor–maliyet ödünleşimleri için Pareto cephesini (`AlternativeRoutesReport`) hesaplar.
-- `GET /v1/matrix?dataset_id=...`: Tüm profiller için ağ hazırbulunuşluk özetini ve segment bazlı uyumluluk matrisini (`ProfileReadinessMatrix`) döner.
-- `GET /v1/export/geojson?dataset_id=...&profile_id=...&start_node=...&end_node=...`: Kanıt kaynaklarını, `null` skorları ve seçili rota vurgusunu koruyan standart WGS84 GeoJSON `FeatureCollection` çıktısı üretir.
-- `GET /v1/export/report?dataset_id=...`: `text/markdown` formatında kendi kendine yeten mühendislik denetim raporu üretir.
+- `GET /v1/matrix?dataset_id=...`: Tüm varsayılan ve kalıcı özel profiller için ağ hazırbulunuşluk özetini ve segment bazlı uyumluluk matrisini (`ProfileReadinessMatrix`) döner.
+- `GET /v1/export/geojson` & `GET /v1/export/report`: Kanıt kaynaklarını, `null` skorları ve seçili rota vurgusunu koruyan WGS84 GeoJSON `FeatureCollection` ve `text/markdown` denetim raporu üretir.
 
 ---
 
@@ -155,17 +162,17 @@ cd web && npm run typecheck && npm run build && npm test
 
 ## Bilinen Sınırlamalar
 
-- **Empirik Doğrulama Yok:** Çevrimdışı testler yazılım doğruluğunu kanıtlar; saha geometrisi, kaldırım kalitesi veya görüntü modeli doğruluk/kesinlik (precision/recall) ölçümü yapılmamıştır.
-- **Hipotetik Profiller, Ağırlıklar & Simüle Müdahaleler:** 25/15/15/20/15/10 yumuşak skor ağırlıkları, robot profilleri ve M7 what-if iyileştirme senaryoları deneysel/simüle edilmiş kararlardır; inşaat tasarımı veya saha ölçümü yerine geçmez.
-- **Ticari Model Kısıtı:** Mevcut SegFormer-B0 ağırlıkları ticari olmayan araştırma lisansı taşır (`docs/decisions/0002-m3-vision-model-and-license-review.md`).
+- **Empirik Doğrulama Yok:** Çevrimdışı testler yazılım doğruluğunu kanıtlar; saha geometrisi, kaldırım kalitesi veya saha görüntü modeli doğruluk/kesinlik (precision/recall) ölçümü yapılmamıştır (`evaluate_segmentation_masks` yalnızca verilen etiketli maske çiftini değerlendirir).
+- **Hipotetik Profiller, Ağırlıklar & Simüle Müdahaleler:** 25/15/15/20/15/10 yumuşak skor ağırlıkları, varsayılan/özel hipotetik profiller ve M7 what-if iyileştirme senaryoları deneysel/simüle edilmiş kararlardır; inşaat tasarımı veya saha ölçümü yerine geçmez.
+- **Ticari Model Kısıtı:** Mevcut SegFormer-B0 ağırlıkları ticari olmayan araştırma lisansı taşır (`docs/decisions/0002-m3-vision-model-and-license-review.md`, `GET /v1/vision/compliance`).
 - **Tek Görüntüden Ölçüm Yok:** Monoküler görsellerden metrik genişlik, eğim veya basamak yüksekliği hesaplanmaz.
 
 ---
 
 ## Öncelikli MVP-Sonrası Mühendislik Backlog'u
 
-1. **P0 — Ticari Lisanslı Görüntü Modeli Değişimi:** Ticari kullanım için Apache-2.0/MIT lisanslı segmentasyon/engel modeline geçiş ve etiketli yaya veri seti üzerinde nicel doğrulama.
+1. **P0 — Ticari Lisanslı Görüntü Modeli Değişimi:** Ticari kullanım için Apache-2.0/MIT/BSD lisanslı segmentasyon/engel modeline geçiş ve etiketli yaya veri seti üzerinde nicel doğrulama.
 2. **P0 — Saha Yer Gerçeği (Ground Truth) Kalibrasyonu:** İzinli pilot koridorda lazer/şerit metre ile ölçülen genişlik, eğim ve bordür basamağı verisiyle skor ağırlıklarının kalibrasyonu.
-3. **P1 — Kalıcı Mekânsal Depolama & Dashboard Entegrasyonu:** Çoklu şehir/oturum senaryoları için kalıcılık genişletmeleri ve M7 what-if / Pareto / dışa aktarım panellerinin web arayüzüne bağlanması.
+3. **P1 — Çoklu Şehir PostGIS Mekânsal Depolama:** Tek düğümlü SQLite deposunun çoklu şehir ve büyük koridor sorguları için PostGIS'e ölçeklenmesi (M6–M8 web dashboard entegrasyonu tamamlandı).
 4. **P1 — Gerçek Arazi (DEM) ve Hücresel Kapsama Sağlayıcıları:** İzinli yüksek çözünürlüklü LiDAR/DEM eğim adaptörü ve saha onaylı ağ kalitesi ölçümleri.
 5. **P2 — Erişilebilirlik & Yönetişim Denetimi:** Yaya önceliği, gizlilik (yüz/plaka anonimleştirme) ve belediye/regülasyon onay iş akışları.
