@@ -183,3 +183,12 @@ def test_vision_manifest_and_evaluation_artifacts_recorded() -> None:
             "slope_pct": None,
             "step_m": None,
         }
+
+
+def test_corrupt_checkpoint_not_ready(tmp_path):
+    bad = tmp_path / "bad.onnx"
+    bad.write_bytes(b"truncated")
+    info = SegFormerONNXProvider(onnx_path=bad).status_info()
+    assert not info["available"]
+    assert "checksum" in info["reason"]
+    assert str(tmp_path) not in str(info)

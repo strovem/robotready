@@ -35,3 +35,5 @@ This file records autonomous architectural, data-governance, and implementation 
 - **Audit Isolation & Export Input Guardrails:** Simulated `POST /v1/routes/whatif` runs do not write entries to `sqlite_store` route audits (`GET /v1/audit/routes` remains reserved for `POST /v1/routes`). `GET /v1/export/geojson` and `GET /v1/export/report` reject partial O-D queries and `INVALID_INPUT` node errors with HTTP `400` while exporting valid `NO_PATH` graphs cleanly.
 
 - **2026-12-17 · docs: audit M7 baseline and sequence research milestones** Preserve the monolith and offline graph.
+
+- **2026-12-17 · fix: verify SegFormer assets and report CPU readiness without mock fallback** Verify hashes and initialize once under lock. Separate downloads from report regeneration.

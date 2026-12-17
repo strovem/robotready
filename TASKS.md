@@ -58,3 +58,5 @@ Check off only when acceptance tests have actually run. If a gate cannot pass, m
 - Remaining deferred items: actual field ground-truth collection with user permission, commercial vision weight replacement, deployment governance & accessibility audit, mobile scanner, and external stakeholder evaluation.
 
 - **2026-12-17 · docs: audit M7 baseline and sequence research milestones** Audit complete, follow docs/ROADMAP.md.
+
+- **2026-12-17 · fix: verify SegFormer assets and report CPU readiness without mock fallback** Local P0 verified, hosted diagnosis pending runtime access.

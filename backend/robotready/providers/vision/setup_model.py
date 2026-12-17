@@ -12,6 +12,10 @@ Downloads:
 from __future__ import annotations
 
 import json
+import argparse
+import hashlib
+from tempfile import NamedTemporaryFile
+from .assets import SHA256
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -82,11 +86,17 @@ AUTHORIZED_SAMPLE_SPECS = [
 
 def _download_file(url: str, dest: Path) -> None:
     dest.parent.mkdir(parents=True, exist_ok=True)
-    if dest.exists() and dest.stat().st_size > 0:
+    expected = SHA256[dest.name]
+    if dest.exists() and hashlib.sha256(dest.read_bytes()).hexdigest() == expected:
         return
     with httpx.stream("GET", url, follow_redirects=True, timeout=30.0) as resp:
         resp.raise_for_status()
-        dest.write_bytes(resp.read())
+        data = resp.read()
+        if hashlib.sha256(data).hexdigest() != expected:
+            raise ValueError(f"Checksum mismatch for {dest.name}")
+        with NamedTemporaryFile(dir=dest.parent, delete=False) as tmp:
+            tmp.write(data)
+        Path(tmp.name).replace(dest)
 
 
 def setup_weights_and_run_evaluation() -> dict:
@@ -175,6 +185,20 @@ def setup_weights_and_run_evaluation() -> dict:
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--weights-only", action="store_true")
+    parser.add_argument("--fixtures", action="store_true", help="Install assets without modifying reports")
+    args = parser.parse_args()
+    if args.weights_only or args.fixtures:
+        _download_file(ONNX_URL, DEFAULT_ONNX_PATH)
+        _download_file(CONFIG_URL, DEFAULT_CONFIG_PATH)
+        if reason := SegFormerONNXProvider().diagnostic():
+            raise SystemExit(reason)
+        if args.fixtures:
+            for spec in AUTHORIZED_SAMPLE_SPECS:
+                _download_file(spec["url"], SAMPLES_DIR / spec["filename"])
+        print("SegFormer CPU ready (research only)")
+        raise SystemExit(0)
     report = setup_weights_and_run_evaluation()
     print(
         f"Evaluated {len(report['samples'])} authorized images using {report['model_id']} "

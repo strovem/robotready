@@ -187,6 +187,7 @@ export interface RouteResult {
 }
 
 export interface VisionProviderInfo {
+  reason?: string | null;
   provider_name: string;
   available: boolean;
   is_mock: boolean;

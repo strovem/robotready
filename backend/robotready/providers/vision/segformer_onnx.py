@@ -12,6 +12,10 @@ Model:
 from __future__ import annotations
 
 import json
+import hashlib
+import os
+from threading import Lock
+from .assets import SHA256
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -31,7 +35,7 @@ from robotready.providers.vision.base import (
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
 DEFAULT_WEIGHTS_DIR = (
-    REPO_ROOT / "models" / "weights" / "segformer_b0_ade20k"
+    Path(os.getenv("ROBOTREADY_MODEL_DIR", REPO_ROOT / "models" / "weights" / "segformer_b0_ade20k"))
 )
 DEFAULT_ONNX_PATH = DEFAULT_WEIGHTS_DIR / "model_quantized.onnx"
 DEFAULT_CONFIG_PATH = DEFAULT_WEIGHTS_DIR / "config.json"
@@ -102,14 +106,39 @@ class SegFormerONNXProvider:
         self._session: Any = None
         self._id2label: dict[int, str] | None = None
 
+        self._lock = Lock()
+
+    def diagnostic(self) -> str | None:
+        with self._lock:
+            if self._session is not None:
+                return None
+            for path, name in [(self.onnx_path, "model_quantized.onnx"), (self.config_path, "config.json")]:
+                if not path.is_file():
+                    return f"missing {name}"
+                try:
+                    with path.open("rb") as stream:
+                        if hashlib.file_digest(stream, "sha256").hexdigest() != SHA256[name]:
+                            return f"invalid checksum {name}"
+                except OSError:
+                    return f"unreadable {name}"
+            try:
+                import onnxruntime as ort
+            except (ImportError, OSError):
+                return "missing ONNX Runtime CPU dependency"
+            try:
+                cfg = json.loads(self.config_path.read_text(encoding="utf-8"))
+                self._id2label = {int(k): str(v) for k, v in cfg["id2label"].items()}
+                options = ort.SessionOptions()
+                options.intra_op_num_threads = 2
+                self._session = ort.InferenceSession(
+                    str(self.onnx_path), options, providers=["CPUExecutionProvider"]
+                )
+            except Exception:
+                return "ONNX CPU initialization failed"
+            return None
+
     def is_available(self) -> bool:
-        if not (self.onnx_path.exists() and self.config_path.exists()):
-            return False
-        try:
-            import onnxruntime  # noqa: F401
-        except ImportError:
-            return False
-        return True
+        return self.diagnostic() is None
 
     def status_info(self) -> dict[str, Any]:
         return {
@@ -121,26 +150,14 @@ class SegFormerONNXProvider:
             "upstream_model_id": UPSTREAM_MODEL_ID,
             "upstream_revision": UPSTREAM_REVISION,
             "weight_license": WEIGHT_LICENSE,
-            "weights_path": str(self.onnx_path),
+            "reason": self.diagnostic(),
             "weights_present": self.onnx_path.exists(),
             "config_present": self.config_path.exists(),
         }
 
     def _ensure_loaded(self) -> tuple[Any, dict[int, str]]:
-        if not self.is_available():
-            raise VisionProviderUnavailableError(
-                f"SegFormer ONNX weights or config missing at '{self.onnx_path}'. "
-                "Run `python3 -m robotready.providers.vision.setup_model` to fetch the 4.4 MB checkpoint."
-            )
-        if self._session is None:
-            import onnxruntime as ort
-
-            self._session = ort.InferenceSession(
-                str(self.onnx_path), providers=["CPUExecutionProvider"]
-            )
-        if self._id2label is None:
-            cfg = json.loads(self.config_path.read_text(encoding="utf-8"))
-            self._id2label = {int(k): str(v) for k, v in cfg["id2label"].items()}
+        if reason := self.diagnostic():
+            raise VisionProviderUnavailableError(reason)
         return self._session, self._id2label
 
     @staticmethod

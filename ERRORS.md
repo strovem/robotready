@@ -15,3 +15,5 @@ This file tracks runtime, tooling, network, or test issues encountered during au
   - *Resolution (Attempt 1):* Configured `web/tsconfig.json` with `"module": "NodeNext"` and created `web/scripts/build.mjs` to emit native browser ES modules via `tsc` directly and copy `index.html`/`styles.css` into `web/dist/`. Verified via `npm run typecheck && npm run build && npm test` (`3 passed, 0 failed`). Resolved.
 
 - **2026-12-17 · docs: audit M7 baseline and sequence research milestones** Both real tests require ignored assets. No live deployment URL.
+
+- **2026-12-17 · fix: verify SegFormer assets and report CPU readiness without mock fallback** Missing weights reproduced. No host paths in diagnostics.

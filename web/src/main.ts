@@ -375,10 +375,11 @@ async function loadVisionPanelStatus(): Promise<void> {
       ? `<span class="badge badge-compatible">GERÇEK MODEL HAZIR</span>`
       : `<span class="badge badge-unknown">GERÇEK MODEL YOK</span>`;
     if (!real.available) {
-      modeSelect.value = "mock";
+      modeSelect.options[0].text = "Gerçek model kullanılamıyor";
     }
     box.innerHTML = `
       <div>${badge} <strong>${escapeHtml(real.model_id)}</strong></div>
+      ${real.available ? "" : `<p>${escapeHtml(real.reason ?? "Model yüklenemedi")} · Sunucuda vision bağımlılıklarını ve araştırma modelini kurun (setup_model --weights-only).</p>`}
       <div><small>Lisans: ${escapeHtml(real.weight_license)}</small></div>
       <div><small>Ham yüklemeler diske kaydedilmez (persists_raw_uploads=${String(st.persists_raw_uploads)})</small></div>
     `;

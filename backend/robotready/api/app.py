@@ -534,11 +534,11 @@ def create_app(
         }
 
     @app.post("/v1/vision/analyze", response_model=VisionAnalysisResult)
-    async def analyze_vision(
+    def analyze_vision(
         file: UploadFile = File(...),
         mode: Literal["real", "mock"] = Query(default="real"),
     ) -> VisionAnalysisResult:
-        raw_bytes = await file.read(MAX_UPLOAD_BYTES + 1)
+        raw_bytes = file.file.read(MAX_UPLOAD_BYTES + 1)
         if len(raw_bytes) > MAX_UPLOAD_BYTES:
             raise HTTPException(
                 status_code=413,
@@ -549,7 +549,7 @@ def create_app(
         try:
             return provider.analyze_image_bytes(
                 raw_bytes,
-                source_reference=f"upload://{file.filename or 'in-memory'}",
+                source_reference="upload://in-memory",
                 license_id="user-provided",
             )
         except InvalidImageInputError as exc:

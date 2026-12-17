@@ -118,3 +118,5 @@ Append dated entries with milestone, files changed, commands executed, outcomes,
 - **Next ticket:** Optional dashboard UI panels for M7 what-if/Pareto/exports, field survey calibration, or commercial vision weight replacement.
 
 - **2026-12-17 · docs: audit M7 baseline and sequence research milestones** 190a9c8 baseline 79 passed, 2 failed. Web 3 passed.
+
+- **2026-12-17 · fix: verify SegFormer assets and report CPU readiness without mock fallback** setup_model --fixtures, pytest 82 passed and web 3 passed with build.
