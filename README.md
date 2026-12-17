@@ -176,3 +176,17 @@ ROBOTREADY_DB_PATH=city.sqlite uvicorn robotready.api.app:app --port 8765
 - `ROBOTREADY_ALLOW_RESEARCH=0` ayarı SegFormer yüklemesini ve çıkarımını engeller. Apache-2.0 etiketli YOLOS-Tiny ve Depth Anything V2 Small bağımsız çalışabilir. Bu ayar ticari kullanımın hukuki uygunluğunu doğrulamaz.
 - `/health` yanıtında `available_vision_modes` kullanılabilen gerçek modları listeler. Eski `vision_real_available` alanı yalnızca SegFormer durumunu bildirir. `/v1/vision/status` her modelin gerekçesini verir. `research_disabled` bir sunucu tercihidir. `read_only_demo` tüm yüklemeleri kapatır. Eksik ve bozuk dosyalar için ilgili kurulum seçeneğini çalıştırın.
 - Bağlantı sorunu varsa önce sunucu makinesinden `curl -fsS http://127.0.0.1:8765/v1/vision/status` ile yerel servisi kontrol edin. Tünel üzerinden gelen 403, ağırlıkların kurulu olup olmadığını göstermez. Yükleme ve yazma açıkken geliştirme servisini internete açmayın.
+
+## Windows PowerShell
+
+Kaynak kodla ilk kurulum için proje kökünde Python 3.12 ve Node 24 kullanın.
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r backend\requirements.lock.txt
+.\RobotReady-Baslat.cmd
+```
+
+Hazır paketi ayrı bir klasöre çıkarın. Başlatıcı önce yerel `.venv` klasörünü, yoksa `%USERPROFILE%\robotready\.venv` ortamını kullanır. SegFormer için de yerel ağırlıklar eksikse aynı eski kurulumdaki dosyalara bakar. Panel hazırsa Node gerekmez. Sunucu çalışınca http://127.0.0.1:8765/ adresini açın. Durdurmak için Ctrl+C kullanın.
+
+Kaynak güncellemesinden sonra web klasöründe `npm.cmd ci` ve `npm.cmd run build` çalıştırıp sunucuyu yeniden başlatın. Derleme, kurulu TypeScript derleyicisini doğrudan Node ile çağırır. Klonlama hedef klasör dolu olduğu için başarısız olursa mevcut dosyalarınızı koruyup yeni bir klasör adı seçin.

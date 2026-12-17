@@ -92,3 +92,5 @@ Check off only when acceptance tests have actually run. If a gate cannot pass, m
 - **2026-12-17 · fix: isolate research weights and report per-provider readiness** Model policy enforced before loading. Hosted service remains inaccessible from this environment.
 
 - **2026-12-17 · fix: keep Studio startup deterministic after importing additional networks** Regression test covers dashboard reload after import.
+
+- **2026-12-17 · fix: build Studio without npx on Windows and diagnose missing dashboard files** Added Windows launcher and no-PATH build coverage. Verify native Windows startup next.

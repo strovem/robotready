@@ -49,3 +49,5 @@ This file tracks runtime, tooling, network, or test issues encountered during au
 - **2026-12-17 · fix: isolate research weights and report per-provider readiness** HTTP 403 from tunnel and Chrome prevented hosted diagnosis. GitHub integration denied write requests. No remote changes.
 
 - **2026-12-17 · fix: keep Studio startup deterministic after importing additional networks** Repeat browser test initially found 3 segments instead of 11 after a previous import. Corrected initial selection.
+
+- **2026-12-17 · fix: build Studio without npx on Windows and diagnose missing dashboard files** Windows spawnSync npx ENOENT left an empty assets folder, causing GET / to raise FileNotFoundError. Incomplete builds now return actionable HTTP 503.

@@ -177,6 +177,9 @@ def load_available_datasets() -> dict[str, PedestrianNetworkDataset]:
     return datasets
 
 
+WEB_DIST = Path(__file__).resolve().parents[3] / "web" / "dist"
+
+
 def create_app(
     vision_provider: VisionProvider | None = None,
     store: RobotReadySQLiteStore | None = None,
@@ -672,18 +675,28 @@ def create_app(
         except VisionProviderUnavailableError as exc:
             raise HTTPException(status_code=503, detail=str(exc)) from exc
 
-    web_dist = Path(__file__).resolve().parents[3] / "web" / "dist"
-    assets_dir = web_dist / "assets"
-    if web_dist.exists() and assets_dir.exists():
+    assets_dir = WEB_DIST / "assets"
+    assets_mounted = assets_dir.is_dir()
+    if assets_mounted:
         app.mount("/assets", StaticFiles(directory=str(assets_dir)), name="dashboard-assets")
 
-        @app.get("/", include_in_schema=False)
-        def serve_dashboard() -> FileResponse:
-            return FileResponse(web_dist / "index.html")
+    def dashboard_file(name: str) -> FileResponse:
+        required = ("index.html", "styles.css", "assets/main.js")
+        if not assets_mounted or not all((WEB_DIST / item).is_file() for item in required):
+            raise HTTPException(
+                503,
+                "Panel eksik. web klasöründe npm ci ve npm run build komutlarını "
+                "çalıştırıp sunucuyu yeniden başlatın.",
+            )
+        return FileResponse(WEB_DIST / name)
 
-        @app.get("/styles.css", include_in_schema=False)
-        def serve_dashboard_css() -> FileResponse:
-            return FileResponse(web_dist / "styles.css")
+    @app.get("/", include_in_schema=False)
+    def serve_dashboard() -> FileResponse:
+        return dashboard_file("index.html")
+
+    @app.get("/styles.css", include_in_schema=False)
+    def serve_dashboard_css() -> FileResponse:
+        return dashboard_file("styles.css")
 
     return app
 

@@ -156,3 +156,5 @@ Append dated entries with milestone, files changed, commands executed, outcomes,
 - **2026-12-17 · fix: isolate research weights and report per-provider readiness** 97 backend tests passed. With research disabled, segmentation returned 403 and detector and depth returned 200.
 
 - **2026-12-17 · fix: keep Studio startup deterministic after importing additional networks** Typecheck, three frontend tests and Chromium including reload passed with prior imports. Clean backend 95 passed and two optional skips.
+
+- **2026-12-17 · fix: build Studio without npx on Windows and diagnose missing dashboard files** Linux verification passed with npm run typecheck, npm run build, npm test (3), REAL_VISION=1 pytest -q (99), and Chromium against an extracted prebuilt archive. Windows cmd execution remains unverified.

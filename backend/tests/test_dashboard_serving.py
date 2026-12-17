@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from importlib import import_module
+
+import pytest
 from fastapi.testclient import TestClient
 
 from robotready.api.app import app
@@ -65,3 +68,17 @@ def test_dashboard_end_to_end_api_user_flows() -> None:
     assert osm_body["is_synthetic"] is False
     assert osm_body["license_id"] == "ODbL-1.0"
     assert osm_body["segments"][0]["assessment"]["status"] == "unknown"
+
+
+@pytest.mark.parametrize("partial", [False, True])
+def test_unbuilt_dashboard_keeps_api_available(tmp_path, monkeypatch, partial):
+    api = import_module("robotready.api.app")
+    monkeypatch.setattr(api, "WEB_DIST", tmp_path)
+    if partial:
+        (tmp_path / "assets").mkdir()
+    with TestClient(api.create_app()) as partial_client:
+        for path in ("/", "/styles.css"):
+            response = partial_client.get(path)
+            assert response.status_code == 503
+            assert "npm run build" in response.json()["detail"]
+        assert partial_client.get("/health").status_code == 200

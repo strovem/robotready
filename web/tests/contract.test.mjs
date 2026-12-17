@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { existsSync, readFileSync } from "node:fs";
@@ -5,7 +6,12 @@ import { resolve } from "node:path";
 
 const distDir = resolve(import.meta.dirname, "..", "dist");
 
-test("compiled TypeScript dashboard artifacts exist", () => {
+test("build produces dashboard artifacts without npx on PATH", () => {
+  const env = { ...process.env };
+  for (const key of Object.keys(env)) {
+    if (key.toUpperCase() === "PATH") env[key] = "";
+  }
+  execFileSync(process.execPath, [resolve(import.meta.dirname, "../scripts/build.mjs")], { env });
   for (const rel of [
     "index.html",
     "styles.css",

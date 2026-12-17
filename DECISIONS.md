@@ -69,3 +69,5 @@ This file records autonomous architectural, data-governance, and implementation 
 - **2026-12-17 · fix: isolate research weights and report per-provider readiness** Expose available_vision_modes separately from the legacy SegFormer flag. Never silently select simulation.
 
 - **2026-12-17 · fix: keep Studio startup deterministic after importing additional networks** Prefer the explicit synthetic demo ID on initial load to avoid loading arbitrary imported datasets.
+
+- **2026-12-17 · fix: build Studio without npx on Windows and diagnose missing dashboard files** Invoke local TypeScript using process.execPath, stage compilation before replacing dist, and keep health available when UI files are missing.
