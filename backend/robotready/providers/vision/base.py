@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 from io import BytesIO
-from typing import Any, Protocol
+from typing import Any, Protocol, Literal
 
 from PIL import Image, UnidentifiedImageError
 from pydantic import BaseModel, ConfigDict, Field
@@ -42,6 +42,13 @@ class DetectedClassSummary(BaseModel):
     mean_confidence: float | None = Field(default=None, ge=0.0, le=1.0)
 
 
+class ObjectBox(BaseModel):
+    label: str
+    score: float = Field(ge=0, le=1)
+    xyxy: tuple[float, float, float, float]
+    motion: Literal["unknown", "apparent_motion", "no_resolved_motion"] = "unknown"
+
+
 class VisionAnalysisResult(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -56,6 +63,7 @@ class VisionAnalysisResult(BaseModel):
     inferred_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     overlay_png: str | None = None
     inference_time_ms: float = Field(ge=0.0)
+    boxes: list[ObjectBox] = Field(default_factory=list)
     detected_classes: list[DetectedClassSummary]
     pedestrian_surface_cues: list[str]
     potential_obstacle_cues: list[str]

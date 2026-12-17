@@ -207,6 +207,7 @@ export interface VisionProviderInfo {
 
 export interface VisionStatusResponse {
   public_demo: boolean;
+  detector_provider: VisionProviderInfo;
   depth_provider: VisionProviderInfo;
   real_provider: VisionProviderInfo;
   mock_provider: VisionProviderInfo;
@@ -221,6 +222,7 @@ export interface DetectedClassSummary {
 }
 
 export interface VisionAnalysisResult {
+  boxes: { label:string; score:number; motion:string }[];
   overlay_png: string | null;
   inferred_at: string;
   provider_name: string;

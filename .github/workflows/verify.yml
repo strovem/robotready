@@ -32,6 +32,7 @@ jobs:
         run: |
           python -m robotready.providers.vision.setup_model --fixtures
           python -m robotready.providers.vision.setup_model --depth
+          python -m robotready.providers.vision.setup_model --detector
           python -m robotready.providers.vision.benchmark
       - run: pytest -q
         working-directory: backend

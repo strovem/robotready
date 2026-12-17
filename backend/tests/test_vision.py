@@ -216,3 +216,35 @@ def test_depth_contract():
     assert result["overlay_png"] and not result["is_mock"]
     assert result["derived_evidence"][0]["confidence"] is None
     assert all(v is None for v in result["metric_dimensions_extracted"].values())
+
+
+def test_displacement_ambiguity():
+    from robotready.providers.vision.base import ObjectBox
+    from robotready.providers.vision.detector import movement
+
+    def car(x):
+        return ObjectBox(label="car", score=.8, xyxy=(x, .1, x+.3, .4))
+
+    for before, after, expected in [([car(.1)], car(.2), "apparent_motion"),
+                                    ([car(.1)], car(.1), "no_resolved_motion"),
+                                    ([car(.1), car(.15)], car(.2), "unknown"),
+                                    ([], car(.1), "unknown")]:
+        movement(before, [after])
+        assert after.motion == expected
+
+
+def test_detector_api():
+    from robotready.providers.vision.detector import Detector
+    url = "/v1/vision/analyze?mode=detector"
+    if not Detector.path.exists() and not os.getenv("REAL_VISION"):
+        assert client.post(url, files={"file": ("img.png", _make_png_bytes())}).status_code == 503
+        return
+    sample = SAMPLES_DIR / "car_street.png"
+    if not sample.exists() and not os.getenv("REAL_VISION"):
+        pytest.skip("Install fixtures for detector test")
+    upload = ("car.png", sample.read_bytes())
+    result = client.post(url, files={"file":upload}).json()
+    assert result["weight_license"] == "Apache-2.0"
+    assert result["boxes"] and all(b["motion"] == "unknown" for b in result["boxes"])
+    assert all(v is None for v in result["metric_dimensions_extracted"].values())
+    assert client.post(url, files={"file":upload, "previous":("other.png",_make_png_bytes())}).status_code == 400

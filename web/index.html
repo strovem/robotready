@@ -159,8 +159,13 @@
             <select id="vision-mode-select">
               <option value="real">Gerçek Model (SegFormer-B0 ONNX CPU)</option>
               <option value="depth">Göreli derinlik (Depth Anything V2)</option>
+              <option value="detector">Olası engeller · YOLOS-Tiny</option>
               <option value="mock">Simüle Test Mock (Gerçek Model Değil)</option>
             </select>
+          </div>
+          <div id="frame-control" hidden>
+            <label for="previous-frame">Önceki kare (isteğe bağlı, aynı sabit kamera ve boyut, toplam istek en çok 6 MiB)</label>
+            <input id="previous-frame" type="file" accept="image/jpeg,image/png,image/webp">
           </div>
           <button id="vision-analyze-btn" type="button" class="btn-secondary">
             Görseli Analiz Et

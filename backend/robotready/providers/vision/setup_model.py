@@ -186,10 +186,19 @@ def setup_weights_and_run_evaluation() -> dict:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
+    parser.add_argument("--detector", action="store_true")
     parser.add_argument("--depth", action="store_true")
     parser.add_argument("--weights-only", action="store_true")
     parser.add_argument("--fixtures", action="store_true", help="Install assets without modifying reports")
     args = parser.parse_args()
+    if args.detector:
+        from .detector import Detector
+        detector = Detector()
+        _download_file(f"https://huggingface.co/{detector.model_id}/resolve/{detector.revision}/onnx/model_quantized.onnx", detector.path)
+        if reason := detector.diagnostic():
+            raise SystemExit(reason)
+        print("YOLOS-Tiny CPU ready")
+        raise SystemExit(0)
     if args.depth:
         from .depth import MODEL, REV, PATH, DepthProvider
         _download_file(f"https://huggingface.co/{MODEL}/resolve/{REV}/onnx/model_quantized.onnx", PATH)

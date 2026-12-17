@@ -63,3 +63,5 @@ This file records autonomous architectural, data-governance, and implementation 
 - **2026-12-17 · docs: record clean checkout, CPU, browser and container verification** Provide Git history locally, keep remote and main unchanged.
 
 - **2026-12-17 · feat: benchmark a real Monaco pedestrian extract and preserve OSM junctions** Use PBF offline. Retain node metadata and foot-specific direction. Split city ways into adjacent pairs.
+
+- **2026-12-17 · feat: add independent Apache-2.0 YOLOS detector and fixed-camera motion review** No claim of physical motion from a single frame. Preserve nullable evidence and separate detector from research segmentation.

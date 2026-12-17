@@ -48,7 +48,7 @@ with sync_playwright() as p:
         page.select_option("#dataset-select", "geojson_sample_micro_v1")
         expect(find("#segment-detail-panel")).to_contain_text("GJ_01")
         page.set_input_files("#vision-file-input", sample)
-        for mode in ["real", "depth"]:
+        for mode in ["real", "depth", "detector"]:
             page.select_option("#vision-mode-select", mode)
             page.click("#vision-analyze-btn")
             expect(find("#vision-result-box img")).to_be_visible(timeout=30000)

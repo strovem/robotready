@@ -43,3 +43,5 @@ This file tracks runtime, tooling, network, or test issues encountered during au
 - **2026-12-17 · docs: record clean checkout, CPU, browser and container verification** Docker VFS exhausted disk during rebuild. Cleared task build cache, then verified final image.
 
 - **2026-12-17 · feat: benchmark a real Monaco pedestrian extract and preserve OSM junctions** Skipped incomplete ways instead of bridging missing nodes. No strict path, only unverified exploration.
+
+- **2026-12-17 · feat: add independent Apache-2.0 YOLOS detector and fixed-camera motion review** Model confidence is uncalibrated. Fixed-camera matching can fail on camera movement or ambiguity.

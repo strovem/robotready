@@ -14,3 +14,4 @@ SHA256.update({
     "ADE_val_00000001.png": "7724c8b985ba9978e968fed231d74fb9e72abd4179f3c4b58bb87c525efb9ae7",
     "ADE_val_00000002.png": "db1497cd6acd98c61178fbff5611da0604877f55cb7b72655d4e4ecac386904f",
 })
+SHA256["yolos.onnx"] = "82b5c1de8aaaffd763c67d67b09b742a1c53628acfee3077af3fa59233e86b6b"

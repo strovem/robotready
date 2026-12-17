@@ -90,10 +90,12 @@ export async function fetchVisionStatus(): Promise<VisionStatusResponse> {
 
 export async function postVisionAnalyze(
   file: File,
-  mode: "real" | "mock" | "depth"
+  mode: "real" | "mock" | "depth" | "detector",
+  previous?: File
 ): Promise<VisionAnalysisResult> {
   const form = new FormData();
   form.append("file", file);
+  if (previous) form.append("previous", previous);
   const q = new URLSearchParams({ mode });
   return requestJson<VisionAnalysisResult>(`/v1/vision/analyze?${q.toString()}`, {
     method: "POST",

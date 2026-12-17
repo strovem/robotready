@@ -429,9 +429,14 @@ async function loadVisionPanelStatus(): Promise<void> {
     el("import-panel").hidden = false;
     const real = st.real_provider;
     modeSelect.options[1].disabled = !st.depth_provider.available;
+    modeSelect.options[2].disabled = !st.detector_provider.available;
+    modeSelect.onchange = () => {
+      el("frame-control").hidden = modeSelect.value !== "detector";
+      el("vision-result-box").replaceChildren();
+    };
     const badge = real.available
-      ? `<span class="badge badge-compatible">GERÇEK MODEL HAZIR</span>`
-      : `<span class="badge badge-unknown">GERÇEK MODEL YOK</span>`;
+      ? `<span class="badge badge-compatible">SEGFORMER HAZIR</span>`
+      : `<span class="badge badge-unknown">SEGFORMER YOK</span>`;
     if (!real.available) {
       modeSelect.options[0].text = "Gerçek model kullanılamıyor";
     }
@@ -439,6 +444,8 @@ async function loadVisionPanelStatus(): Promise<void> {
       <div>${badge} <strong>${escapeHtml(real.model_id)}</strong></div>
       ${real.available ? "" : `<p>${escapeHtml(real.reason ?? "Model yüklenemedi")} · Sunucuda vision bağımlılıklarını ve araştırma modelini kurun (setup_model --weights-only).</p>`}
       <div><small>Lisans: ${escapeHtml(real.weight_license)}</small></div>
+      <div>YOLOS · ${st.detector_provider.available ? "Hazır" : "Kurulum gerekli (--detector)"} · Apache-2.0</div>
+      <div>Depth Anything · ${st.depth_provider.available ? "Hazır" : "Kurulum gerekli (--depth)"} · Apache-2.0</div>
       <div><small>Ham yüklemeler kalıcı saklanmaz (persists_raw_uploads=${String(st.persists_raw_uploads)})</small></div>
     `;
   } catch (err) {
@@ -448,7 +455,7 @@ async function loadVisionPanelStatus(): Promise<void> {
 
 async function runVisionAnalyze(): Promise<void> {
   const fileInput = el<HTMLInputElement>("vision-file-input");
-  const mode = el<HTMLSelectElement>("vision-mode-select").value as "real" | "mock" | "depth";
+  const mode = el<HTMLSelectElement>("vision-mode-select").value as "real" | "mock" | "depth" | "detector";
   const box = el<HTMLDivElement>("vision-result-box");
   const file = fileInput.files?.[0];
   const id = state.selectedSegmentId;
@@ -460,7 +467,9 @@ async function runVisionAnalyze(): Promise<void> {
 
   box.textContent = "Görsel analiz ediliyor...";
   try {
-    const res = await postVisionAnalyze(file, mode);
+    const previous = mode === "detector" ? el<HTMLInputElement>("previous-frame").files?.[0] : undefined;
+    const res = await postVisionAnalyze(file, mode, previous);
+    if (mode !== el<HTMLSelectElement>("vision-mode-select").value) return;
     const modeBadge = res.is_mock
       ? `<span class="badge badge-unknown">SİMÜLE MOCK ÇIKTI (GERÇEK MODEL DEĞİL)</span>`
       : `<span class="badge badge-compatible">GERÇEK MODEL ÇIKARIMI (${res.inference_time_ms} ms)</span>`;
@@ -473,11 +482,11 @@ async function runVisionAnalyze(): Promise<void> {
 
     box.innerHTML = `
       <div>${modeBadge}</div>
-      ${res.overlay_png ? `<figure><img style="max-width:100%" src="data:image/png;base64,${res.overlay_png}" alt="Model çıktısı"><figcaption>${mode === "depth" ? "Göreli derinlik" : "Mavi yüzey · turuncu olası engel"}</figcaption></figure>` : ""}
+      ${res.overlay_png ? `<figure><img style="max-width:100%" src="data:image/png;base64,${res.overlay_png}" alt="Model çıktısı"><figcaption>${mode === "depth" ? "Göreli derinlik" : mode === "detector" ? "Turuncu kutular · olası engeller" : "Mavi yüzey · turuncu olası engel"}</figcaption></figure>` : ""}
       <small>${escapeHtml(res.inferred_at)} · ${escapeHtml(res.model_revision ?? "Simülasyon")}</small>
       <div><strong>Model:</strong> ${escapeHtml(res.model_id)} · <strong>Boyut:</strong> ${res.image_width}×${res.image_height} (${escapeHtml(res.image_format)})</div>
       <div><strong>Metrik Ölçümler:</strong> width_m=<code>null</code>, slope_pct=<code>null</code>, step_m=<code>null</code></div>
-      <ul class="kv-list">${classesHtml}</ul>
+      <ul class="kv-list">${classesHtml}${res.boxes.map(b => `<li>${escapeHtml(b.label)} · ${b.score.toFixed(2)} · ${b.motion === "apparent_motion" ? "Görünür hareket" : b.motion === "no_resolved_motion" ? "Hareket ayırt edilemedi" : "Hareket bilinmiyor"}</li>`).join("")}</ul>
       <small>${escapeHtml(res.uncertainty_note)}</small>
     `;
     if (!res.is_mock && dataset && !dataset.is_synthetic && id) {

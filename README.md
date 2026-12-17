@@ -17,13 +17,14 @@ python -m pip install -r backend/requirements.lock.txt
 # İsteğe bağlı, model ve test örnekleri
 (cd backend && python -m robotready.providers.vision.setup_model --fixtures)
 (cd backend && python -m robotready.providers.vision.setup_model --depth)
+(cd backend && python -m robotready.providers.vision.setup_model --detector)
 (cd backend && pytest -q)
 python -m uvicorn robotready.api.app:app --app-dir backend --host 127.0.0.1 --port 8765 --no-access-log
 ```
 
 [Studio](http://127.0.0.1:8765/) ve [API](http://127.0.0.1:8765/docs) aynı sunucudadır. Yalnızca SegFormer gerekiyorsa `--fixtures` yerine `--weights-only` kullanın. Seçeneksiz eski kurulum betiği kayıtlı değerlendirme dosyalarını yeniden yazar. Ağırlıklar Git ve Docker imajının dışındadır. `/v1/vision/status` yanıtındaki `reason` alanını inceleyin. Kurulum ve servis aynı model dizinini görmelidir. Model değişikliğinde servisi yeniden başlatın. Görseller yerel işlenir. Multipart kitaplığı büyük dosyalar için geçici depolama kullanabilir.
 
-- İkinci terminalde aynı sanal ortamda `pip install playwright==1.62.0 && playwright install chromium` ve `REAL_VISION=1 python web/tests/browser.py` çalıştırın. Model kurmadıysanız REAL_VISION değişkenini kaldırın. Backend testlerinde iki modeli zorunlu kılmak için `REAL_VISION=1 pytest -q` kullanın.
+- İkinci terminalde aynı sanal ortamda `pip install playwright==1.62.0 && playwright install chromium` ve `REAL_VISION=1 python web/tests/browser.py` çalıştırın. Model kurmadıysanız REAL_VISION değişkenini kaldırın. Backend testlerinde üç modeli zorunlu kılmak için `REAL_VISION=1 pytest -q` kullanın.
 - Linux üzerinde backend dizininde `python -m robotready.providers.vision.benchmark` etiket maskelerini indirir. [Ölçüm yöntemi ve lisanslar](docs/decisions/0003-vision.md). `python -m robotready.benchmark` 10 bin kenarlı sentetik zinciri ölçer.
 - Profil seçimiyle erişim haritası, matris ve raporlar değişir. Özel profiller işlem belleğindedir. Tek sunucu süreci kullanın. SQLite veri ve rota geçmişi için ortamda ROBOTREADY_DB_PATH ayarlayın.
 - `GET /v1/area?west=-1&south=-1&east=1&north=1` WGS84 çevreleyen dikdörtgenleri sorgular. `truncated` doğruysa alanı küçültün. Güncel veri için dışarıdan dosya değişikliğinde yeniden başlatın.
