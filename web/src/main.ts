@@ -390,6 +390,15 @@ async function loadVisionPanelStatus(): Promise<void> {
   try {
     const st = await fetchVisionStatus();
     state.visionStatus = st;
+    if (st.public_demo) {
+      el("profile-editor").parentElement!.hidden = true;
+      el("audits").hidden = true;
+      el("vision-analyze-btn").hidden = true;
+      modeSelect.disabled = true;
+      el<HTMLInputElement>("vision-file-input").disabled = true;
+      box.textContent = "Salt okunur demo · Görsel yükleme ve profil oluşturma kapalı.";
+      return;
+    }
     const real = st.real_provider;
     modeSelect.options[1].disabled = !st.depth_provider.available;
     const badge = real.available
@@ -402,7 +411,7 @@ async function loadVisionPanelStatus(): Promise<void> {
       <div>${badge} <strong>${escapeHtml(real.model_id)}</strong></div>
       ${real.available ? "" : `<p>${escapeHtml(real.reason ?? "Model yüklenemedi")} · Sunucuda vision bağımlılıklarını ve araştırma modelini kurun (setup_model --weights-only).</p>`}
       <div><small>Lisans: ${escapeHtml(real.weight_license)}</small></div>
-      <div><small>Ham yüklemeler diske kaydedilmez (persists_raw_uploads=${String(st.persists_raw_uploads)})</small></div>
+      <div><small>Ham yüklemeler kalıcı saklanmaz (persists_raw_uploads=${String(st.persists_raw_uploads)})</small></div>
     `;
   } catch (err) {
     box.textContent = `Görüntü durumu alınamadı: ${String(err)}`;

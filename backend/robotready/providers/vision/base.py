@@ -99,7 +99,7 @@ def validate_image_bytes(raw_bytes: bytes) -> tuple[Image.Image, int, int, str]:
         with Image.open(BytesIO(raw_bytes)) as probe:
             img_format = (probe.format or "").upper()
             probe.verify()
-    except (UnidentifiedImageError, OSError, SyntaxError) as exc:
+    except (Image.DecompressionBombError, UnidentifiedImageError, OSError, SyntaxError, ValueError) as exc:
         raise InvalidImageInputError(f"Invalid or corrupted image file: {exc}") from exc
 
     if img_format not in ALLOWED_IMAGE_FORMATS:
@@ -115,7 +115,10 @@ def validate_image_bytes(raw_bytes: bytes) -> tuple[Image.Image, int, int, str]:
             raise InvalidImageInputError(
                 f"Image dimensions {width}x{height} outside allowed range [{MIN_IMAGE_DIM}, {MAX_IMAGE_DIM}]."
             )
-        rgb_image = img.convert("RGB")
+        try:
+            rgb_image = img.convert("RGB")
+        except (OSError, ValueError) as exc:
+            raise InvalidImageInputError("Corrupt image data") from exc
         return rgb_image, width, height, img_format
 
 

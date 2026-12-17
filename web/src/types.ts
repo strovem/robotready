@@ -205,6 +205,7 @@ export interface VisionProviderInfo {
 }
 
 export interface VisionStatusResponse {
+  public_demo: boolean;
   depth_provider: VisionProviderInfo;
   real_provider: VisionProviderInfo;
   mock_provider: VisionProviderInfo;

@@ -1,5 +1,9 @@
 # Current project state
 
+Active branch dev/evidence-studio. See the chronological entries below and docs/ROADMAP.md. Local CPU models remain optional. No deployment, field validation or manufacturer verification.
+
+## Historical M7 snapshot
+
 - Project: RobotReady
 - Baseline: v0.3 M7 planning, Pareto trade-off, and export extensions implemented
 - Status: M0–M7 complete, verified, and pushed to `github.com/strovem/robotready`.
@@ -134,3 +138,5 @@ Append dated entries with milestone, files changed, commands executed, outcomes,
 - **2026-12-17 · feat: connect Studio comparison, sensitivity, simulation and report controls** Build, 3 web tests and Chromium browser.py passed including both models, mobile overflow, editor, exports and no-path.
 
 - **2026-12-17 · test: separate offline and research CI and measure a 10000-edge graph** REAL_VISION=1 pytest 89 passed. Clean archive 87 passed, 2 optional tests skipped. Synthetic route 527 ms.
+
+- **2026-12-17 · build: ship a bounded read-only demo and reproducible local research setup** 90 backend and 3 web tests passed. Non-root read-only Docker served health, status and Studio HTTP 200. CLI 454 m.

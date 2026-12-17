@@ -17,13 +17,14 @@ from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 
+from .limits import RequestLimits
 from robotready.core.pareto import (
     AlternativeRoutesReport,
     ProfileReadinessMatrix,
     compute_profile_readiness_matrix,
     find_alternative_routes,
 )
-from robotready.core.profiles import get_default_profiles, get_profile_by_id
+from robotready.core.profiles import get_default_profiles
 from robotready.core.route import evaluate_dataset_segments, plan_route
 from robotready.core.score import RULE_VERSION, evaluate_segment
 from robotready.core.whatif import (
@@ -196,6 +197,8 @@ def create_app(
         ),
     )
 
+    public = os.getenv("ROBOTREADY_PUBLIC_DEMO") == "1"
+    app.add_middleware(RequestLimits, public=public)
     builtins = load_available_datasets()
 
     def _all_datasets():
@@ -434,7 +437,8 @@ def create_app(
             profile=profile,
             mode=request.mode,
         )
-        sqlite_store.record_route_audit(dataset, result)
+        if not public:
+            sqlite_store.record_route_audit(dataset, result)
         return result
 
     @app.post("/v1/routes/whatif", response_model=CorridorImprovementReport)
@@ -456,6 +460,8 @@ def create_app(
     def alternative_routes(request: AlternativeRoutesRequest) -> AlternativeRoutesReport:
         dataset = _get_dataset_or_404(request.dataset_id)
         profile = _get_profile_or_404(request.profile_id)
+        if public and request.max_candidates > 5:
+            raise HTTPException(422, "Demo supports up to five alternatives")
         return find_alternative_routes(
             dataset,
             start_node=request.start_node,
@@ -472,6 +478,8 @@ def create_app(
         profile_ids: list[str] | None = Query(default=None),
     ) -> ProfileReadinessMatrix:
         dataset = _get_dataset_or_404(dataset_id)
+        if profile_ids and len(profile_ids) > 32:
+            raise HTTPException(422, "Too many profiles")
         profiles = (
             [_get_profile_or_404(pid) for pid in profile_ids]
             if profile_ids is not None
@@ -581,6 +589,7 @@ def create_app(
     @app.get("/v1/vision/status")
     def vision_status() -> dict[str, object]:
         return {
+            "public_demo": public,
             "real_provider": real_vision.status_info(),
             "mock_provider": mock_vision.status_info(),
             "depth_provider": providers["depth"].status_info(),

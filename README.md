@@ -1,9 +1,43 @@
-# RobotReady (v0.3 — M0–M7)
+# RobotReady Studio
 
 **RobotReady**, kentsel yaya segmentlerinin farklı tekerlekli servis/teslimat robotu profilleriyle fiziksel ve operasyonel uyumluluğunu değerlendirmek üzere tasarlanan, üretici bağımsız, kanıt-tabanlı bir karar destek prototipidir.
 
 > [!IMPORTANT]
 > Bu prototip **yalnızca teknik karar destek amaçlıdır**. İçerilen robot profilleri (`narrow_robot_v1`, `wider_robot_v1`) ve skor ağırlıkları hipotetiktir; saha ölçümü, yasal onay, operasyonel izin veya güvenlik garantisi sağlamaz. Fiziksel robot sürüşü/kontrolü kapsam dışıdır.
+
+## Yerel çalışma ve doğrulama
+
+Depo kökünde Python 3.12 ve Node 24 ile çalıştırın. İlk kurulum internet erişimi gerektirir. Model kurulumu isteğe bağlıdır. SegFormer ve ADE20K örneklerini yalnızca ticari olmayan araştırmada kullanın.
+
+```bash
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r backend/requirements.lock.txt
+(cd web && npm ci && npm run typecheck && npm run build && npm test)
+# İsteğe bağlı, model ve test örnekleri
+(cd backend && python -m robotready.providers.vision.setup_model --fixtures)
+(cd backend && python -m robotready.providers.vision.setup_model --depth)
+(cd backend && pytest -q)
+python -m uvicorn robotready.api.app:app --app-dir backend --host 127.0.0.1 --port 8765 --no-access-log
+```
+
+[Studio](http://127.0.0.1:8765/) ve [API](http://127.0.0.1:8765/docs) aynı sunucudadır. Yalnızca SegFormer gerekiyorsa `--fixtures` yerine `--weights-only` kullanın. Seçeneksiz eski kurulum betiği kayıtlı değerlendirme dosyalarını yeniden yazar. Ağırlıklar Git ve Docker imajının dışındadır. `/v1/vision/status` yanıtındaki `reason` alanını inceleyin. Kurulum ve servis aynı model dizinini görmelidir. Model değişikliğinde servisi yeniden başlatın. Görseller yerel işlenir. Multipart kitaplığı büyük dosyalar için geçici depolama kullanabilir.
+
+- İkinci terminalde aynı sanal ortamda `pip install playwright==1.62.0 && playwright install chromium` ve `REAL_VISION=1 python web/tests/browser.py` çalıştırın. Model kurmadıysanız REAL_VISION değişkenini kaldırın. Backend testlerinde iki modeli zorunlu kılmak için `REAL_VISION=1 pytest -q` kullanın.
+- Linux üzerinde backend dizininde `python -m robotready.providers.vision.benchmark` etiket maskelerini indirir. [Ölçüm yöntemi ve lisanslar](docs/decisions/0003-vision.md). `python -m robotready.benchmark` 10 bin kenarlı sentetik zinciri ölçer.
+- Profil seçimiyle erişim haritası, matris ve raporlar değişir. Özel profiller işlem belleğindedir. Tek sunucu süreci kullanın. SQLite veri ve rota geçmişi için ortamda ROBOTREADY_DB_PATH ayarlayın.
+- `GET /v1/area?west=-1&south=-1&east=1&north=1` WGS84 çevreleyen dikdörtgenleri sorgular. `truncated` doğruysa alanı küçültün. Güncel veri için dışarıdan dosya değişikliğinde yeniden başlatın.
+- `POST /v1/segments/S01/review` boş JSON ile temel analizi ve ±%20 duyarlılığı verir. Ek ölçümleri observations dizisinde feature, measurement ve evidence alanlarıyla gönderin. Çelişkilerde decision alanını kullanın. İnceleme geçicidir. Ağırlıkların tamamı weights ile değiştirilebilir. Görüntüden metrik ölçüm kabul edilmez.
+- Alternatiflerde Wh/km girilirse düz mesafe çarpımı gösterilir. Batarya menzili, yük veya eğim etkisi tahmin edilmez. Pareto yalnızca üretilen adaylar arasındadır.
+
+### Kısıtlı demo
+
+```bash
+docker build -t robotready:studio .
+docker run --rm -p 127.0.0.1:8000:8000 --memory=1g --cpus=2 --read-only --tmpfs /tmp robotready:studio
+```
+
+Kurumsal TLS aracısı varsa derlemede `--secret id=ca,src=/etc/ssl/certs/ca-certificates.crt` kullanılabilir. İmajda varsayılan ROBOTREADY_PUBLIC_DEMO=1 ayarı yükleme, geçmiş ve profil yazmayı engeller. Yalnızca paylaşılabilir veri kullanın. Yerel API kimlik doğrulaması sağlamaz. İnternete açmadan önce TLS, erişim kontrolü, istek hızı ve günlük saklama kuralları gerekir. Dağıtım yapılmadı.
 
 ---
 
@@ -45,7 +79,7 @@ robotready/
 │   │   │       └── setup_model.py    # 4.4 MB ONNX ağırlık + 5 görsel değerlendirme betiği
 │   │   └── api/
 │   │       └── app.py                # FastAPI HTTP uç noktaları + statik dashboard + M6–M7 API
-│   └── tests/                        # 81 otomatik backend testi
+│   └── tests/                        # otomatik backend testi
 ├── web/                              # Tip güvenli TypeScript + SVG yerel geometri paneli
 │   ├── package.json / tsconfig.json / scripts/build.mjs
 │   ├── index.html / src/ (types.ts, api.ts, graph_renderer.ts, main.ts, styles.css)
@@ -62,59 +96,9 @@ robotready/
 
 ---
 
-## Kurulum ve Yerel Çalıştırma
+## Çevrimdışı komut satırı demosu
 
-### 1. Python Backend Kurulumu (CPU, API anahtarsız)
-
-```bash
-pip install -r backend/requirements.lock.txt
-pip install --no-build-isolation --no-deps -e ./backend
-```
-
-### 2. Opsiyonel Gerçek Görüntü Modeli Kurulumu (~4.4 MB ONNX)
-
-Model ağırlıkları ve örnek görseller Git dışında tutulur; gerçek CPU çıkarımı için bir kez çalıştırın:
-
-```bash
-cd backend && python3 -m robotready.providers.vision.setup_model
-```
-
-### 3. TypeScript Dashboard Derlemesi
-
-```bash
-cd web
-npm install
-npm run build
-```
-
-### 4. Tek Komutla Lokal Sunucu (API + Dashboard)
-
-```bash
-cd backend
-uvicorn robotready.api.app:app --host 127.0.0.1 --port 8000
-```
-
-Ardından yerel arayüz `http://127.0.0.1:8000/` ve OpenAPI dokümanı `http://127.0.0.1:8000/docs` adresinden sunulur.
-
-### 5. Çevrimdışı CLI Demosu
-
-```bash
-cd backend && python3 -m robotready.cli
-```
-
----
-
-## Otomatik Testleri Çalıştırma
-
-```bash
-# Backend test paketi (M0–M7: modeller, profiller, skor, rota, geo, vision, M6–M7 & API)
-cd backend && pytest -v
-
-# Frontend tip kontrolü, derleme ve sözleşme testleri
-cd web && npm run typecheck && npm run build && npm test
-```
-
----
+`(cd backend && python -m robotready.cli)`
 
 ## Hızlı Demo Yürüyüşü (Walkthrough)
 
@@ -126,7 +110,7 @@ cd web && npm run typecheck && npm run build && npm test
    - `S10` segmentini inceleyin: belirsizlik aralığı `[0.020, 0.036]` robot eşiğini kestiği ve genişlik `null` olduğu için `unknown` ve `score=null` görünür.
    - `N_HUB → N_ISOLATED_1` veya `N_HUB → N_ISLAND_2` rotasında `no_path` sonucunu ve hariç tutma özetini doğrulayın.
 4. **OSM İçe Aktarılan Veri:** `osm_sultanahmet_pedestrian_v1` seçildiğinde etiketlerde genişlik/eğim/basamak bulunmadığı için segmentlerin dürüstçe `unknown` kaldığını ve yolun uydurulmadığını gözlemleyin.
-5. **Görüntü Analizi Paneli:** `Gerçek Model` modu ile JPEG/PNG/WEBP yükleyin; ham dosya diske kaydedilmez, tespit edilen ADE20K sınıfları gösterilir ve `width_m=null`, `slope_pct=null`, `step_m=null` kalır.
+5. **Görüntü Analizi Paneli:** `Gerçek Model` modu ile JPEG/PNG/WEBP yükleyin; ham dosya kalıcı olarak saklanmaz, tespit edilen ADE20K sınıfları gösterilir ve `width_m=null`, `slope_pct=null`, `step_m=null` kalır.
 
 ---
 
@@ -155,7 +139,7 @@ cd web && npm run typecheck && npm run build && npm test
 
 ## Bilinen Sınırlamalar
 
-- **Empirik Doğrulama Yok:** Çevrimdışı testler yazılım doğruluğunu kanıtlar; saha geometrisi, kaldırım kalitesi veya görüntü modeli doğruluk/kesinlik (precision/recall) ölçümü yapılmamıştır.
+- İki ADE20K örneğinin ölçümleri [CPU raporunda](docs/evaluation/cpu.json) bulunuyor. Kent veya saha genellemesi yapılamaz.
 - **Hipotetik Profiller, Ağırlıklar & Simüle Müdahaleler:** 25/15/15/20/15/10 yumuşak skor ağırlıkları, robot profilleri ve M7 what-if iyileştirme senaryoları deneysel/simüle edilmiş kararlardır; inşaat tasarımı veya saha ölçümü yerine geçmez.
 - **Ticari Model Kısıtı:** Mevcut SegFormer-B0 ağırlıkları ticari olmayan araştırma lisansı taşır (`docs/decisions/0002-m3-vision-model-and-license-review.md`).
 - **Tek Görüntüden Ölçüm Yok:** Monoküler görsellerden metrik genişlik, eğim veya basamak yüksekliği hesaplanmaz.
@@ -166,6 +150,6 @@ cd web && npm run typecheck && npm run build && npm test
 
 1. **P0 — Ticari Lisanslı Görüntü Modeli Değişimi:** Ticari kullanım için Apache-2.0/MIT lisanslı segmentasyon/engel modeline geçiş ve etiketli yaya veri seti üzerinde nicel doğrulama.
 2. **P0 — Saha Yer Gerçeği (Ground Truth) Kalibrasyonu:** İzinli pilot koridorda lazer/şerit metre ile ölçülen genişlik, eğim ve bordür basamağı verisiyle skor ağırlıklarının kalibrasyonu.
-3. **P1 — Kalıcı Mekânsal Depolama & Dashboard Entegrasyonu:** Çoklu şehir/oturum senaryoları için kalıcılık genişletmeleri ve M7 what-if / Pareto / dışa aktarım panellerinin web arayüzüne bağlanması.
+3. Birden fazla şehir ve eşzamanlı kullanıcı için depolama, yetkilendirme ve indeks güncelliğini doğrulayın.
 4. **P1 — Gerçek Arazi (DEM) ve Hücresel Kapsama Sağlayıcıları:** İzinli yüksek çözünürlüklü LiDAR/DEM eğim adaptörü ve saha onaylı ağ kalitesi ölçümleri.
 5. **P2 — Erişilebilirlik & Yönetişim Denetimi:** Yaya önceliği, gizlilik (yüz/plaka anonimleştirme) ve belediye/regülasyon onay iş akışları.

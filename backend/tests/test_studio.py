@@ -48,3 +48,18 @@ def test_hypothetical_profile():
     assert c.post("/v1/profiles", json=p).status_code == 409
     assert "custom" in c.get("/v1/matrix").json()["profile_ids"]
     assert c.get("/v1/segments/S01/assessment?profile_id=custom").json()["assessment"]["status"] == "blocked"
+
+
+def test_demo_disallows_writes_and_limits_body(monkeypatch):
+    from robotready.providers.storage.sqlite_store import RobotReadySQLiteStore
+    monkeypatch.setenv("ROBOTREADY_PUBLIC_DEMO", "1")
+    store = RobotReadySQLiteStore()
+    c = TestClient(create_app(store=store))
+    assert c.get("/v1/vision/status").json()["public_demo"]
+    for path in ("profiles", "datasets/import-geojson", "vision/analyze"):
+        assert c.post("/v1/" + path, json={}).status_code == 403
+    assert c.get("/v1/audit/routes").status_code == 403
+    assert c.post("/v1/routes", content=b"x"*65537).status_code == 413
+    assert c.post("/v1/routes", json=dict(start_node="N_HUB", end_node="N_DEST_A",
+                                         profile_id="narrow_robot_v1")).status_code == 200
+    assert not store.list_route_audits()
