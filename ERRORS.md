@@ -65,3 +65,5 @@ This file tracks runtime, tooling, network, or test issues encountered during au
 - **2026-12-17 · fix: honor optional surface rating gates across assessments and route simulations** The profile minimum previously only informed hypothetical resurfacing. Added below-bound, equality, missing, interval and route regressions.
 
 - **2026-12-17 · feat: compare one-way route energy with explicit charge and reserve scenarios** Battery capacity previously had no effect on the alternatives panel. Added missing data, exact boundary, over-budget and invalid request tests.
+
+- **2026-12-17 · feat: preserve hypothetical robot profiles across upgrades and SQLite restarts** Custom profiles were lost on server restart even with a configured database. Old sessions cannot be recovered without a prior export.

@@ -588,12 +588,16 @@ async function runVisionAnalyze(): Promise<void> {
 async function bootstrap(): Promise<void> {
   evaluationPanel();
   try {
-    const [datasets, profiles] = await Promise.all([
+    const [datasets, profileResponse] = await Promise.all([
       fetchDatasets(),
       fetchProfiles(),
     ]);
     state.datasets = datasets;
+    const {profiles, profile_storage} = profileResponse;
     state.profiles = profiles;
+    el("profile-storage").textContent = profile_storage === "sqlite"
+      ? "Yeni profiller yapılandırılan yerel SQLite dosyasında saklanır."
+      : "Profiller bu sunucu oturumunda tutulur. Kapatmadan önce JSON kopyasını indirin.";
 
     const dsSelect = el<HTMLSelectElement>("dataset-select");
     dsSelect.innerHTML = datasets

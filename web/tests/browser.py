@@ -1,5 +1,6 @@
 """Exercise a local Uvicorn instance after building the web app."""
 import os
+import json
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 
@@ -65,6 +66,15 @@ with sync_playwright() as p:
     page.select_option("#end-node-select", "N_DEST_A")
     page.click("#alternatives")
     expect(find("#scenario-result")).to_contain_text("Yüksek tüketimde bütçe aşılır")
+    with page.expect_download() as saved:
+        page.click("#download-profile")
+    content = json.loads(saved.value.path().read_bytes())
+    assert content["battery_wh"] == 10 and content["require_surface_rating"]
+    content.update(id="restored", name="Restored profile")
+    page.set_input_files("#restore-profile", {"name":"profile.json","mimeType":"application/json",
+                                              "buffer":json.dumps(content).encode()})
+    page.click("#restore-button")
+    expect(find("#profile-summary")).to_contain_text("Restored profile")
     sample = Path(__file__).resolve().parents[2] / "data/vision_samples/picsum_17_footpath.jpg"
     if os.getenv("NO_MODELS"):
         expect(find("#vision-mode-select")).to_have_value("mock")

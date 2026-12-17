@@ -172,3 +172,5 @@ Append dated entries with milestone, files changed, commands executed, outcomes,
 - **2026-12-17 · fix: honor optional surface rating gates across assessments and route simulations** Rule 0.2.0-exp. 129 backend tests, three web tests, typecheck, build and Chromium with and without models passed, including custom profile editing.
 
 - **2026-12-17 · feat: compare one-way route energy with explicit charge and reserve scenarios** 135 backend tests and 3 web tests passed, plus typecheck, build and two Chromium runs with invalid input and a capacity-sensitive 454 m route.
+
+- **2026-12-17 · feat: preserve hypothetical robot profiles across upgrades and SQLite restarts** 137 backend tests and three web tests passed. Both Chromium runs covered download, edited JSON restore, selection and continued vision use. Verified SQLite reopen and public profile isolation.

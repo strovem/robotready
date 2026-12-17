@@ -4,6 +4,38 @@ import type { RobotProfile } from "./types.js";
 export function editProfile(base: RobotProfile, saved: (profile: RobotProfile) => void) {
   const form = document.querySelector<HTMLFormElement>("#profile-editor")!;
   form.replaceChildren();
+  const error = document.getElementById("profile-error")!;
+  const restore = document.querySelector<HTMLInputElement>("#restore-profile")!;
+  const upload = document.querySelector<HTMLButtonElement>("#restore-button")!;
+  const create = async (profile:unknown) => {
+    const body = JSON.stringify(profile);
+    if (new Blob([body]).size > 65536) throw Error("Profil 64 KiB sınırını aşıyor.");
+    return requestJson<RobotProfile>("/v1/profiles", {
+      method:"POST", headers:{"Content-Type":"application/json"}, body,
+    });
+  };
+  document.getElementById("download-profile")!.onclick = () => {
+    const link = document.createElement("a");
+    link.download = "robotready-profile.json";
+    link.href = URL.createObjectURL(new Blob([JSON.stringify(base)], {type:"application/json"}));
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  };
+  upload.onclick = async () => {
+    error.textContent = "";
+    upload.disabled = true;
+    try {
+      const file = restore.files?.[0];
+      if (!file || file.size > 65536) throw Error("En fazla 64 KiB boyutunda JSON dosyası seçin.");
+      const profile = JSON.parse(await file.text());
+      if (profile?.source_type !== "hypothetical") throw Error("Yalnızca hipotetik profil yüklenebilir.");
+      const created = await create(profile);
+      restore.value = "";
+      saved(created);
+    } catch (err) {
+      error.textContent = err instanceof SyntaxError ? "JSON dosyası okunamadı." : String(err);
+    } finally { upload.disabled = false; }
+  };
   const fields = {
     width_m: "Genişlik (m)", clearance_margin_m: "Yan pay (m)",
     max_abs_slope_pct: "Azami eğim (%)", max_step_m: "Azami basamak (m)",
@@ -41,7 +73,6 @@ export function editProfile(base: RobotProfile, saved: (profile: RobotProfile) =
   form.onsubmit = async event => {
     event.preventDefault();
     const data = new FormData(form);
-    const error = document.getElementById("profile-error")!;
     error.textContent = "";
     const numbers = Object.fromEntries(Object.keys(fields).map(k => [k, data.get(k) ? Number(data.get(k)) : null]));
     const profile = { ...base, ...numbers, require_surface_rating: requireSurface.checked, name: data.get("name"), id: "local_" + Date.now(),
@@ -49,8 +80,7 @@ export function editProfile(base: RobotProfile, saved: (profile: RobotProfile) =
       payload_category: data.get("payload") || null, require_network: numbers.minimum_network_rating !== null,
       incompatible_surfaces: String(data.get("surfaces")).split(",").map(x => x.trim()).filter(Boolean) };
     try {
-      saved(await requestJson<RobotProfile>("/v1/profiles", {method:"POST",
-        headers:{"Content-Type":"application/json"}, body: JSON.stringify(profile)}));
+      saved(await create(profile));
     } catch (err) { error.textContent = String(err); }
   };
 }

@@ -9,6 +9,7 @@ explicitly labeled simulated test stubs (`MockVisionProvider`).
 from __future__ import annotations
 
 import os
+import re
 from pathlib import Path
 from typing import Any, Literal
 
@@ -262,6 +263,12 @@ def create_app(
                         seg, profile, evidence_by_id=refs)) for seg in items[:limit]])
 
     profiles_by_id = {p.id: p for p in get_default_profiles()}
+    profile_storage = "read_only" if public else (
+        "session" if sqlite_store.db_path == ":memory:" else "sqlite")
+    local_limit = 32 - len(profiles_by_id)
+    if not public:
+        for stored_profile in sqlite_store.local_profiles(local_limit):
+            profiles_by_id.setdefault(stored_profile.id, stored_profile)
     profile_lock = Lock()
 
     def _get_profile_or_404(profile_id: str) -> RobotProfile:
@@ -271,6 +278,8 @@ def create_app(
 
     @app.post("/v1/profiles", status_code=201)
     def add_profile(profile: RobotProfile) -> RobotProfile:
+        if not re.fullmatch(r"[\w.-]{1,128}", profile.id) or profile.id in {"__proto__", "constructor", "prototype"}:
+            raise HTTPException(422, "Invalid local profile ID")
         if profile.source_type != "hypothetical":
             raise HTTPException(422, "Only hypothetical profiles may be added locally")
         with profile_lock:
@@ -278,6 +287,12 @@ def create_app(
                 raise HTTPException(409, "Profile ID already exists")
             if len(profiles_by_id) >= 32:
                 raise HTTPException(409, "Local profile limit reached")
+            try:
+                inserted = sqlite_store.add_profile(profile, local_limit)
+            except ValueError as exc:
+                raise HTTPException(413, str(exc)) from exc
+            if not inserted:
+                raise HTTPException(409, "Profile ID exists or local profile limit reached")
             profiles_by_id[profile.id] = profile
         return profile
 
@@ -307,11 +322,12 @@ def create_app(
             "vision_real_available": "real" in ready,
             "available_vision_modes": list(ready),
             "vision_uploads_enabled": not public,
+            "profile_storage": profile_storage,
         }
 
     @app.get("/v1/profiles")
-    def list_profiles() -> dict[str, list[RobotProfile]]:
-        return {"profiles": list(profiles_by_id.values())}
+    def list_profiles() -> dict[str, object]:
+        return {"profiles": list(profiles_by_id.values()), "profile_storage": profile_storage}
 
     @app.get("/v1/datasets")
     def list_datasets() -> dict[str, list[DatasetSummary]]:

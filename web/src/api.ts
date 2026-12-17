@@ -36,9 +36,8 @@ export async function requestJson<T>(url: string, init?: RequestInit): Promise<T
   return (await response.json()) as T;
 }
 
-export async function fetchProfiles(): Promise<RobotProfile[]> {
-  const data = await requestJson<{ profiles: RobotProfile[] }>("/v1/profiles");
-  return data.profiles;
+export async function fetchProfiles() {
+  return requestJson<{ profiles: RobotProfile[]; profile_storage:string }>("/v1/profiles");
 }
 
 export async function fetchDatasets(): Promise<DatasetSummary[]> {

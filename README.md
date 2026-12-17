@@ -26,7 +26,7 @@ python -m uvicorn robotready.api.app:app --app-dir backend --host 127.0.0.1 --po
 
 - İkinci terminalde aynı sanal ortamda `pip install playwright==1.62.0 && playwright install chromium` ve `REAL_VISION=1 python web/tests/browser.py` çalıştırın. Model kurmadıysanız REAL_VISION değişkenini kaldırın. Backend testlerinde üç modeli zorunlu kılmak için `REAL_VISION=1 pytest -q` kullanın.
 - Linux üzerinde backend dizininde `python -m robotready.providers.vision.benchmark` etiket maskelerini indirir. [Ölçüm yöntemi ve lisanslar](docs/decisions/0003-vision.md). `python -m robotready.benchmark` 10 bin kenarlı sentetik zinciri ölçer.
-- Profil seçimiyle erişim haritası, matris ve raporlar değişir. Özel profiller işlem belleğindedir. Tek sunucu süreci kullanın. SQLite veri ve rota geçmişi için ortamda ROBOTREADY_DB_PATH ayarlayın.
+- Profil seçimiyle erişim haritası, matris ve raporlar değişir. Özel profiller varsayılan olarak oturum belleğindedir. Tek sunucu süreci kullanın. SQLite ile profilleri, verileri ve rota geçmişini saklamak için ROBOTREADY_DB_PATH ayarlayın.
 - `GET /v1/area?west=-1&south=-1&east=1&north=1` WGS84 çevreleyen dikdörtgenleri sorgular. `truncated` doğruysa alanı küçültün. Güncel veri için dışarıdan dosya değişikliğinde yeniden başlatın.
 - `POST /v1/segments/S01/review` boş JSON ile temel analizi ve ±%20 duyarlılığı verir. Ek ölçümleri observations dizisinde feature, measurement ve evidence alanlarıyla gönderin. Çelişkilerde decision alanını kullanın. İnceleme geçicidir. Ağırlıkların tamamı weights ile değiştirilebilir. Görüntüden metrik ölçüm kabul edilmez.
 - Alternatiflerde Wh/km girilirse düz mesafe çarpımı gösterilir. Şarj ve rezerv girilirse profildeki batarya kapasitesiyle karşılaştırılır. Yük, sıcaklık ve eğim etkisi tahmin edilmez. Pareto yalnızca üretilen adaylar arasındadır.
@@ -224,3 +224,16 @@ Profil düzenleyicisinde **Yüzey puanı eşiğini zorunlu tut** seçeneğiyle 0
 ### Batarya bütçesi
 
 Alternatif rotalar bölümünde nominal tüketimi ve isteğe bağlı batarya senaryosunu girin. Başlangıç şarjı ve rezerv, tam kapasitenin yüzdesidir. Yüksek tüketim değeri ikinci bir varsayımdır. Örneğin 10 Wh kapasiteli varsayımsal bir profil, %80 başlangıç ve %20 rezervle 6 Wh kullanabilir. 454 m uzunluğundaki tek yönlü aday 10 Wh/km ile 4,54 Wh, 15 Wh/km ile 6,81 Wh gerektirir. Panel ikinci durumda bütçenin aşıldığını bildirir. Bu değerlendirme rota sıralamasını değiştirmez. Geri dönüş enerjisi dahil değildir.
+
+### Profili sürümler arasında taşıma
+
+**Hipotetik profil oluştur** bölümünden seçili özel profili JSON olarak indirin. Yeni pakette aynı bölümden dosyayı seçip **Yükle ve seç** düğmesine basın. Var olan bir kimliğin üzerine yazılmaz. Yerleşik profiller zaten dahildir. İçe aktarılan profiller üretici onayı taşımaz.
+
+Yerel kalıcı kayıt için Windows PowerShell'de paket klasöründen çalıştırın.
+
+```powershell
+$env:ROBOTREADY_DB_PATH = Join-Path $env:LOCALAPPDATA "RobotReady\studio.sqlite"
+.\RobotReady-Baslat.cmd
+```
+
+Sonraki açılışlarda aynı yolu kullanın. Veritabanı profillerle birlikte içe aktarılan ağları ve rota geçmişini de tutar. Özel veritabanınızı başkalarıyla paylaşmayın. Varsayılan bellek oturumundan otomatik veri taşıma yapılmaz.

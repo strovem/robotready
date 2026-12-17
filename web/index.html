@@ -51,7 +51,13 @@
 
         <div id="profile-summary" class="meta-box"></div>
         <details><summary>Hipotetik profil oluştur</summary>
-          <p>Sunucu yeniden başlatılana kadar yerel oturumda saklanır. Uzunluk, dönüş, yerden yükseklik, batarya ve yük yalnızca bilgi amaçlıdır.</p>
+          <p id="profile-storage">Yerel profilinizin bir kopyasını indirebilirsiniz.</p>
+          <p>Batarya, alternatif rotalardaki enerji hesabında kullanılır. Uzunluk, dönüş, yerden yükseklik ve yük henüz geçiş kararına dahil edilmez.</p>
+          <button type="button" id="download-profile">Seçili profili indir (JSON)</button>
+          <label>Hipotetik profili geri yükle (en fazla 64 KiB)
+            <input type="file" accept=".json,application/json" id="restore-profile">
+          </label>
+          <button type="button" id="restore-button">Yükle ve seç</button>
           <form id="profile-editor"></form><output id="profile-error" role="alert"></output>
         </details>
       </section>

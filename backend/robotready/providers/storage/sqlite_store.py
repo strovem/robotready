@@ -8,6 +8,7 @@ Preserves full PedestrianNetworkDataset JSON including `is_synthetic`,
 from __future__ import annotations
 
 import json
+import logging
 import sqlite3
 import threading
 from datetime import datetime, timezone
@@ -15,7 +16,7 @@ from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict
 
-from robotready.models import PedestrianNetworkDataset, RouteMode, RouteResult, RouteStatus
+from robotready.models import PedestrianNetworkDataset, RobotProfile, RouteMode, RouteResult, RouteStatus
 
 
 class RouteAuditRecord(BaseModel):
@@ -61,6 +62,10 @@ class RobotReadySQLiteStore:
                     payload_json TEXT NOT NULL,
                     saved_at TEXT NOT NULL
                 );
+                CREATE TABLE IF NOT EXISTS local_profiles (
+                    profile_id TEXT PRIMARY KEY,
+                    payload_json TEXT NOT NULL
+                );
                 CREATE TABLE IF NOT EXISTS route_audits (
                     audit_id INTEGER PRIMARY KEY AUTOINCREMENT,
                     recorded_at TEXT NOT NULL,
@@ -79,6 +84,40 @@ class RobotReadySQLiteStore:
                 """
             )
             self._conn.commit()
+
+    def add_profile(self, profile: RobotProfile, limit: int) -> bool:
+        """Append only. An existing route audit must keep its profile identity."""
+        if profile.source_type != "hypothetical":
+            raise ValueError("Only hypothetical profiles can be added")
+        payload = profile.model_dump_json()
+        if len(payload.encode()) > 65536:
+            raise ValueError("Profile exceeds 64 KiB")
+        with self._lock, self._conn:
+            cursor = self._conn.execute(
+                """INSERT INTO local_profiles (profile_id, payload_json)
+                   SELECT ?, ? WHERE (SELECT count(*) FROM local_profiles) < ?
+                   ON CONFLICT(profile_id) DO NOTHING""",
+                (profile.id, payload, limit),
+            )
+            return cursor.rowcount == 1
+
+    def local_profiles(self, limit: int) -> list[RobotProfile]:
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT profile_id, payload_json FROM local_profiles ORDER BY rowid LIMIT ?",
+                (limit,),
+            ).fetchall()
+        profiles = []
+        for row in rows:
+            try:
+                profile = RobotProfile.model_validate_json(row["payload_json"])
+                if profile.source_type != "hypothetical" or row["profile_id"] != profile.id:
+                    raise ValueError("Profile mismatch")
+            except ValueError:
+                logging.getLogger(__name__).warning("Skipping invalid stored profile")
+                continue
+            profiles.append(profile)
+        return profiles
 
     def save_dataset(self, dataset: PedestrianNetworkDataset) -> None:
         now_iso = datetime.now(timezone.utc).isoformat()
