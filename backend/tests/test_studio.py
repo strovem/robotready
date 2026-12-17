@@ -63,3 +63,27 @@ def test_demo_disallows_writes_and_limits_body(monkeypatch):
     assert c.post("/v1/routes", json=dict(start_node="N_HUB", end_node="N_DEST_A",
                                          profile_id="narrow_robot_v1")).status_code == 200
     assert not store.list_route_audits()
+
+
+def test_vision_caution_prevents_strict_routing_without_mutating_import():
+    ds = "geojson_sample_micro_v1"
+    url = "/v1/segments/GJ_01/assessment?dataset_id=" + ds
+    item = client.get(url).json()
+    assert item["assessment"]["status"] == "compatible"
+    ev = dict(item["evidence"][0], id="vision1", source_type="user_image", method="test_estimate")
+    review = {"vision": [dict(evidence=ev, model_id="fixture", model_revision="1", obstacle_cues=["car"])]}
+    seg = item["segment"]
+    payload = dict(dataset_id=ds, profile_id="narrow_robot_v1", reviews={"GJ_01":review},
+                   start_node=seg["from_node"], end_node=seg["to_node"])
+    result = client.post("/v1/routes/review", json=payload).json()
+    assert result["reviews"]["GJ_01"]["decision"] == "unknown"
+    assert "GJ_01" not in result["route"]["segment_ids"]
+    assert client.get(url).json()["assessment"]["status"] == "compatible"
+    assert client.post("/v1/segments/S01/review", json=review).status_code == 422
+
+
+def test_malformed_coordinates_rejected():
+    data = dict(dataset_id="bad", name="bad", attribution="test", license_id="test",
+                geojson={"type":"FeatureCollection", "features":[{"type":"Feature",
+                         "geometry":{"type":"LineString","coordinates":[[0],[0,1]]}}]})
+    assert client.post("/v1/datasets/import-geojson", json=data).status_code == 400

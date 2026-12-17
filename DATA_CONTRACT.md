@@ -27,3 +27,11 @@ Implement these as typed models with validation. Names may be adapted, but seman
 
 ## Evaluation
 Offline deterministic synthetic tests demonstrate software correctness, not empirical accuracy. Separate actual vision smoke test from mock tests. For open licensed images maintain manifest with source URL, license/attribution, model revision and expected qualitative classes; record results honestly. Never claim a route is physically safe, validated, or ready for public deployment.
+
+## Studio extension
+
+POST /v1/routes/review accepts the normal route request plus reviews keyed by segment ID. Each value is the same Review object accepted by POST /v1/segments/{segment_id}/review. Scores and the request policy apply to reviewed segments only. Other segments retain the deterministic baseline. Results contain per-segment evidence, decisions, a temporary route and attribution. They never write route audits or mutate the dataset.
+
+The vision list holds user-associated model ID, revision, derived estimated image evidence, obstacle_cues and surface_cues. The API cannot authenticate the image location or a submitted model claim. Simulated evidence cannot be linked to imports. Possible obstacles or steps veto a positive strict decision pending inspection. A visual cue can never clear a block or supply metric geometry. Relative depth is contextual only. This deliberately conservative rule can flag off-path objects. Absence of a cue does not prove absence of hazards.
+
+Agreement preserves the full envelope of reported intervals. Missing intervals are treated as point reports solely for conflict detection. No interval denotes unknown precision. Contradictory observations cannot clear an existing block. reported_calibrated describes a dated observation declared calibrated by its source. It is not independent verification.

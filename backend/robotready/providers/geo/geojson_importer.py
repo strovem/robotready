@@ -192,6 +192,10 @@ def import_geojson_pedestrian_network(
         if not isinstance(raw_coords, list) or len(raw_coords) < 2:
             raise ValueError(f"Feature #{idx} LineString requires >= 2 coordinates")
 
+        if any(not isinstance(c, (list, tuple)) or len(c) < 2 or
+               any(isinstance(v, bool) or not isinstance(v, (int, float)) for v in c[:2])
+               for c in raw_coords):
+            raise ValueError(f"Feature #{idx} requires numeric longitude and latitude pairs")
         coords = [validate_wgs84_lon_lat(c[0], c[1]) for c in raw_coords]
         props = feat.get("properties") or {}
         if not isinstance(props, Mapping):

@@ -1,7 +1,7 @@
 """Conservative reconciliation of segment observations, independent of inference."""
-from typing import Literal
+from typing import Literal, get_args
 from pydantic import BaseModel, ConfigDict, Field
-from robotready.models import Evidence, EvidenceStatus, Measurement, RobotProfile, Segment
+from robotready.models import AssessmentStatus, CriterionIssue, Evidence, EvidenceStatus, Measurement, RobotProfile, Segment
 from .calibration import analyze_weight_sensitivity
 from .score import DEFAULT_SOFT_WEIGHTS, evaluate_segment
 
@@ -16,8 +16,19 @@ class Observation(BaseModel):
     measurement: Measurement
 
 
+class VisualContext(BaseModel):
+    """User-associated cues cannot establish any physical pass condition."""
+    model_config = ConfigDict(extra="forbid")
+    evidence: Evidence
+    model_id: str = Field(min_length=1)
+    model_revision: str = Field(min_length=1)
+    obstacle_cues: list[str] = Field(default_factory=list, max_length=32)
+    surface_cues: list[str] = Field(default_factory=list, max_length=32)
+
+
 class Review(BaseModel):
     model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+    vision: list[VisualContext] = Field(default_factory=list, max_length=8)
     observations: list[Observation] = Field(default_factory=list, max_length=64)
     weights: dict[str, float] = Field(default_factory=lambda: DEFAULT_SOFT_WEIGHTS.copy())
 
@@ -37,7 +48,6 @@ def quality(m, sources):
 
 
 def review(segment: Segment, profile: RobotProfile, evidence: list[Evidence], request: Review):
-    from typing import get_args
     if (request.weights.keys() != DEFAULT_SOFT_WEIGHTS.keys()
             or any(not 0 <= w <= 10000 for w in request.weights.values())
             or sum(request.weights.values()) == 0):
@@ -61,6 +71,19 @@ def review(segment: Segment, profile: RobotProfile, evidence: list[Evidence], re
         Segment.model_validate({**segment.model_dump(), obs.feature: m})
         groups[obs.feature].append(m)
         refs[e.id] = e
+
+    cautions = []
+    for cue in request.vision:
+        ev = cue.evidence
+        if (segment.source_type == "synthetic" or ev.id in refs or ev.status != "estimated"
+                or ev.source_type not in ("user_image", "licensed_imagery")):
+            raise ValueError("Require distinct, non-simulated image estimates on an imported segment")
+        refs[ev.id] = ev
+        if cue.obstacle_cues:
+            cautions.append("Inspect candidate obstacles and residual clear width")
+        if any(label.split()[0].lower() in {"stairs", "stairway", "step"}
+               for label in cue.surface_cues if label.strip()):
+            cautions.append("Check stair or step height with calibrated measurements")
 
     fused = segment.model_copy(deep=True)
     conflicts, missing, details = [], [], {}
@@ -88,16 +111,26 @@ def review(segment: Segment, profile: RobotProfile, evidence: list[Evidence], re
             "status": EvidenceStatus.ESTIMATED,
         }))
     fused.evidence_refs = sorted(segment.all_measurement_evidence_ids() | {o.evidence.id for o in request.observations})
+    fused.evidence_refs.extend(c.evidence.id for c in request.vision)
     assessment = evaluate_segment(fused, profile, evidence_by_id=refs, weights=request.weights)
+    if baseline.status == "blocked":
+        assessment.status = AssessmentStatus.BLOCKED
+        assessment.issues.extend(i for i in baseline.issues if i.status == "blocked" and i not in assessment.issues)
+    if request.vision or conflicts:
+        assessment.uncertainty_exposed = True
+    if conflicts or cautions:
+        if assessment.status != "blocked":
+            assessment.status = AssessmentStatus.UNKNOWN
+        assessment.hard_checks_complete = False
+        assessment.issues.append(CriterionIssue(
+            criterion="evidence_review", status=AssessmentStatus.UNKNOWN,
+            evidence_ids=fused.evidence_refs,
+            reason=", ".join([f"Conflicting {k}" for k in conflicts] + cautions)))
     decision = assessment.status.value
-    if baseline.status == "blocked" or decision == "blocked":
-        decision = "blocked"
-    elif conflicts:
-        decision = "unknown"
     return dict(segment_id=segment.id, profile_id=profile.id, policy=request.weights,
                 baseline=baseline, assessment=assessment, decision=decision,
                 sources=[refs[i] for i in fused.evidence_refs], inputs=details,
                 conflicts=conflicts, missing=missing,
-                recommendations=[f"Reconcile {k}" for k in conflicts] + [f"Measure {k}" for k in missing],
+                vision=request.vision, recommendations=cautions + [f"Reconcile {k}" for k in conflicts] + [f"Measure {k}" for k in missing],
                 baseline_sensitivity=analyze_weight_sensitivity(segment, profile),
                 scope="Modelled review only. Source claims are not independently certified.")

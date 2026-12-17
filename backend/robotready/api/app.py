@@ -119,6 +119,10 @@ class RouteRequest(BaseModel):
     dataset_id: str = Field(default="synthetic_urban_grid_v0_1", min_length=1)
 
 
+class ReviewedRouteRequest(RouteRequest):
+    reviews: dict[str, Review] = Field(min_length=1, max_length=32)
+
+
 class RouteWhatIfRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -440,6 +444,24 @@ def create_app(
         if not public:
             sqlite_store.record_route_audit(dataset, result)
         return result
+
+    @app.post("/v1/routes/review")
+    def reviewed_route(request: ReviewedRouteRequest):
+        ds = _get_dataset_or_404(request.dataset_id)
+        profile = _get_profile_or_404(request.profile_id)
+        scores = evaluate_dataset_segments(ds, profile)
+        reports = {}
+        try:
+            for key, payload in request.reviews.items():
+                reports[key] = review(_get_segment_or_404(ds, key), profile, ds.evidence, payload)
+                scores[key] = reports[key]["assessment"]
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+        result = plan_route(ds, request.start_node, request.end_node, profile,
+                            request.mode, assessments=scores)
+        result.warnings.append("Temporary evidence scenario. No changes to dataset or baseline route.")
+        return dict(dataset_id=ds.dataset_id, is_synthetic=ds.is_synthetic, attribution=ds.attribution,
+                    license_id=ds.license_id, route=result, reviews=reports)
 
     @app.post("/v1/routes/whatif", response_model=CorridorImprovementReport)
     def whatif_route(request: RouteWhatIfRequest) -> CorridorImprovementReport:

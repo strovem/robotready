@@ -78,3 +78,5 @@ Check off only when acceptance tests have actually run. If a gate cannot pass, m
 - **2026-12-17 · build: ship a bounded read-only demo and reproducible local research setup** Local runtime and demo smoke verified. No deployment or remote CI execution.
 
 - **2026-12-17 · fix: retain explicit zero measurements and reject ambiguous direction flags** Verify explicit zero survives import.
+
+- **2026-12-17 · feat: apply user-associated vision cautions to temporary evidence-aware routes** Vision review and measurements reach strict scenario routing without mutating baselines.

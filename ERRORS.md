@@ -35,3 +35,5 @@ This file tracks runtime, tooling, network, or test issues encountered during au
 - **2026-12-17 · build: ship a bounded read-only demo and reproducible local research setup** Container required build-only CA, reduced VFS layers and readable bundled code. Verified after fixes.
 
 - **2026-12-17 · fix: retain explicit zero measurements and reject ambiguous direction flags** Falsy fallback erased level surfaces. String false had implied verification.
+
+- **2026-12-17 · feat: apply user-associated vision cautions to temporary evidence-aware routes** Location is user asserted. Off-path objects may cause conservative exclusions. Malformed coordinate pairs now return 400.

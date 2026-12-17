@@ -153,3 +153,5 @@ robotready/
 3. Birden fazla şehir ve eşzamanlı kullanıcı için depolama, yetkilendirme ve indeks güncelliğini doğrulayın.
 4. **P1 — Gerçek Arazi (DEM) ve Hücresel Kapsama Sağlayıcıları:** İzinli yüksek çözünürlüklü LiDAR/DEM eğim adaptörü ve saha onaylı ağ kalitesi ölçümleri.
 5. **P2 — Erişilebilirlik & Yönetişim Denetimi:** Yaya önceliği, gizlilik (yüz/plaka anonimleştirme) ve belediye/regülasyon onay iş akışları.
+
+İçe aktarılan bir segmenti seçip yalnızca o segmente ait, kullanım izni olan bir görüntü yükleyin. Sonuçtaki eşleştirme düğmesi geçici bir katı rota incelemesi çalıştırır. Konum kullanıcı beyanına dayanır. Kadrajın herhangi bir yerinde olası engel veya basamak tespiti inceleme gerektirebilir. Temel harita ve raporlar değişmez. [Kanıt kuralları](DATA_CONTRACT.md).

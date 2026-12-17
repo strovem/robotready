@@ -1,7 +1,7 @@
 import { studio } from "./studio.js";
 import { editProfile } from "./editor.js";
 import {
-  ApiError,
+  ApiError, requestJson,
   fetchDataset,
   fetchDatasets,
   fetchProfiles,
@@ -223,6 +223,8 @@ async function selectSegment(segmentId: string): Promise<void> {
       state.activeDatasetId,
       state.activeProfileId
     );
+    if (state.selectedSegmentId !== segmentId || detail.dataset_id !== state.activeDatasetId ||
+        detail.assessment.profile_id !== state.activeProfileId) return;
     const seg = detail.segment;
     const res = detail.assessment;
 
@@ -313,6 +315,7 @@ function populateNodeSelectors(): void {
 }
 
 async function runRouteQuery(): Promise<void> {
+  const context = state.dataset;
   const startNode = el<HTMLSelectElement>("start-node-select").value;
   const endNode = el<HTMLSelectElement>("end-node-select").value;
   const mode = el<HTMLSelectElement>("route-mode-select").value as RouteMode;
@@ -328,6 +331,10 @@ async function runRouteQuery(): Promise<void> {
       end_node: endNode,
       mode,
     });
+    if (context !== state.dataset || res.profile_id !== state.activeProfileId ||
+        startNode !== el<HTMLSelectElement>("start-node-select").value ||
+        endNode !== el<HTMLSelectElement>("end-node-select").value ||
+        mode !== el<HTMLSelectElement>("route-mode-select").value) return;
     state.lastRoute = res;
     renderGraph();
 
@@ -360,6 +367,7 @@ async function loadDatasetAndAssessments(resetNodes: boolean): Promise<void> {
     fetchDataset(state.activeDatasetId),
     fetchSegmentsWithAssessments(state.activeDatasetId, state.activeProfileId),
   ]);
+  if (dataset.dataset_id !== state.activeDatasetId || segResp.profile_id !== state.activeProfileId) return;
   state.dataset = dataset;
   state.segments = segResp.segments;
 
@@ -423,6 +431,8 @@ async function runVisionAnalyze(): Promise<void> {
   const mode = el<HTMLSelectElement>("vision-mode-select").value as "real" | "mock" | "depth";
   const box = el<HTMLDivElement>("vision-result-box");
   const file = fileInput.files?.[0];
+  const id = state.selectedSegmentId;
+  const dataset = state.dataset;
   if (!file) {
     box.innerHTML = `<div class="alert alert-error">Lütfen JPEG, PNG veya WEBP formatında bir görsel seçin.</div>`;
     return;
@@ -450,6 +460,37 @@ async function runVisionAnalyze(): Promise<void> {
       <ul class="kv-list">${classesHtml}</ul>
       <small>${escapeHtml(res.uncertainty_note)}</small>
     `;
+    if (!res.is_mock && dataset && !dataset.is_synthetic && id) {
+      const associate = document.createElement("button");
+      const summary = document.createElement("p");
+      associate.textContent = "Görsel " + id + " segmentine ait · geçici rota incelemesi yap";
+      associate.onclick = async () => {
+        if (dataset !== state.dataset || id !== state.selectedSegmentId) {
+          summary.textContent = "Seçim değişti. Eşleştirme için görseli yeniden analiz edin.";
+          return;
+        }
+        const payload = {
+          dataset_id:dataset.dataset_id, profile_id:state.activeProfileId,
+          start_node:el<HTMLSelectElement>("start-node-select").value,
+          end_node:el<HTMLSelectElement>("end-node-select").value,
+          reviews:{[id]:{vision:[{model_id:res.model_id,model_revision:res.model_revision,
+            evidence:res.derived_evidence[0], obstacle_cues:res.potential_obstacle_cues,
+            surface_cues:res.pedestrian_surface_cues}]}}
+        };
+        try {
+          const result = await requestJson<{route:RouteResult;reviews:Record<string,{
+            decision:string;recommendations:string[]}>}>("/v1/routes/review", {
+              method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)
+            });
+          const review = result.reviews[id];
+          summary.textContent = [dataset.name, payload.profile_id, id, review.decision,
+            "Katı senaryo", payload.start_node+" → "+payload.end_node, result.route.status,
+            result.route.segment_ids.join(" → "), ...review.recommendations,
+            "Konum kullanıcı beyanıdır. Temel veriler değişmedi."].join(" · ");
+        } catch (err) { summary.textContent=String(err); }
+      };
+      box.append(associate, summary);
+    }
   } catch (err) {
     const msg = err instanceof ApiError ? `Hata (${err.status}): ${err.message}` : String(err);
     box.innerHTML = `<div class="alert alert-error">${escapeHtml(msg)}</div>`;

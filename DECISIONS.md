@@ -55,3 +55,5 @@ This file records autonomous architectural, data-governance, and implementation 
 - **2026-12-17 · build: ship a bounded read-only demo and reproducible local research setup** Bound request body before parsing. Public demo disables uploads, profile writes and audits. Images exclude weights.
 
 - **2026-12-17 · fix: retain explicit zero measurements and reject ambiguous direction flags** Prefer present canonical fields, including null and zero, over conflicting aliases.
+
+- **2026-12-17 · feat: apply user-associated vision cautions to temporary evidence-aware routes** Require explicit image association. Obstacles or stairs can veto compatibility, never grant it. Preserve existing blocks.
