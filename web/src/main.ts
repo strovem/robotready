@@ -1,3 +1,4 @@
+import { editProfile } from "./editor.js";
 import {
   ApiError,
   fetchDataset,
@@ -119,6 +120,13 @@ function renderProfileSummary(): void {
     box.textContent = "Profil seçilmedi.";
     return;
   }
+  editProfile(profile, created => {
+    state.profiles.push(created);
+    const select = el<HTMLSelectElement>("profile-select");
+    select.add(new Option("[hipotetik] " + created.name, created.id));
+    select.value = created.id;
+    select.dispatchEvent(new Event("change"));
+  });
   const reqWidth = (profile.width_m + 2 * profile.clearance_margin_m).toFixed(2);
   box.innerHTML = `
     <div><span class="badge badge-synthetic">${escapeHtml(profile.source_type.toUpperCase())}</span> <strong>${escapeHtml(profile.name)}</strong></div>

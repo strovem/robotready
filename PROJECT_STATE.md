@@ -128,3 +128,5 @@ Append dated entries with milestone, files changed, commands executed, outcomes,
 - **2026-12-17 · feat: index WGS84 segment envelopes and bound area assessments** 17 API, geo, review and M6 tests passed.
 
 - **2026-12-17 · fix: preserve parallel corridors and expose bottlenecks and energy scenarios** 30 route, Pareto, what-if and M7 API tests passed.
+
+- **2026-12-17 · feat: edit bounded hypothetical robot profiles across routing and assessments** 17 backend tests and three web tests passed. Build succeeded.

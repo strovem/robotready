@@ -37,3 +37,14 @@ def test_index_bounds():
     assert client.get("/v1/area", params=dict(bounds, west=2)).status_code == 422
     assert client.get("/v1/area", params=dict(bounds, east=181)).status_code == 422
     assert not client.get("/v1/area", params=dict(bounds, west=.9)).json()["segments"]
+
+
+def test_hypothetical_profile():
+    c = TestClient(create_app())
+    p = dict(c.get("/v1/profiles").json()["profiles"][0], id="custom", battery_wh=100, width_m=50)
+    assert c.post("/v1/profiles", json=dict(p, battery_wh=-1)).status_code == 422
+    assert c.post("/v1/profiles", json=dict(p, source_type="documented")).status_code == 422
+    assert c.post("/v1/profiles", json=p).status_code == 201
+    assert c.post("/v1/profiles", json=p).status_code == 409
+    assert "custom" in c.get("/v1/matrix").json()["profile_ids"]
+    assert c.get("/v1/segments/S01/assessment?profile_id=custom").json()["assessment"]["status"] == "blocked"

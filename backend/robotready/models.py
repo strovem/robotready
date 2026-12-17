@@ -341,6 +341,11 @@ class RobotProfile(BaseModel):
     name: str = NonEmptyStr
     description: str | None = None
     width_m: float = Field(gt=0.0)
+    length_m: float | None = Field(default=None, gt=0, allow_inf_nan=False)
+    turning_radius_m: float | None = Field(default=None, ge=0, allow_inf_nan=False)
+    ground_clearance_m: float | None = Field(default=None, ge=0, allow_inf_nan=False)
+    battery_wh: float | None = Field(default=None, gt=0, allow_inf_nan=False)
+    payload_category: str | None = Field(default=None, min_length=1, max_length=100)
     clearance_margin_m: float = Field(ge=0.0)
     max_abs_slope_pct: float = Field(ge=0.0)
     max_step_m: float = Field(ge=0.0)

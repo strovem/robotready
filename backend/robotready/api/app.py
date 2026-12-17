@@ -65,6 +65,7 @@ from robotready.providers.vision.base import (
     VisionProvider,
     VisionProviderUnavailableError,
 )
+from threading import Lock
 from functools import lru_cache
 from robotready.providers.geo.area import AreaIndex
 from robotready.core.intelligence import Review, review
@@ -228,11 +229,25 @@ def create_app(
                     segments=[SegmentWithAssessment(segment=seg, assessment=evaluate_segment(
                         seg, profile, evidence_by_id=refs)) for seg in items[:limit]])
 
+    profiles_by_id = {p.id: p for p in get_default_profiles()}
+    profile_lock = Lock()
+
     def _get_profile_or_404(profile_id: str) -> RobotProfile:
-        try:
-            return get_profile_by_id(profile_id)
-        except KeyError as exc:
-            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        if profile_id not in profiles_by_id:
+            raise HTTPException(404, "Unknown profile")
+        return profiles_by_id[profile_id]
+
+    @app.post("/v1/profiles", status_code=201)
+    def add_profile(profile: RobotProfile) -> RobotProfile:
+        if profile.source_type != "hypothetical":
+            raise HTTPException(422, "Only hypothetical profiles may be added locally")
+        with profile_lock:
+            if profile.id in profiles_by_id:
+                raise HTTPException(409, "Profile ID already exists")
+            if len(profiles_by_id) >= 32:
+                raise HTTPException(409, "Local profile limit reached")
+            profiles_by_id[profile.id] = profile
+        return profile
 
     def _get_segment_or_404(
         dataset: PedestrianNetworkDataset, segment_id: str
@@ -248,7 +263,7 @@ def create_app(
     @app.get("/health")
     def health() -> dict[str, object]:
         datasets = _all_datasets()
-        profiles = get_default_profiles()
+        profiles = list(profiles_by_id.values())
         return {
             "status": "ok",
             "rule_version": RULE_VERSION,
@@ -262,7 +277,7 @@ def create_app(
 
     @app.get("/v1/profiles")
     def list_profiles() -> dict[str, list[RobotProfile]]:
-        return {"profiles": get_default_profiles()}
+        return {"profiles": list(profiles_by_id.values())}
 
     @app.get("/v1/datasets")
     def list_datasets() -> dict[str, list[DatasetSummary]]:
@@ -460,7 +475,7 @@ def create_app(
         profiles = (
             [_get_profile_or_404(pid) for pid in profile_ids]
             if profile_ids is not None
-            else None
+            else list(profiles_by_id.values())
         )
         try:
             return compute_profile_readiness_matrix(dataset, profiles=profiles)
