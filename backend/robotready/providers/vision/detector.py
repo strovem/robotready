@@ -85,10 +85,10 @@ class Detector(ApacheOnnxProvider):
         duration = (perf_counter()-start)*1000
         img.thumbnail((900,900))
         draw = ImageDraw.Draw(img)
-        for box in boxes:
+        for index, box in enumerate(boxes, 1):
             rect = tuple(n*img.size[i%2] for i,n in enumerate(box.xyxy))
             draw.rectangle(rect, outline="#ff7524", width=3)
-            draw.text(rect[:2], f"{box.label} {box.score:.2f}", fill="white", stroke_width=2, stroke_fill="black")
+            draw.text(rect[:2], f"#{index} {box.label} {box.score:.2f}", fill="white", stroke_width=2, stroke_fill="black")
         note = ("COCO kutuları olası engellerdir. Puanlar kalibre edilmemiştir. "
                 "İki karede görünen hareket kamera, eşleşme ve algılama hatalarından etkilenir. "
                 "Hareket gözlenmemesi sabitlik kanıtı sağlamaz. Mesafe ve hız bilinmiyor.")

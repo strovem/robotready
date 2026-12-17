@@ -201,8 +201,14 @@ Kaynak güncellemesinden sonra web klasöründe `npm.cmd ci` ve `npm.cmd run bui
 
 Görsel analiz panelinde **Birleşik analiz** seçin ve izinli bir görsel yükleyin (en fazla 5 MiB). Yerel sunucu aynı kareyi sırayla izin verilen gerçek modellere gönderir. Her sonuç kendi sürümünü, lisansını, çıkarım süresini ve görsel katmanını taşır. Derinlik yalnızca göreli olarak yorumlanır. Birleşik mod simülasyon kullanmaz. SegFormer ticari olmayan araştırma içindir. Devre dışı bırakmak için sunucuyu `ROBOTREADY_ALLOW_RESEARCH=0` ile başlatın.
 
-`POST /v1/vision/combined` tek bir multipart `file` alır. `results` başarılı modelleri, `skipped` atlananları belirtir. Hiçbir gerçek sonuç yoksa HTTP 503 döner. Ortak yüzey ve engel listeleri benzersiz etiketlerdir. Piksel düzeyinde konum eşlemesi veya güven birleştirmesi yapılmaz. İçe aktarılan bir ağda kullanıcı segmenti doğrularsa gerçek sonuçlar birlikte geçici rota incelemesine aktarılabilir. Aynı görüntüden gelen bulgular fiziksel uygunluğu doğrulamaz.
+`POST /v1/vision/combined` tek bir multipart `file` alır. `results` başarılı modelleri, `skipped` atlananları belirtir. Hiçbir gerçek sonuç yoksa HTTP 503 döner. Ortak yüzey ve engel listeleri benzersiz etiketlerdir. Güven puanları birleştirilmez. Nesne kutuları ile yüzey tahminleri görüntü düzleminde karşılaştırılır. İçe aktarılan bir ağda kullanıcı segmenti doğrularsa gerçek sonuçlar birlikte geçici rota incelemesine aktarılabilir. Aynı görüntüden gelen bulgular fiziksel uygunluğu doğrulamaz.
 
 ### SegFormer ölçüm sınırları
 
 [10 görüntülük ADE20K raporu](docs/evaluation/README.md) 150 sınıfın etiket desteğini ve hata ölçülerini içerir. Yalnızca bir görüntüde kaldırım etiketi var. Model 22.518 kaldırım pikselinin 4.299'unu buldu. Görselde etiket çıkmaması kaldırım veya engel bulunmadığını göstermez.
+
+### Nesne ve yüzey eşleşmesi
+
+Birleşik analizde YOLOS kutuları 1'den başlayarak numaralanır. API yanıtındaki `box_coverage` alanının `box_index` değeri ise 0'dan başlar. Kaldırım, taşıt yolu ve basamak tahminlerinin her kutu içindeki alan payı, normalize edilmiş kutuyla kesişen 128×128 SegFormer hücrelerinin kesişim alanlarıyla hesaplanır. Diğer sınıflar paydada kaldığından toplam %100 olmak zorunda değildir. Gerekli modellerden biri yoksa değer `null`, kutu yoksa boş listedir.
+
+Bir nesne zemini örtebilir veya kutu arka planı içerebilir. Bu paylar fiziksel temas, derinlik, geçiş açıklığı ya da rota uygunluğu kanıtı sayılmaz. Rota kararı bu oranlara göre gevşetilmez.

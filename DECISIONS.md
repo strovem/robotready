@@ -77,3 +77,5 @@ This file records autonomous architectural, data-governance, and implementation 
 - **2026-12-17 · feat: analyze a single upload with three real vision models and review cues together** Share upload and inference limits. Keep predictions separate, deduplicate labels only and never treat a shared frame as independent measured evidence.
 
 - **2026-12-17 · feat: measure per-class segmentation support and errors on pinned ADE validation data** Keep PyArrow optional. Pin the validation file by digest, ignore void and report undefined denominators as null. No raw images committed.
+
+- **2026-12-17 · feat: show image-plane sidewalk, road and step coverage for each YOLOS box** Use exact normalized rectangle intersections with native argmax cells, without rerunning inference. Exclude grid from serialized responses and keep route constraints independent of these ratios.

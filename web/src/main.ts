@@ -473,6 +473,7 @@ type RealMode = "real" | "depth" | "detector";
 interface Combined {
   results: Partial<Record<RealMode, VisionAnalysisResult>>;
   skipped: Record<string, string>;
+  box_coverage: {box_index:number; label:string; sidewalk:number; road:number; steps:number}[] | null;
   obstacle_cues: string[];
   surface_cues: string[];
 }
@@ -515,7 +516,7 @@ async function runVisionAnalyze(): Promise<void> {
 
       return `
         <div>${modeBadge} · ${res.inference_time_ms.toFixed(0)} ms</div>
-        ${res.overlay_png ? `<figure><img style="max-width:100%" src="data:image/png;base64,${res.overlay_png}" alt="Model çıktısı"><figcaption>${key === "depth" ? "Göreli derinlik" : key === "detector" ? "Turuncu kutular · olası engeller" : "Mavi yüzey · turuncu olası engel"}</figcaption></figure>` : ""}
+        ${res.overlay_png ? `<figure><img style="max-width:100%" src="data:image/png;base64,${res.overlay_png}" alt="Model çıktısı"><figcaption>${key === "depth" ? "Göreli derinlik" : key === "detector" ? "Turuncu kutular · olası engeller" : "Mavi kaldırım · mor taşıt yolu · sarı basamak · gri diğer yüzey · turuncu olası engel"}</figcaption></figure>` : ""}
         <small style="overflow-wrap:anywhere">${escapeHtml(res.weight_license)} · ${escapeHtml(res.inferred_at)} · ${escapeHtml(res.model_revision ?? "Simülasyon")}</small>
         <div><strong>Model:</strong> ${escapeHtml(res.model_id)} · <strong>Boyut:</strong> ${res.image_width}×${res.image_height} (${escapeHtml(res.image_format)})</div>
         <div><strong>Metrik Ölçümler:</strong> width_m=<code>null</code>, slope_pct=<code>null</code>, step_m=<code>null</code></div>
@@ -527,10 +528,20 @@ async function runVisionAnalyze(): Promise<void> {
     const cues = (items: string[]) => items.length ? escapeHtml(items.join(", ")) : "İpucu yok";
     const skipped = combined ? Object.entries(combined.skipped).map(([k,v]) =>
       escapeHtml(k + " (" + v + ")")).join(", ") : "";
+    const percent = (fraction:number) => (100*fraction).toLocaleString("tr-TR", {maximumFractionDigits:1}) + "%";
+    const coverage = combined?.box_coverage;
+    const overlap = !coverage ? "Yüzey ve nesne sonuçları birlikte gerekli." :
+      !coverage.length ? "Nesne kutusu algılanmadı." : coverage.map(row =>
+        `<div>#${row.box_index+1} ${escapeHtml(row.label)} · Kaldırım ${percent(row.sidewalk)} · Taşıt yolu ${percent(row.road)} · Basamak ${percent(row.steps)}</div>`
+      ).join("");
     box.innerHTML = combined ? `
       <strong>Birleşik analiz · ${cards.length}/3 model</strong>
       <p>Yüzey adayları · ${cues(combined.surface_cues)}<br>Olası engeller · ${cues(combined.obstacle_cues)}</p>
       ${skipped ? "<p>Sonuç alınamadı · " + skipped + "</p>" : ""}
+      <section><strong>Nesne kutusundaki yüzey payları</strong>
+        ${overlap}
+        <small>Oranlar görüntüdeki kutu alanına aittir. Nesne zemini gizleyebilir. Sıfır değer geçişin açık olduğunu göstermez.</small>
+      </section>
       <p>Aynı kareden gelen bulgular bağımsız doğrulama sağlamaz. Geçiş genişliği ve engelin yolu kapatıp kapatmadığı bilinmiyor.</p>
       ${cards.join("<hr>")}` : cards.join("");
     if (predictions.length && predictions.every(r => !r.is_mock) && dataset && !dataset.is_synthetic && id) {

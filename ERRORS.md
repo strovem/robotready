@@ -57,3 +57,5 @@ This file tracks runtime, tooling, network, or test issues encountered during au
 - **2026-12-17 · feat: analyze a single upload with three real vision models and review cues together** Missing or disabled providers no longer prevent combined review of available models. All unavailable yields 503. No native Windows test or accuracy claim.
 
 - **2026-12-17 · feat: measure per-class segmentation support and errors on pinned ADE validation data** Original fixtures lack sidewalk labels. Ten-row sample includes those fixtures. Avoid double counting and treating overall pixel accuracy as sidewalk performance.
+
+- **2026-12-17 · feat: show image-plane sidewalk, road and step coverage for each YOLOS box** Distinguish absent model data from zero boxes and zero overlap. Differentiate roads, steps and sidewalks in overlays to reduce misleading interpretations.

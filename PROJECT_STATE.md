@@ -164,3 +164,5 @@ Append dated entries with milestone, files changed, commands executed, outcomes,
 - **2026-12-17 · feat: analyze a single upload with three real vision models and review cues together** Linux REAL_VISION=1 pytest -q passed 110 tests. Typecheck, build, 3 web tests and Chromium with and without models passed. Combined browser run produced 3 overlays and a temporary route review.
 
 - **2026-12-17 · feat: measure per-class segmentation support and errors on pinned ADE validation data** 115 backend tests passed with REAL_VISION=1. Ten-image evaluation at docs/evaluation/ade10.json includes 2,289,286 labeled pixels. Only one sidewalk-positive image.
+
+- **2026-12-17 · feat: show image-plane sidewalk, road and step coverage for each YOLOS box** 117 backend tests including real CPU models, 3 web tests, typecheck, build and Chromium with and without models passed. car_street smoke linked a truck box with 4.98% sidewalk and 14.59% road label coverage.

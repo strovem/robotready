@@ -100,3 +100,5 @@ Check off only when acceptance tests have actually run. If a gate cannot pass, m
 - **2026-12-17 · feat: analyze a single upload with three real vision models and review cues together** Single-frame combined analysis and partial results shipped. Next evaluate visual cues on licensed labeled imagery.
 
 - **2026-12-17 · feat: measure per-class segmentation support and errors on pinned ADE validation data** Reproduced pooled and per-class metrics. Independent urban labels and calibrated depth still missing.
+
+- **2026-12-17 · feat: show image-plane sidewalk, road and step coverage for each YOLOS box** Numbered boxes and semantic area shares shipped. Ground contact, physical clearance and curb localization remain unknown.

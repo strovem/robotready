@@ -200,12 +200,22 @@ class SegFormerONNXProvider:
         rgb_image, width, height, img_format = validate_image_bytes(raw_bytes)
         pred_ids, max_probs, id2label, elapsed_ms = self.predict(rgb_image)
         colors = np.zeros((*pred_ids.shape, 4), dtype=np.uint8)
+        grid = np.zeros(pred_ids.shape, dtype=np.uint8)
         for i in np.unique(pred_ids):
             label = id2label[int(i)].lower()
-            if label in POTENTIAL_OBSTACLE_LABELS:
+            if label == "sidewalk":
+                grid[pred_ids == i] = 1
+                colors[pred_ids == i] = (25, 170, 230, 155)
+            elif label == "road":
+                grid[pred_ids == i] = 2
+                colors[pred_ids == i] = (140, 80, 200, 145)
+            elif label in {"stairs", "stairway", "step"}:
+                grid[pred_ids == i] = 3
+                colors[pred_ids == i] = (255, 220, 20, 175)
+            elif label in POTENTIAL_OBSTACLE_LABELS:
                 colors[pred_ids == i] = (242, 81, 45, 145)
             elif label in PEDESTRIAN_SURFACE_LABELS:
-                colors[pred_ids == i] = (25, 170, 230, 140)
+                colors[pred_ids == i] = (135, 145, 155, 110)
         rgb_image.thumbnail((800, 800))
         overlay = Image.alpha_composite(rgb_image.convert("RGBA"),
             Image.fromarray(colors).resize(rgb_image.size, Image.Resampling.NEAREST))
@@ -281,7 +291,7 @@ class SegFormerONNXProvider:
             ),
         )
 
-        return VisionAnalysisResult(
+        result = VisionAnalysisResult(
             provider_name=self.provider_name,
             is_mock=False,
             overlay_png=png(overlay),
@@ -304,3 +314,5 @@ class SegFormerONNXProvider:
             metric_dimensions_extracted={"width_m": None, "slope_pct": None, "step_m": None},
             raw_persisted=False,
         )
+        result._surface_grid = grid
+        return result

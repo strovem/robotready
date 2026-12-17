@@ -58,6 +58,7 @@ with sync_playwright() as p:
             if mode == "combined":
                 expect(find("#vision-result-box img")).to_have_count(3)
                 expect(find("#vision-result-box")).to_contain_text("3/3 model")
+                expect(find("#vision-result-box")).to_contain_text("Nesne kutusundaki yüzey payları")
             expect(find("#vision-result-box")).to_contain_text("GERÇEK MODEL")
             page.click("#vision-result-box button")
             expect(find("#vision-result-box")).to_contain_text("Katı senaryo")

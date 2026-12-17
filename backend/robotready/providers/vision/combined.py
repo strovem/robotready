@@ -4,6 +4,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
+from .spatial import BoxCoverage, box_coverage
 from .base import (InvalidImageInputError, VisionAnalysisResult,
                    VisionProviderUnavailableError, validate_image_bytes)
 
@@ -13,6 +14,7 @@ Mode = Literal["real", "detector", "depth"]
 class CombinedAnalysis(BaseModel):
     results: dict[Mode, VisionAnalysisResult]
     skipped: dict[Mode, str]
+    box_coverage: list[BoxCoverage] | None
     surface_cues: list[str]
     obstacle_cues: list[str]
 
@@ -46,7 +48,13 @@ def combine(raw, providers, enabled) -> CombinedAnalysis:
 
     if not results:
         raise VisionProviderUnavailableError("No real model produced a result")
+    coverage = None
+    if "real" in results and "detector" in results:
+        grid = results["real"]._surface_grid
+        if grid is not None:
+            coverage = box_coverage(grid, results["detector"].boxes)
     return CombinedAnalysis(
+        box_coverage=coverage,
         results=results, skipped=skipped,
         surface_cues=sorted({c for r in results.values() for c in r.pedestrian_surface_cues}),
         obstacle_cues=sorted({c for r in results.values() for c in r.potential_obstacle_cues}),

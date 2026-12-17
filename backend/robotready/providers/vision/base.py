@@ -16,7 +16,7 @@ from io import BytesIO
 from typing import Any, Protocol, Literal
 
 from PIL import Image, UnidentifiedImageError
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, PrivateAttr
 
 from robotready.models import Evidence
 
@@ -62,6 +62,8 @@ class VisionAnalysisResult(BaseModel):
     image_format: str
     inferred_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     overlay_png: str | None = None
+    # Per-result semantic grid, never serialized or shared across requests.
+    _surface_grid: Any = PrivateAttr(default=None)
     inference_time_ms: float = Field(ge=0.0)
     boxes: list[ObjectBox] = Field(default_factory=list)
     detected_classes: list[DetectedClassSummary]
