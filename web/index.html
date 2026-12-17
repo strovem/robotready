@@ -30,6 +30,18 @@
           <select id="dataset-select"></select>
         </div>
 
+        <details id="import-panel" hidden>
+          <summary>GeoJSON içe aktar</summary>
+          <form id="geo-import">
+            <p>Yalnızca kullanım hakkınız olan, kişisel veri içermeyen WGS84 LineString ağlarını yükleyin. Sentetik veri yüklemeyin.</p>
+            <label>Veri adı<input name="name" required maxlength="100"></label>
+            <label>Lisans<input name="license_id" required maxlength="100"></label>
+            <label>Kaynak ve atıf<input name="attribution" required maxlength="300"></label>
+            <label>Dosya<input type="file" name="file" required accept=".geojson,.json"></label>
+            <button>İçe aktar ve seç</button>
+            <output id="geo-message" role="status"></output>
+          </form>
+        </details>
         <div id="dataset-meta" class="meta-box"></div>
 
         <div class="field-group">
@@ -63,6 +75,16 @@
         <label><input type="checkbox" id="coverage"> Kapsam katmanı · mor eksik, turkuaz tam, kesikli belirsiz</label>
         <button id="matrix">Profil matrisi</button>
         <div id="matrix-result" class="study" aria-live="polite"></div>
+        <div class="actions" id="navigation" role="group" aria-label="Harita görünümü">
+          <button data-move="in" aria-label="Yakınlaştır">+</button>
+          <button data-move="out" aria-label="Uzaklaştır">−</button>
+          <button data-move="west" aria-label="Batı">←</button>
+          <button data-move="north" aria-label="Kuzey">↑</button>
+          <button data-move="south" aria-label="Güney">↓</button>
+          <button data-move="east" aria-label="Doğu">→</button>
+          <button data-move="reset">Tümü</button>
+          <output id="zoom">1×</output>
+        </div>
         <div id="graph-container" class="graph-container"></div>
 
         <div class="table-wrapper">

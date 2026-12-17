@@ -13,6 +13,9 @@ with sync_playwright() as p:
     find = page.locator
     expect(find("#segment-table-body tr")).to_have_count(11)
     page.check("#coverage")
+    page.click("[data-move=in]")
+    expect(find("#graph-container svg")).to_have_attribute("viewBox", "190 115 380 230")
+    page.click("[data-move=reset]")
     page.click("#matrix")
     expect(find("#matrix-result tr")).to_have_count(12)
     page.click("#review")
@@ -36,7 +39,7 @@ with sync_playwright() as p:
     page.select_option("#end-node-select", "N_ISLAND_2")
     page.click("#plan-route-btn")
     expect(find("#route-result-box")).to_contain_text("NO_PATH")
-    page.click(".controls-panel summary")
+    page.click("details:has(#profile-editor) summary")
     page.fill("#profile-editor [name=name]", "Browser fixture")
     page.click("#profile-editor button")
     expect(find("#profile-summary")).to_contain_text("Browser fixture")
@@ -52,6 +55,12 @@ with sync_playwright() as p:
             expect(find("#vision-result-box")).to_contain_text("GERÇEK MODEL")
             page.click("#vision-result-box button")
             expect(find("#vision-result-box")).to_contain_text("Katı senaryo")
+    page.click("#import-panel summary")
+    for key in ["name", "license_id", "attribution"]:
+        page.fill(f"#geo-import [name={key}]", "CC0 shared example")
+    page.set_input_files("#geo-import [name=file]", sample.parents[1] / "geo_samples/sample_pedestrian_micro_network.geojson")
+    page.click("#geo-import button")
+    expect(find("#provenance-banner")).to_contain_text("CC0 shared example")
     page.set_viewport_size({"width":390, "height":844})
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     assert not errors, errors

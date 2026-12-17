@@ -37,3 +37,5 @@ This file tracks runtime, tooling, network, or test issues encountered during au
 - **2026-12-17 · fix: retain explicit zero measurements and reject ambiguous direction flags** Falsy fallback erased level surfaces. String false had implied verification.
 
 - **2026-12-17 · feat: apply user-associated vision cautions to temporary evidence-aware routes** Location is user asserted. Off-path objects may cause conservative exclusions. Malformed coordinate pairs now return 400.
+
+- **2026-12-17 · feat: add keyboard map navigation and attributed GeoJSON import to Studio** Browser selector originally opened first disclosure after import panel was added. Scoped test to profile editor.

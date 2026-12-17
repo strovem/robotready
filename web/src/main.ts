@@ -189,6 +189,21 @@ const refreshStudio = studio(() => state.selectedSegmentId, ids => {
   renderGraph();
 });
 
+let zoom = 1, x = 0, y = 0;
+
+function navigate(move: string) {
+  if (move === "in") zoom = Math.min(8, zoom * 2);
+  if (move === "out") zoom = Math.max(1, zoom / 2);
+  if (move === "reset") zoom = 1;
+  const limit = (1-1/zoom)/2;
+  const bound = (v:number) => Math.min(limit, Math.max(-limit,v));
+  x = bound(x + (move === "east" ? 1 : move === "west" ? -1 : 0)/(4*zoom));
+  y = bound(y + (move === "south" ? 1 : move === "north" ? -1 : 0)/(4*zoom));
+  el("zoom").textContent = zoom + "×";
+  document.querySelector("#graph-container svg")?.setAttribute("viewBox",
+    [760*(limit+x),460*(limit+y),760/zoom,460/zoom].join(" "));
+}
+
 function renderGraph(): void {
   const container = el<HTMLDivElement>("graph-container");
   const startSel = el<HTMLSelectElement>("start-node-select");
@@ -207,6 +222,7 @@ function renderGraph(): void {
       void selectSegment(segmentId);
     },
   });
+  navigate("keep");
 }
 
 async function selectSegment(segmentId: string): Promise<void> {
@@ -374,6 +390,7 @@ async function loadDatasetAndAssessments(resetNodes: boolean): Promise<void> {
   renderProvenanceBanner();
   renderProfileSummary();
   if (resetNodes) {
+    navigate("reset");
     populateNodeSelectors();
   }
   refreshStudio();
@@ -407,6 +424,7 @@ async function loadVisionPanelStatus(): Promise<void> {
       box.textContent = "Salt okunur demo · Görsel yükleme ve profil oluşturma kapalı.";
       return;
     }
+    el("import-panel").hidden = false;
     const real = st.real_provider;
     modeSelect.options[1].disabled = !st.depth_provider.available;
     const badge = real.available
@@ -540,6 +558,30 @@ async function bootstrap(): Promise<void> {
       void loadDatasetAndAssessments(false);
     });
 
+    document.querySelectorAll<HTMLButtonElement>("#navigation button").forEach(button => {
+      button.onclick = () => navigate(button.dataset.move!);
+    });
+    const form = el<HTMLFormElement>("geo-import");
+    form.onsubmit = async event => {
+      event.preventDefault();
+      const fields = new FormData(form);
+      const file = fields.get("file") as File;
+      const message = el("geo-message");
+      try {
+        if (file.size > 5*1024*1024) throw Error("Dosya 5 MB sınırını aşıyor");
+        const imported = await requestJson<DatasetSummary>("/v1/datasets/import-geojson", {
+          method:"POST",headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({dataset_id:"geo_"+Date.now(), name:fields.get("name"),
+            attribution:fields.get("attribution"),license_id:fields.get("license_id"),
+            geojson:JSON.parse(await file.text())})
+        });
+        state.datasets.push(imported);
+        dsSelect.add(new Option("[İÇE AKTARILAN] "+imported.name, imported.dataset_id));
+        dsSelect.value = imported.dataset_id;
+        dsSelect.dispatchEvent(new Event("change"));
+        message.textContent = imported.segment_count+" segment yüklendi.";
+      } catch (err) {message.textContent=String(err);}
+    };
     el("coverage").onchange = renderGraph;
     for (const id of ["start-node-select","end-node-select","route-mode-select"]) {
       el(id).onchange = () => {

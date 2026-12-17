@@ -92,7 +92,7 @@ export function renderLocalGeometryGraph(
   const svg = createSvgEl("svg", {
     viewBox: `0 0 ${width} ${height}`,
     class: "network-svg",
-    role: "img",
+    role: "group",
     "aria-label": "Yerel geometri tabanlı yaya ağı grafiği",
   });
 
