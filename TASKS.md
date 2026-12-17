@@ -136,3 +136,5 @@ Check off only when acceptance tests have actually run. If a gate cannot pass, m
 - **2026-12-17 · feat(map): surface paved survey corridors and shared paths with Copernicus context** Check municipal geometry licensing and obtain edge-level measurements for shortlisted paths.
 
 - **2026-12-17 · feat(map): inspect licensed Eskişehir photos and link local vision notes to nearby paths** Need current and independently verified street-level coverage. Public archive is historical and not representative.
+
+- **2026-12-17 · feat(map): link segment endpoints and midpoint to manual Street View review** Implemented optional external panorama inspection with endpoint and midpoint URL checks. Corridor clearance remains unverified.

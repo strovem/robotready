@@ -1,5 +1,6 @@
 """Exercise visible Leaflet controls and pointer picking against the packaged OSM network."""
 import os
+from urllib.parse import parse_qs, urlsplit
 from pathlib import Path
 from playwright.sync_api import expect
 
@@ -68,6 +69,25 @@ def exercise(page, url):
     page.mouse.click(*positions[0])
     expect(find("#report")).to_contain_text("Veri güveni")
     expect(find("#report")).to_contain_text("OpenStreetMap")
+    page.click("#street-view summary")
+    links = find("#street-view a")
+    expect(links).to_have_count(3)
+    points = []
+    for link in links.all():
+        expect(link).to_be_visible()
+        expect(link).to_have_attribute("rel", "noopener noreferrer")
+        expect(link).to_have_attribute("target", "_blank")
+        url_parts = urlsplit(link.get_attribute("href"))
+        assert url_parts[:3] == ("https", "www.google.com", "/maps/@")
+        params = parse_qs(url_parts.query)
+        assert set(params) == {"api", "map_action", "viewpoint"}
+        assert params["api"] == ["1"] and params["map_action"] == ["pano"]
+        lat, lon = map(float, params["viewpoint"][0].split(","))
+        assert 39.7 < lat < 39.9 and 30.4 < lon < 30.7
+        points.append((lat, lon))
+    assert points[0] != points[2]
+    for a, mid, b in zip(*points):
+        assert abs(mid - (a + b) / 2) < 0.00001
     page.click("#area")
     x,y=positions[0]
     page.mouse.click(x-75,y-45)

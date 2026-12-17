@@ -85,3 +85,5 @@ This file tracks runtime, tooling, network, or test issues encountered during au
 - **2026-12-17 · feat(map): surface paved survey corridors and shared paths with Copernicus context** Original filter missed 128 shared edges. Neighbourhood elevation includes buildings and cannot resolve curbs.
 
 - **2026-12-17 · feat(map): inspect licensed Eskişehir photos and link local vision notes to nearby paths** Remote thumbnails failed browser TLS validation. Package the licensed originals of the analysed thumbnails and verify hashes. Corrected the GPS fixture location after the initial test returned zero hits.
+
+- **2026-12-17 · feat(map): link segment endpoints and midpoint to manual Street View review** Nearest panorama can be indoors or on another street. Check capture date and location before interpreting the scene. No coverage inferred from link availability.

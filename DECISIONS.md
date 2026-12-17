@@ -112,3 +112,5 @@ This file records autonomous architectural, data-governance, and implementation 
 - **2026-12-17 · feat(map): surface paved survey corridors and shared paths with Copernicus context** Explicitly pedestrian-designated cycleways qualify for inspection. Keep survey leads separate from scores and DSM separate from slope.
 
 - **2026-12-17 · feat(map): inspect licensed Eskişehir photos and link local vision notes to nearby paths** RTree and point-to-line proximity propose up to ten candidates within 25 m. Local notes require explicit association. Neither notes nor historical detections affect compatibility.
+
+- **2026-12-17 · feat(map): link segment endpoints and midpoint to manual Street View review** Use keyless Maps URLs on user click only. No Google imagery ingestion, evidence writes or score changes.

@@ -7,6 +7,10 @@
 
 ## Türkiye haritası
 
+**Street View ile ön inceleme** — Haritada bir yaya kesimine tıklayın. **Google Street View ile incele** bölümünde iki uçtan birini veya orta noktayı açın. Yalnızca bağlantıya tıkladığınızda o noktanın koordinatları Google’a iletilir. [Maps URLs](https://developers.google.com/maps/documentation/urls/get-started) için API anahtarı gerekmez.
+
+Google en yakın panoramayı seçer. Çekim yoksa veya yanlış sokak, iç mekân ya da karşı kaldırım görünüyorsa kesimi değerlendirmeyin. Çekim tarihini ve kavşakları kontrol edin. Rampa, daralma veya park edilmiş araçlar nerede ölçüm gerekebileceğini gösterebilir. Görüntüden net genişlik, eğim veya basamak yüksekliği doğrulanamaz. Studio görüntüleri indirmez, analiz etmez ve kararları değiştirmez. [Google kullanım kuralları](https://about.google/brand-resource-center/products-and-services/geo-guidelines) uyarınca Street View ekran görüntülerini fotoğraf analizine yüklemeyin veya bunlardan harita verisi üretmeyin.
+
 [Fotoğraf arşivi ve GPS ile kesim inceleme](PHOTO_EVIDENCE_TR.md) · Kamera konumu tek başına geçiş kanıtı sayılmaz.
 
 [Harita araştırması ve örnek yollar](MAP_SOURCES_TR.md) · Eskişehir pilotunda **İnceleme adaylarını keşfet** düğmesiyle mor kesikli yolları inceleyin. Copernicus katmanı yalnızca yüzey yüksekliğini gösterir.

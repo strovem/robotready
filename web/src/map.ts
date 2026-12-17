@@ -426,11 +426,35 @@ async function inspect(e: Edge) {
   current = e.id;
   const id = inspection,
     out = $("report");
-  highlights.addLayer(
-    L.polyline(e.path, { weight: 8, color: "#007cbe", interactive: false }),
-  );
+  const selected = L.polyline(e.path, {
+    weight: 8, color: "#007cbe", interactive: false,
+  });
+  highlights.addLayer(selected);
   const tag = add(out, "p", layers[e.layer][0] + " · " + dist(e.length));
   tag.style.fontWeight = "bold";
+  const review = add(out, "details", "");
+  review.id = "street-view";
+  add(review, "summary", "Google Street View ile incele");
+  add(
+    review, "small",
+    "Bağlantıya tıkladığınızda seçilen noktanın koordinatları Google’a gönderilir. " +
+    "En yakın çekim başka bir sokakta veya iç mekânda olabilir. Tarihi ve kaldırımın hangi tarafta olduğunu kontrol edin.",
+  );
+  const links = add(review, "div", "");
+  const points = [
+    ["İlk uç", L.latLng(e.path[0])],
+    ["Orta nokta", selected.getCenter()],
+    ["Diğer uç", L.latLng(e.path.at(-1)!)],
+  ] as const;
+  for (const [label, point] of points) {
+    const url = new URL("https://www.google.com/maps/@");
+    url.search = new URLSearchParams({
+      api: "1", map_action: "pano",
+      viewpoint: point.lat.toFixed(7) + "," + point.lng.toFixed(7),
+    }).toString();
+    sourceLink(links, label + " ↗", url.href);
+  }
+  add(review, "small", "Rampa, daralma ve engellere bakın. Görüntü ölçüm sağlamaz ve uyumluluk puanını etkilemez.");
   const noteKey = dataset + "/" + e.id,
     note = notes.get(noteKey);
   if (note) {
