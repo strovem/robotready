@@ -36,6 +36,8 @@ jobs:
           python -m robotready.providers.vision.benchmark
       - run: pytest -q
         working-directory: backend
+      - run: python -m robotready.cli --profile narrow_robot_v1 --start N_HUB --end N_DEST_A
+        working-directory: backend
       - run: pip install playwright==1.62.0 && playwright install --with-deps chromium
       - run: |
           python -m uvicorn robotready.api.app:app --app-dir backend --port 8765 &

@@ -360,8 +360,9 @@ summary {cursor:pointer; font-weight:650; color:#115e59}
   .top-bar h1 {flex-wrap:wrap}
 }
 .study button[aria-pressed=true] {background:#115e59; color:white}
-#geo-import label, #geo-import input, #geo-message {display:block; width:100%; margin:.5rem 0}
-#geo-import input {padding:.4rem; border:1px solid #94a3b8; border-radius:.35rem}
+#geo-import label, #geo-import input, #geo-message,
+#osm-bbox-import label, #osm-bbox-import input, #osm-message {display:block; width:100%; margin:.5rem 0}
+#geo-import input, #osm-bbox-import input {padding:.4rem; border:1px solid #94a3b8; border-radius:.35rem}
 #navigation button {min-width:2rem; padding:.35rem .55rem}
 
 #evaluation {border-block:1px solid var(--border); padding:.75rem 0}

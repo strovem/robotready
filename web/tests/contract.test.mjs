@@ -125,9 +125,48 @@ test("renderLocalGeometryGraph projects WGS84 coordinates and handles click/keyb
   assert.equal(clickedId, "S01");
 });
 
-test("index.html and main.js preserve synthetic and non-metric disclaimers", () => {
+test("index.html and main.js preserve synthetic, non-metric, and OSM bbox disclaimers", () => {
   const html = readFileSync(resolve(distDir, "index.html"), "utf-8");
   assert.ok(html.includes("RobotReady"));
   assert.ok(html.includes("null kalır"));
   assert.ok(html.includes("/assets/main.js"));
+  assert.ok(html.includes('id="osm-bbox-import"'));
+  assert.ok(html.includes("sidewalk=*"));
+
+  const mainJs = readFileSync(resolve(distDir, "assets/main.js"), "utf-8");
+  assert.ok(mainJs.includes("postImportOsmBbox"));
+  assert.ok(mainJs.includes("fetchVisionCompliance"));
+});
+
+test("M8 compliance and OSM bbox API helpers encode requests and handle fallbacks", async () => {
+  const calls = [];
+  globalThis.fetch = async (url, init) => {
+    calls.push({ url: String(url), init });
+    if (String(url) === "/v1/vision/compliance") {
+      return { ok: false, status: 404, statusText: "Not Found", async json() { return {}; } };
+    }
+    return {
+      ok: true,
+      status: 200,
+      statusText: "OK",
+      async json() {
+        return { dataset_id: "osm_test", segment_count: 4 };
+      },
+    };
+  };
+
+  const { fetchVisionCompliance, postImportOsmBbox } = await import("../dist/assets/api.js");
+  assert.equal(await fetchVisionCompliance(), null);
+
+  const imported = await postImportOsmBbox({
+    dataset_id: "osm_test",
+    name: "Test Micro",
+    min_lon: 28.9775,
+    min_lat: 41.0078,
+    max_lon: 28.9785,
+    max_lat: 41.0086,
+  });
+  assert.equal(imported.dataset_id, "osm_test");
+  assert.equal(calls[1].url, "/v1/datasets/import-osm-bbox");
+  assert.equal(calls[1].init.method, "POST");
 });

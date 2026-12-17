@@ -109,6 +109,25 @@ def fetch_osm_bbox(
     return payload
 
 
+def has_unmapped_sidewalk_tag(tags: Mapping[str, Any]) -> bool:
+    """Return True when a road carries an unmapped sidewalk=* tag without foot prohibition."""
+    foot = str(tags.get("foot", "")).strip().lower()
+    access = str(tags.get("access", "")).strip().lower()
+    if foot in ("no", "private", "use_sidepath") or access in ("no", "private"):
+        return False
+
+    sidewalk = str(tags.get("sidewalk", "")).strip().lower()
+    side_vals = [
+        str(tags.get(key, "")).strip().lower()
+        for key in ("sidewalk:both", "sidewalk:left", "sidewalk:right")
+    ]
+    if sidewalk == "separate" or "separate" in side_vals:
+        return False
+    if sidewalk in ("both", "left", "right", "yes"):
+        return True
+    return any(val in ("yes", "designated", "permissive") for val in side_vals)
+
+
 def _osm_pedestrian_allowed(tags: Mapping[str, Any]) -> tuple[bool | None, str | None]:
     foot = str(tags.get("foot", "")).strip().lower()
     access = str(tags.get("access", "")).strip().lower()
@@ -122,8 +141,21 @@ def _osm_pedestrian_allowed(tags: Mapping[str, Any]) -> tuple[bool | None, str |
         return True, None
 
     sidewalk = str(tags.get("sidewalk", "")).strip().lower()
-    if sidewalk in ("both", "left", "right", "yes", "separate"):
-        return True, None
+    side_vals = [
+        str(tags.get(key, "")).strip().lower()
+        for key in ("sidewalk:both", "sidewalk:left", "sidewalk:right")
+    ]
+    if sidewalk == "separate" or "separate" in side_vals:
+        return (
+            None,
+            "OSM sidewalk=separate indicates sidewalk is mapped as a separate footway; carriageway passability unverified.",
+        )
+
+    if has_unmapped_sidewalk_tag(tags):
+        return (
+            None,
+            "OSM road with sidewalk tag (not separately mapped); included as unknown candidate segment requiring verification.",
+        )
 
     return (
         None,
@@ -243,7 +275,21 @@ def import_osm_json_elements(
         if surface_type is None and highway == "steps":
             surface_type = "stairs"
 
-        width_val = parse_metric_length_m(tags.get("width"))
+        if highway in EXPLICIT_PEDESTRIAN_HIGHWAYS:
+            width_val = parse_metric_length_m(tags.get("width"))
+        else:
+            sidewalk_widths = [
+                parsed
+                for key in (
+                    "sidewalk:width",
+                    "sidewalk:both:width",
+                    "sidewalk:left:width",
+                    "sidewalk:right:width",
+                )
+                if (parsed := parse_metric_length_m(tags.get(key))) is not None
+                and parsed > 0.0
+            ]
+            width_val = min(sidewalk_widths) if sidewalk_widths else None
         if width_val is not None and width_val <= 0.0:
             width_val = None
         slope_val = parse_abs_slope_pct(tags.get("incline"))
@@ -300,8 +346,12 @@ def import_osm_json_elements(
                     directed=directed,
                     direction_uncertain=oneway not in ("yes", "1", "true", "-1", "no", "0", "false"),
                     infrastructure_tags={k: str(tags[k]) for k in (
-                        "highway", "footway", "crossing", "kerb", "surface", "smoothness",
-                        "step_count", "barrier", "oneway:foot", "lit", "tactile_paving"
+                        "highway", "footway", "sidewalk", "sidewalk:both",
+                        "sidewalk:left", "sidewalk:right", "sidewalk:width",
+                        "sidewalk:both:width", "sidewalk:left:width",
+                        "sidewalk:right:width", "crossing", "kerb", "surface",
+                        "smoothness", "step_count", "barrier", "oneway:foot",
+                        "lit", "tactile_paving",
                     ) if k in tags},
                     pedestrian_allowed=ped_allowed,
                     hard_blocked_obstruction=hard_obs,

@@ -265,3 +265,13 @@ python scripts/verify_package.py $paket.FullName
 ```
 
 Doğrulama yalnızca güvenilen yerel paketler için uygundur. SHA-256 sağlama toplamı bozulmayı tespit eder, yayıncı kimliğini kanıtlamaz. Denetim boş bir model diziniyle geçici bir sunucu açar, 8765 doluyken başka bir yerel port seçildiğini, paneli ve deney verilerini sınar. Windows CMD betiklerinin satır sonlarını kontrol eder. Windows üzerinde çift tıklayarak başlatmanın ayrıca sınanması gerekir. Paket Python yorumlayıcısı içermez.
+
+---
+
+## v0.5 Unified Core Ek Uç Noktaları ve OSM Kaldırım Politikası
+
+- `POST /v1/datasets/import-osm-bbox`: Kenar başına en fazla `0.005°` WGS84 mikro-bölgeyi OpenStreetMap 0.6 API'sinden (`ODbL-1.0`) canlı içe aktarır (`split_edges=True` kavşak korumalı).
+- **Ayrı Çizilmemiş `sidewalk=*` Yollar:** `osm_importer.py` ve PBF aktarıcısı (`city.py`) üzerinde `sidewalk=both|left|right|yes` taşıyan yollar artık yok sayılmaz veya otomatik uyumlu varsayılmaz; `pedestrian_allowed=None` (`status="unknown"`) aday segment olarak eklenir ve taşıt yolu genişliği (`width=*`) kaldırım genişliğiymiş gibi kopyalanmaz (`GET /v1/routes/evidence-gaps` ile incelenebilir).
+- `GET /v1/vision/compliance` & `POST /v1/vision/audit-privacy`: Tüm görsel sağlayıcıların (SegFormer ticari olmayan araştırma, YOLOS/Depth Anything Apache-2.0, Mock simüle ve sunucu politikasıyla kapalı modlar) lisans durumunu ve KVKK/GDPR kişi/araç ipucu denetim özetini döner (`persists_raw_uploads=False`).
+- `Dockerfile`: Zorunlu `--mount=type=secret,id=ca` bağımlılığı kaldırılarak standart `docker build -t robotready:studio .` komutuyla taşınabilir hale getirilmiştir.
+- **Yol Haritası:** `v0.5 Unified Core` → `v0.6 AI Intelligence` → `v0.7 Physics Engine` → `v0.8 Urban Intelligence` → `v0.9 RobotReady Studio` → `v1.0 Validated Platform` (`docs/ROADMAP.md`).

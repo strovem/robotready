@@ -8,7 +8,9 @@ import {
   fetchProfiles,
   fetchSegmentAssessment,
   fetchSegmentsWithAssessments,
+  fetchVisionCompliance,
   fetchVisionStatus,
+  postImportOsmBbox,
   postRoute,
   postVisionAnalyze,
 } from "./api.js";
@@ -418,7 +420,10 @@ async function loadVisionPanelStatus(): Promise<void> {
   const box = el<HTMLDivElement>("vision-status-box");
   const modeSelect = el<HTMLSelectElement>("vision-mode-select");
   try {
-    const st = await fetchVisionStatus();
+    const [st, compliance] = await Promise.all([
+      fetchVisionStatus(),
+      fetchVisionCompliance().catch(() => null),
+    ]);
     state.visionStatus = st;
     if (st.public_demo) {
       el("profile-editor").parentElement!.hidden = true;
@@ -455,6 +460,9 @@ async function loadVisionPanelStatus(): Promise<void> {
         modeSelect.dispatchEvent(new Event("change"));
       }
     }
+    const complianceNote = compliance
+      ? `<div><small>Ticari uyumluluk — SegFormer: ${compliance.real_provider_compliance.commercial_deployment_allowed ? "İzinli" : "Ticari kullanım kısıtlı"} · YOLOS/Depth: ${compliance.detector_provider_compliance.commercial_deployment_allowed || compliance.depth_provider_compliance.commercial_deployment_allowed ? "Apache-2.0" : "Kısıtlı/Kapalı"} · KVKK: harici yükleme yok</small></div>`
+      : "";
     box.innerHTML = `
       <div>${badge} <strong>${escapeHtml(real.model_id)}</strong></div>
       ${real.available ? "" : researchDisabled ? "<p>Araştırma ağırlıkları sunucu ayarıyla kapalı.</p>" : `<p>${escapeHtml(real.reason ?? "Model yüklenemedi")} · Sunucuda vision bağımlılıklarını ve araştırma modelini kurun (setup_model --weights-only).</p>`}
@@ -465,6 +473,7 @@ async function loadVisionPanelStatus(): Promise<void> {
         ? "<p><strong>Yalnızca simülasyon kullanılabilir.</strong> Gerçek model çalışmıyor.</p>" : ""}
       ${!st.detector_provider.available || !st.depth_provider.available
         ? "<p>Windows paketinde Modeller-Kontrol.cmd ile durumu kontrol edin. YOLOS ve Depth Anything kurulumu için Modeller-Kur.cmd dosyasını çalıştırıp paneli yeniden başlatın.</p>" : ""}
+      ${complianceNote}
       <div><small>Ham yüklemeler kalıcı saklanmaz (persists_raw_uploads=${String(st.persists_raw_uploads)})</small></div>
     `;
   } catch (err) {
@@ -656,6 +665,30 @@ async function bootstrap(): Promise<void> {
         dsSelect.dispatchEvent(new Event("change"));
         message.textContent = imported.segment_count+" segment yüklendi.";
       } catch (err) {message.textContent=String(err);}
+    };
+    const osmForm = el<HTMLFormElement>("osm-bbox-import");
+    osmForm.onsubmit = async (event) => {
+      event.preventDefault();
+      const fields = new FormData(osmForm);
+      const message = el("osm-message");
+      message.textContent = "OSM mikro-bölge indiriliyor...";
+      try {
+        const imported = await postImportOsmBbox({
+          dataset_id: String(fields.get("dataset_id") ?? "").trim(),
+          name: String(fields.get("name") ?? "").trim(),
+          min_lon: Number(fields.get("min_lon")),
+          min_lat: Number(fields.get("min_lat")),
+          max_lon: Number(fields.get("max_lon")),
+          max_lat: Number(fields.get("max_lat")),
+        });
+        state.datasets.push(imported);
+        dsSelect.add(new Option("[İÇE AKTARILAN] " + imported.name, imported.dataset_id));
+        dsSelect.value = imported.dataset_id;
+        dsSelect.dispatchEvent(new Event("change"));
+        message.textContent = `${imported.segment_count} OSM segmenti (${imported.license_id}) yüklendi.`;
+      } catch (err) {
+        message.textContent = String(err);
+      }
     };
     el("coverage").onchange = renderGraph;
     for (const id of ["start-node-select","end-node-select","route-mode-select"]) {

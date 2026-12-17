@@ -31,7 +31,7 @@
         </div>
 
         <details id="import-panel" hidden>
-          <summary>GeoJSON içe aktar</summary>
+          <summary>GeoJSON / OSM mikro-bölge içe aktar</summary>
           <form id="geo-import">
             <p>Yalnızca kullanım hakkınız olan, kişisel veri içermeyen WGS84 LineString ağlarını yükleyin. Sentetik veri yüklemeyin.</p>
             <label>Veri adı<input name="name" required maxlength="100"></label>
@@ -40,6 +40,18 @@
             <label>Dosya<input type="file" name="file" required accept=".geojson,.json"></label>
             <button>İçe aktar ve seç</button>
             <output id="geo-message" role="status"></output>
+          </form>
+          <hr />
+          <form id="osm-bbox-import">
+            <p>Canlı OpenStreetMap mikro-bölgesi içe aktar (ODbL-1.0 · kenar ≤ 0.005°). Kaldırımı ayrı çizilmemiş <code>sidewalk=*</code> yolları bilinmeyen aday segment olarak eklenir ve doğrulama gerektirir.</p>
+            <label>Veri kümesi kimliği<input name="dataset_id" required maxlength="100" placeholder="osm_micro_area"></label>
+            <label>Veri adı<input name="name" required maxlength="120" placeholder="OSM Mikro-Bölge"></label>
+            <label>Batı (min_lon)<input name="min_lon" type="number" step="any" required value="28.9775"></label>
+            <label>Güney (min_lat)<input name="min_lat" type="number" step="any" required value="41.0078"></label>
+            <label>Doğu (max_lon)<input name="max_lon" type="number" step="any" required value="28.9785"></label>
+            <label>Kuzey (max_lat)<input name="max_lat" type="number" step="any" required value="41.0086"></label>
+            <button type="submit">OSM mikro-bölgeyi içe aktar</button>
+            <output id="osm-message" role="status"></output>
           </form>
         </details>
         <div id="dataset-meta" class="meta-box"></div>

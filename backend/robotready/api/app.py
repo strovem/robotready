@@ -25,6 +25,10 @@ from robotready.core.pareto import (
     compute_profile_readiness_matrix,
     find_alternative_routes,
 )
+from robotready.core.custom_profiles import (
+    OSMBboxImportRequest,
+    import_osm_bbox_to_dataset,
+)
 from robotready.core.energy import EnergyScenario, estimate
 from robotready.core.profiles import get_default_profiles
 from robotready.core.route import evaluate_dataset_segments, plan_route
@@ -39,6 +43,7 @@ from robotready.models import (
     DatasetMode, DatasetSummary,
     Evidence,
     PedestrianNetworkDataset,
+    ProfileSourceType,
     RobotProfile,
     RouteMode,
     RouteResult,
@@ -55,7 +60,10 @@ from robotready.providers.geo.geojson_importer import (
     import_geojson_pedestrian_network,
     load_sample_geojson_dataset,
 )
-from robotready.providers.geo.osm_importer import load_imported_osm_dataset
+from robotready.providers.geo.osm_importer import (
+    OSMProviderUnavailableError,
+    load_imported_osm_dataset,
+)
 from robotready.providers.geo.synthetic import load_synthetic_dataset
 from robotready.providers.storage.sqlite_store import (
     RobotReadySQLiteStore,
@@ -77,6 +85,13 @@ from robotready.providers.vision.combined import CombinedAnalysis, combine
 from robotready.providers.vision.detector import Detector
 from robotready.providers.vision.depth import DepthProvider
 from robotready.providers.vision.mock_provider import MockVisionProvider
+from robotready.providers.vision.privacy import (
+    PERSONAL_AND_VEHICLE_CUE_LABELS,
+    LicenseComplianceReport,
+    PrivacyAuditSummary,
+    audit_vision_privacy,
+    check_vision_license_compliance,
+)
 from robotready.providers.vision.segformer_onnx import SegFormerONNXProvider
 
 
@@ -153,6 +168,35 @@ class GeoJSONImportRequest(BaseModel):
     license_id: str = Field(min_length=1)
     attribution: str = Field(min_length=1)
     geojson: dict[str, Any]
+
+
+class ProfileCreatePayload(RobotProfile):
+    source_type: ProfileSourceType = ProfileSourceType.HYPOTHETICAL
+    provenance: str = Field(
+        default="User-defined hypothetical profile via RobotReady API/UI",
+        min_length=1,
+    )
+
+
+class VisionPrivacyPolicy(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    persists_raw_uploads: bool = False
+    max_upload_bytes: int
+    external_cloud_upload: bool = False
+    flagged_cue_classes: list[str]
+
+
+class VisionComplianceResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    public_demo: bool
+    research_enabled: bool
+    real_provider_compliance: LicenseComplianceReport
+    detector_provider_compliance: LicenseComplianceReport
+    depth_provider_compliance: LicenseComplianceReport
+    mock_provider_compliance: LicenseComplianceReport
+    privacy_policy: VisionPrivacyPolicy
 
 
 def load_available_datasets() -> dict[str, PedestrianNetworkDataset]:
@@ -273,7 +317,8 @@ def create_app(
         return profiles_by_id[profile_id]
 
     @app.post("/v1/profiles", status_code=201)
-    def add_profile(profile: RobotProfile) -> RobotProfile:
+    def add_profile(payload: ProfileCreatePayload) -> RobotProfile:
+        profile = RobotProfile.model_validate(payload.model_dump())
         if not re.fullmatch(r"[\w.-]{1,128}", profile.id) or profile.id in {"__proto__", "constructor", "prototype"}:
             raise HTTPException(422, "Invalid local profile ID")
         if profile.source_type != "hypothetical":
@@ -349,6 +394,21 @@ def create_app(
 
         if dataset.dataset_id in builtins:
             raise HTTPException(409, "Reserved dataset ID")
+        sqlite_store.save_dataset(dataset)
+        area_index.cache_clear()
+        return DatasetSummary.from_dataset(dataset)
+
+    @app.post("/v1/datasets/import-osm-bbox", response_model=DatasetSummary)
+    def import_osm_bbox_dataset(request: OSMBboxImportRequest) -> DatasetSummary:
+        if request.dataset_id in builtins:
+            raise HTTPException(409, "Reserved dataset ID")
+        try:
+            dataset = import_osm_bbox_to_dataset(request)
+        except OSMProviderUnavailableError as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
         sqlite_store.save_dataset(dataset)
         area_index.cache_clear()
         return DatasetSummary.from_dataset(dataset)
@@ -611,7 +671,9 @@ def create_app(
                     status_code=400,
                     detail=route.explanation or "Invalid start_node or end_node for route.",
                 )
-        profiles_arg = [selected_profile] if selected_profile is not None else None
+        profiles_arg = (
+            [selected_profile] if selected_profile is not None else list(profiles_by_id.values())
+        )
         markdown = generate_markdown_audit_report(
             dataset,
             profiles=profiles_arg,
@@ -652,6 +714,27 @@ def create_app(
             "max_upload_bytes": MAX_UPLOAD_BYTES,
             "persists_raw_uploads": False,
         }
+
+    @app.get("/v1/vision/compliance", response_model=VisionComplianceResponse)
+    def vision_compliance() -> VisionComplianceResponse:
+        return VisionComplianceResponse(
+            public_demo=public,
+            research_enabled=allow_research,
+            real_provider_compliance=check_vision_license_compliance(describe("real")),
+            detector_provider_compliance=check_vision_license_compliance(describe("detector")),
+            depth_provider_compliance=check_vision_license_compliance(describe("depth")),
+            mock_provider_compliance=check_vision_license_compliance(describe("mock")),
+            privacy_policy=VisionPrivacyPolicy(
+                persists_raw_uploads=False,
+                max_upload_bytes=MAX_UPLOAD_BYTES,
+                external_cloud_upload=False,
+                flagged_cue_classes=sorted(PERSONAL_AND_VEHICLE_CUE_LABELS),
+            ),
+        )
+
+    @app.post("/v1/vision/audit-privacy", response_model=PrivacyAuditSummary)
+    def vision_audit_privacy(result: VisionAnalysisResult) -> PrivacyAuditSummary:
+        return audit_vision_privacy(result)
 
     def read_image(file: UploadFile) -> bytes:
         raw_bytes = file.file.read(MAX_UPLOAD_BYTES + 1)

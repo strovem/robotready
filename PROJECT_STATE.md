@@ -1,6 +1,6 @@
 # Current project state
 
-Active branch dev/evidence-studio. See the chronological entries below and docs/ROADMAP.md. Local CPU models remain optional. No deployment, field validation or manufacturer verification.
+Unified v0.5 Core (`integration/v0.5-unified-core` -> `main`). See the chronological entries below and `docs/ROADMAP.md`. Local CPU models remain optional. No cloud deployment, field validation or manufacturer verification.
 
 ## Historical M7 snapshot
 
@@ -182,3 +182,22 @@ Append dated entries with milestone, files changed, commands executed, outcomes,
 - **2026-12-17 · feat: diagnose disconnected, blocked and evidence-limited corridors without changing routes** 146 backend tests, 3 frontend tests, typecheck, build and two Chromium runs passed. Monaco produced a blocked example and a 205-gap evidence-limited example, both no_path.
 
 - **2026-12-17 · build: package a clean committed Studio dashboard and verify a fresh ZIP offline** Two independent packages of 2c4830d matched byte-for-byte on Linux. Tested SHA-256, extraction into a path with spaces, CRLF launchers, port fallback, dashboard and evaluation without weights.
+
+### 2026-12-17 — Milestone v0.5 (Unified Core)
+- **Milestone:** v0.5 — Unified Core (Consolidation of `dev/evidence-studio` + `main` M8)
+- **Integration Branch:** `integration/v0.5-unified-core` -> `main` after pre-merge local + GitHub Chromium CI gate
+- **Independent Verification of `dev/evidence-studio` (`563e244`) Baseline:**
+  - `cd web && npm run typecheck && npm run build && npm test` -> `3 passed, 0 failed`
+  - `cd backend && pytest -v` -> `143 passed, 3 skipped` (optional Depth Anything / YOLOS weights not cached locally)
+  - `urban_report` verification on `docs/evaluation/urban_counts.jsonl` -> verified 470 paired images (`sidewalk` ADE IoU `57.14%` vs Cityscapes `34.35%`; `road` ADE IoU `80.05%` vs Cityscapes `70.98%`)
+- **Unified v0.5 Files Created/Updated:**
+  - Backend core & providers: `backend/robotready/core/custom_profiles.py`, `backend/robotready/providers/geo/osm_importer.py`, `backend/robotready/providers/geo/city.py`, `backend/robotready/providers/vision/privacy.py`, `backend/robotready/api/app.py`
+  - Studio UI & tests: `web/index.html`, `web/src/types.ts`, `web/src/api.ts`, `web/src/main.ts`, `web/src/styles.css`, `web/tests/contract.test.mjs`
+  - Infra & backend tests: `Dockerfile`, `.github/workflows/verify.yml`, `backend/tests/test_custom_profiles.py`, `backend/tests/test_vision_privacy.py`, `backend/tests/test_ci_workflow.py`, `backend/tests/test_unified_v05.py`
+  - Docs: `docs/ROADMAP.md`, `TASKS.md`, `DECISIONS.md`, `PROJECT_STATE.md`, `README.md`
+- **Unified Pre-Merge Commands & Verified Outcomes:**
+  - `cd web && npm run typecheck && npm run build && npm test` -> `4 passed, 0 failed`
+  - `cd backend && pytest -v` -> `160 passed, 3 skipped in 10.12s`
+  - `cd backend && python3 -m robotready.cli --profile narrow_robot_v1 --start N_HUB --end N_DEST_A` -> exit `0` (`['S01', 'S02', 'S05']`, `454.0 m`, cost `607.37`, Rule `0.2.0-exp`)
+  - `cd backend && python3 -m robotready.providers.vision.urban_report ../docs/evaluation/urban_counts.jsonl` -> exit `0` (`470` images verified)
+- **Next Ticket:** `v0.6 — AI Intelligence` (commercially licensed multi-model CV weights, calibrated evidence fusion, and bulk field-survey ingestion/validation schemas).

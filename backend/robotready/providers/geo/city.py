@@ -14,7 +14,24 @@ from robotready.core.route import evaluate_dataset_segments, plan_route
 from robotready.models import RouteMode
 from robotready.providers.storage.sqlite_store import RobotReadySQLiteStore
 from .area import AreaIndex
-from .osm_importer import EXPLICIT_PEDESTRIAN_HIGHWAYS, import_osm_json_elements
+from .osm_importer import (
+    EXPLICIT_PEDESTRIAN_HIGHWAYS,
+    MOTOR_ONLY_HIGHWAYS,
+    has_unmapped_sidewalk_tag,
+    import_osm_json_elements,
+)
+
+
+def is_pedestrian_or_sidewalk_candidate_way(tags) -> bool:
+    """Return True for explicit pedestrian ways or roads carrying unmapped sidewalk=* tags."""
+    highway = str(tags.get("highway", "")).strip().lower()
+    if not highway:
+        return False
+    if highway in EXPLICIT_PEDESTRIAN_HIGHWAYS:
+        return True
+    if highway in MOTOR_ONLY_HIGHWAYS:
+        return False
+    return has_unmapped_sidewalk_tag(tags)
 
 
 def load_pbf(path: Path, source: str):
@@ -30,7 +47,7 @@ def load_pbf(path: Path, source: str):
                     if k in obj.tags}
             if tags:
                 annotations[obj.id] = tags
-        elif obj.is_way() and obj.tags.get("highway") in EXPLICIT_PEDESTRIAN_HIGHWAYS:
+        elif obj.is_way() and is_pedestrian_or_sidewalk_candidate_way(obj.tags):
             if obj.tags.get("area") == "yes":
                 omitted["area"] += 1
                 continue

@@ -17,3 +17,12 @@ Clean Python 3.12.14 lock install (two unpinned transitives), Node 24.22.3 npm c
 - Non-root read-only Docker image 4953faf02630 served /, /health and /v1/vision/status with HTTP 200. No weights included by design. No remote deployment or remote CI run.
 - Next research gate requires commercially cleared segmentation weights and representative licensed pedestrian labels for curb, crossing, pavement defects, motion and usable area. Validate calibration and false exclusions before expanding beyond user-associated scenarios. Single images cannot establish motion.
 - Next engineering gates are topology and memory tests on licensed city extracts, multi-user persistence and authentication, session profile lifecycle, and turning envelopes with reliable junction geometry. Current area index is bounded but graph construction, matrix and full map rendering remain in memory. The graph benchmark is a synthetic chain. The energy input is a scenario parameter. No manufacturer or field certification.
+
+## Unified Urban Robotics Intelligence Platform Roadmap (v0.5–v1.0)
+
+- **[x] v0.5 — Unified Core:** Lossless consolidation of `dev/evidence-studio` (31 commits) and `main` M8 into a single `main` codebase (`integration/v0.5-unified-core` gate): OSM `sidewalk=*` unmapped road candidate policy (`pedestrian_allowed=None`, carriageway `width` never copied as sidewalk width), live OSM micro-bbox API & Studio form (`POST /v1/datasets/import-osm-bbox`), multi-provider KVKK & license compliance endpoints (`GET /v1/vision/compliance`, `POST /v1/vision/audit-privacy`), portable `Dockerfile`, and unified CI (`.github/workflows/verify.yml`).
+- **[ ] v0.6 — AI Intelligence:** Commercially licensed multi-model CV weights, calibrated evidence fusion, and bulk field-survey observation ingestion/validation schemas (no physical fieldwork yet).
+- **[ ] v0.7 — Physics Engine:** Grade-, mass-, and payload-aware energy envelope, turning radius / ground clearance checks, and junction / crossing / kerb node geometry constraints.
+- **[ ] v0.8 — Urban Intelligence:** City-scale sidewalk & evidence-gap analytics, batch OSM/PBF + survey reconciliation workflows, and automated quality/calibration reporting.
+- **[ ] v0.9 — RobotReady Studio:** Interactive MapLibre GL / high-scale vector Studio frontend for city networks without browser SVG bottlenecks.
+- **[ ] v1.0 — Validated Platform:** Multi-user persistence, role-based auth/governance, real field ground-truth validation campaign, and production SLAs.

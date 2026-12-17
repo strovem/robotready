@@ -118,3 +118,11 @@ Check off only when acceptance tests have actually run. If a gate cannot pass, m
 - **2026-12-17 · feat: diagnose disconnected, blocked and evidence-limited corridors without changing routes** Added a separate strict diagnostic and JSON checklist. Preserve profile limits, directed links, parallel choices and evidence IDs.
 
 - **2026-12-17 · build: package a clean committed Studio dashboard and verify a fresh ZIP offline** Release tooling versioned. Native Windows shell execution and independent field validation remain outstanding.
+
+## Unified Platform Roadmap (v0.5–v1.0)
+- [x] **v0.5 — Unified Core:** Losslessly consolidate `dev/evidence-studio` research core and `main` M8 modules via `integration/v0.5-unified-core`; add OSM `sidewalk=*` unknown candidate policy without carriageway-width fabrication (`osm_importer.py`, `city.py`), `POST /v1/datasets/import-osm-bbox` + Studio `#osm-bbox-import`, multi-provider KVKK/license compliance (`GET /v1/vision/compliance`, `POST /v1/vision/audit-privacy`), extended `ProfileCreatePayload` on `POST /v1/profiles`, portable `Dockerfile`, and unified CI (`.github/workflows/verify.yml`).
+- [ ] **v0.6 — AI Intelligence:** Commercially licensed CV model weights, cross-model evidence fusion, and bulk field-survey ingestion/validation schemas.
+- [ ] **v0.7 — Physics Engine:** Grade/mass/payload energy model, turning envelope & ground clearance checks, and junction/crossing transitions.
+- [ ] **v0.8 — Urban Intelligence:** City-scale corridor & gap analytics and survey reconciliation workflows.
+- [ ] **v0.9 — RobotReady Studio:** High-scale MapLibre GL interactive geospatial Studio.
+- [ ] **v1.0 — Validated Platform:** Multi-user persistence/auth, field ground-truth calibration, and production benchmarks.

@@ -1,12 +1,15 @@
 import type {
   DatasetSummary,
+  OSMBboxImportPayload,
   PedestrianNetworkDataset,
+  PrivacyAuditSummary,
   RobotProfile,
   RouteMode,
   RouteResult,
   SegmentAssessmentResponse,
   SegmentsListResponse,
   VisionAnalysisResult,
+  VisionComplianceResponse,
   VisionStatusResponse,
 } from "./types.js";
 
@@ -19,7 +22,7 @@ export class ApiError extends Error {
   }
 }
 
-export async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
+async function requestJsonImpl<T>(url: string, init?: RequestInit): Promise<T> {
   const response = await fetch(url, init);
   if (!response.ok) {
     let detail = `${response.status} ${response.statusText}`;
@@ -36,6 +39,8 @@ export async function requestJson<T>(url: string, init?: RequestInit): Promise<T
   return (await response.json()) as T;
 }
 
+export const requestJson = requestJsonImpl;
+
 export async function fetchProfiles() {
   return requestJson<{ profiles: RobotProfile[]; profile_storage:string }>("/v1/profiles");
 }
@@ -48,6 +53,16 @@ export async function fetchDatasets(): Promise<DatasetSummary[]> {
 export async function fetchDataset(datasetId: string): Promise<PedestrianNetworkDataset> {
   const q = new URLSearchParams({ dataset_id: datasetId });
   return requestJson<PedestrianNetworkDataset>(`/v1/dataset?${q.toString()}`);
+}
+
+export async function postImportOsmBbox(
+  payload: OSMBboxImportPayload
+): Promise<DatasetSummary> {
+  return requestJson<DatasetSummary>("/v1/datasets/import-osm-bbox", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
 }
 
 export async function fetchSegmentsWithAssessments(
@@ -85,6 +100,27 @@ export async function postRoute(params: {
 
 export async function fetchVisionStatus(): Promise<VisionStatusResponse> {
   return requestJson<VisionStatusResponse>("/v1/vision/status");
+}
+
+export async function fetchVisionCompliance(): Promise<VisionComplianceResponse | null> {
+  const response = await fetch("/v1/vision/compliance");
+  if (response.status === 404 || response.status === 501 || response.status === 503) {
+    return null;
+  }
+  if (!response.ok) {
+    throw new ApiError(response.status, `${response.status} ${response.statusText}`);
+  }
+  return (await response.json()) as VisionComplianceResponse;
+}
+
+export async function postVisionPrivacyAudit(
+  result: VisionAnalysisResult
+): Promise<PrivacyAuditSummary> {
+  return requestJson<PrivacyAuditSummary>("/v1/vision/audit-privacy", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(result),
+  });
 }
 
 export async function postVisionAnalyze(

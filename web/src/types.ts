@@ -247,3 +247,48 @@ export interface VisionAnalysisResult {
   };
   raw_persisted: boolean;
 }
+
+export interface OSMBboxImportPayload {
+  dataset_id: string;
+  name: string;
+  min_lon: number;
+  min_lat: number;
+  max_lon: number;
+  max_lat: number;
+  split_edges?: boolean;
+}
+
+export interface LicenseComplianceReport {
+  provider_name: string;
+  model_id: string;
+  weight_license: string;
+  is_mock: boolean;
+  research_eval_allowed: boolean;
+  commercial_deployment_allowed: boolean;
+  action_required_for_commercial: string;
+}
+
+export interface VisionPrivacyPolicy {
+  persists_raw_uploads: boolean;
+  max_upload_bytes: number;
+  external_cloud_upload: boolean;
+  flagged_cue_classes: string[];
+}
+
+export interface VisionComplianceResponse {
+  public_demo: boolean;
+  research_enabled: boolean;
+  real_provider_compliance: LicenseComplianceReport;
+  detector_provider_compliance: LicenseComplianceReport;
+  depth_provider_compliance: LicenseComplianceReport;
+  mock_provider_compliance: LicenseComplianceReport;
+  privacy_policy: VisionPrivacyPolicy;
+}
+
+export interface PrivacyAuditSummary {
+  contains_personal_or_vehicle_cues: boolean;
+  flagged_classes: string[];
+  flagged_pixel_fraction: number;
+  raw_persisted: boolean;
+  privacy_recommendation: string;
+}
