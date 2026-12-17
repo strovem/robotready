@@ -8,8 +8,9 @@ explicitly labeled simulated test stubs (`MockVisionProvider`).
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
 from fastapi import FastAPI, File, HTTPException, Query, UploadFile
 from fastapi.responses import FileResponse
@@ -28,10 +29,18 @@ from robotready.models import (
     RouteResult,
     ScoreResult,
     Segment,
+    SourceType,
 )
-from robotready.providers.geo.geojson_importer import load_sample_geojson_dataset
+from robotready.providers.geo.geojson_importer import (
+    import_geojson_pedestrian_network,
+    load_sample_geojson_dataset,
+)
 from robotready.providers.geo.osm_importer import load_imported_osm_dataset
 from robotready.providers.geo.synthetic import load_synthetic_dataset
+from robotready.providers.storage.sqlite_store import (
+    RobotReadySQLiteStore,
+    RouteAuditRecord,
+)
 from robotready.providers.vision.base import (
     MAX_UPLOAD_BYTES,
     InvalidImageInputError,
@@ -87,6 +96,17 @@ class RouteRequest(BaseModel):
     dataset_id: str = Field(default="synthetic_urban_grid_v0_1", min_length=1)
 
 
+class GeoJSONImportRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    dataset_id: str = Field(min_length=1)
+    name: str = Field(min_length=1)
+    description: str = Field(default="User-imported permitted GeoJSON pedestrian network")
+    license_id: str = Field(min_length=1)
+    attribution: str = Field(min_length=1)
+    geojson: dict[str, Any]
+
+
 def load_available_datasets() -> dict[str, PedestrianNetworkDataset]:
     """Load synthetic fixture plus any available local GeoJSON / cached OSM datasets."""
     datasets: dict[str, PedestrianNetworkDataset] = {}
@@ -109,12 +129,18 @@ def load_available_datasets() -> dict[str, PedestrianNetworkDataset]:
 
 def create_app(
     vision_provider: VisionProvider | None = None,
+    store: RobotReadySQLiteStore | None = None,
 ) -> FastAPI:
     """Construct the RobotReady FastAPI application."""
     real_vision: VisionProvider = (
         vision_provider if vision_provider is not None else SegFormerONNXProvider()
     )
     mock_vision = MockVisionProvider()
+    sqlite_store = (
+        store
+        if store is not None
+        else RobotReadySQLiteStore(os.environ.get("ROBOTREADY_DB_PATH", ":memory:"))
+    )
 
     app = FastAPI(
         title="RobotReady Decision-Support API",
@@ -125,8 +151,14 @@ def create_app(
         ),
     )
 
-    def _get_dataset_or_404(dataset_id: str) -> PedestrianNetworkDataset:
+    def _all_datasets() -> dict[str, PedestrianNetworkDataset]:
         datasets = load_available_datasets()
+        for persisted in sqlite_store.list_datasets():
+            datasets[persisted.dataset_id] = persisted
+        return datasets
+
+    def _get_dataset_or_404(dataset_id: str) -> PedestrianNetworkDataset:
+        datasets = _all_datasets()
         if dataset_id not in datasets:
             raise HTTPException(
                 status_code=404,
@@ -142,7 +174,7 @@ def create_app(
 
     @app.get("/health")
     def health() -> dict[str, object]:
-        datasets = load_available_datasets()
+        datasets = _all_datasets()
         profiles = get_default_profiles()
         return {
             "status": "ok",
@@ -161,7 +193,7 @@ def create_app(
 
     @app.get("/v1/datasets")
     def list_datasets() -> dict[str, list[DatasetSummary]]:
-        datasets = load_available_datasets()
+        datasets = _all_datasets()
         summaries = [
             DatasetSummary(
                 dataset_id=ds.dataset_id,
@@ -177,6 +209,37 @@ def create_app(
             for ds in datasets.values()
         ]
         return {"datasets": summaries}
+
+    @app.post("/v1/datasets/import-geojson", response_model=DatasetSummary)
+    def import_geojson_dataset(request: GeoJSONImportRequest) -> DatasetSummary:
+        try:
+            dataset = import_geojson_pedestrian_network(
+                request.geojson,
+                dataset_id=request.dataset_id,
+                name=request.name,
+                description=request.description,
+                source_type=SourceType.MANUAL,
+                source_reference=f"api://geojson-import/{request.dataset_id}",
+                license_id=request.license_id,
+                attribution=request.attribution,
+                dataset_mode=DatasetMode.IMPORTED,
+                is_synthetic=False,
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+        sqlite_store.save_dataset(dataset)
+        return DatasetSummary(
+            dataset_id=dataset.dataset_id,
+            name=dataset.name,
+            description=dataset.description,
+            dataset_mode=dataset.dataset_mode,
+            is_synthetic=dataset.is_synthetic,
+            attribution=dataset.attribution,
+            license_id=dataset.license_id,
+            node_count=len(dataset.nodes),
+            segment_count=len(dataset.segments),
+        )
 
     @app.get("/v1/dataset", response_model=PedestrianNetworkDataset)
     def get_dataset(
@@ -253,13 +316,21 @@ def create_app(
     def compute_route(request: RouteRequest) -> RouteResult:
         dataset = _get_dataset_or_404(request.dataset_id)
         profile = _get_profile_or_404(request.profile_id)
-        return plan_route(
+        result = plan_route(
             dataset,
             start_node=request.start_node,
             end_node=request.end_node,
             profile=profile,
             mode=request.mode,
         )
+        sqlite_store.record_route_audit(dataset, result)
+        return result
+
+    @app.get("/v1/audit/routes")
+    def list_route_audits(
+        limit: int = Query(default=50, ge=1, le=500),
+    ) -> dict[str, list[RouteAuditRecord]]:
+        return {"audits": sqlite_store.list_route_audits(limit=limit)}
 
     @app.get("/v1/vision/status")
     def vision_status() -> dict[str, object]:

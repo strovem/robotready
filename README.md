@@ -1,4 +1,4 @@
-# RobotReady (v0.1 — M0–M5 Teknik MVP)
+# RobotReady (v0.2 — M0–M6)
 
 **RobotReady**, kentsel yaya segmentlerinin farklı tekerlekli servis/teslimat robotu profilleriyle fiziksel ve operasyonel uyumluluğunu değerlendirmek üzere tasarlanan, üretici bağımsız, kanıt-tabanlı bir karar destek prototipidir.
 
@@ -23,21 +23,26 @@ robotready/
 │   │   ├── core/
 │   │   │   ├── profiles.py           # İki hipotetik robot profili
 │   │   │   ├── score.py              # Saf deterministik skorlayıcı (M1)
-│   │   │   └── route.py              # Strict NetworkX Dijkstra rota çözücü (M1)
+│   │   │   ├── route.py              # Strict NetworkX Dijkstra rota çözücü (M1)
+│   │   │   └── calibration.py        # Yer gerçeği kalibrasyon & ağırlık duyarlılık analizi (M6)
 │   │   ├── providers/
 │   │   │   ├── geo/
 │   │   │   │   ├── synthetic.py      # 10 düğüm, 11 segment sentetik test ağı
 │   │   │   │   ├── geometry.py       # WGS84 CRS doğrulama & haversine metrik mesafe
 │   │   │   │   ├── geojson_importer.py
 │   │   │   │   └── osm_importer.py   # Politika uyumlu mikro-OSM içe aktarıcı (ODbL-1.0)
+│   │   │   ├── terrain.py            # Ölçek kısıtlı arazi/eğim/basamak adaptörü (M6)
+│   │   │   ├── network.py            # Kanıt-tabanlı bağlantı gözlem adaptörü (M6)
+│   │   │   ├── storage/
+│   │   │   │   └── sqlite_store.py   # SQLite yerel veri & rota denetim deposu (M6)
 │   │   │   └── vision/
 │   │   │       ├── base.py           # Yükleme sınırları (<=5MB) & kanıt sözleşmesi
 │   │   │       ├── mock_provider.py  # Açıkça etiketli test mock sağlayıcısı
 │   │   │       ├── segformer_onnx.py # CPU SegFormer-B0 ONNX çıkarım sağlayıcısı
 │   │   │       └── setup_model.py    # 4.4 MB ONNX ağırlık + 5 görsel değerlendirme betiği
 │   │   └── api/
-│   │       └── app.py                # FastAPI HTTP uç noktaları + statik dashboard sunumu
-│   └── tests/                        # 49 otomatik backend testi
+│   │       └── app.py                # FastAPI HTTP uç noktaları + statik dashboard + denetim API
+│   └── tests/                        # 53 otomatik backend testi
 ├── web/                              # Tip güvenli TypeScript + SVG yerel geometri paneli
 │   ├── package.json / tsconfig.json / scripts/build.mjs
 │   ├── index.html / src/ (types.ts, api.ts, graph_renderer.ts, main.ts, styles.css)

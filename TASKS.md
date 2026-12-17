@@ -45,4 +45,9 @@ Check off only when acceptance tests have actually run. If a gate cannot pass, m
 **Gate:** supported local demo works from instructions; blockers disclosed; no cloud bill/deployment by default.
 
 ## Backlog after MVP
-Field/ground truth collection when user approves, calibration/validation, deployment governance and accessibility audit, reliable network measurements, terrain provider, PostGIS persistence, mobile scanner, external stakeholders and commercial evaluation. Do not begin now.
+- [x] **M6 — Post-MVP Engineering Core (Calibration, Terrain/Network Adapters & SQLite Store):**
+  - [x] Ground-truth calibration & weight sensitivity analyzer (`core/calibration.py`).
+  - [x] Terrain observation adapter rejecting regional raster DEM for curb height / short-segment slopes (`providers/terrain.py`) and connectivity observation adapter (`providers/network.py`).
+  - [x] Local SQLite dataset persistence & route audit trail (`providers/storage/sqlite_store.py`) wired to `GET /v1/audit/routes` and `POST /v1/datasets/import-geojson`.
+  - [x] Automated unit & API integration tests (`tests/test_m6_extensions.py`).
+- Remaining deferred items: actual field ground-truth collection with user permission, commercial vision weight replacement, deployment governance & accessibility audit, mobile scanner, and external stakeholder evaluation.

@@ -1,13 +1,13 @@
 # Current project state
 
 - Project: RobotReady
-- Baseline: v0.1 MVP complete (M0–M5)
-- Status: All MVP milestones (M0–M5) complete and verified locally; post-MVP backlog deferred.
-- Scope: technical MVP only; field work and commercial presentation deferred.
-- Current milestone: M5 complete (MVP finished)
-- Next action: Post-MVP engineering backlog only upon explicit user approval (commercial vision checkpoint swap, ground-truth calibration, spatial persistence).
-- Decisions: modular Python monolith (`robotready`) with Pydantic v2, NetworkX, FastAPI, SegFormer-B0 ONNX (CPU), ODbL-1.0 OSM micro-importer, and strict-TypeScript local SVG geometry dashboard (`web/dist`); zero mandatory paid keys, GPUs, or external tiles.
-- Tests executed: backend `pytest -v` (`49 passed`), frontend `npm run typecheck && npm run build && npm test` (`3 passed`), CLI `python3 -m robotready.cli` (`exit 0`), live Uvicorn HTTP smoke test on `127.0.0.1:8765` (passed).
+- Baseline: v0.2 M6 post-MVP engineering core implemented
+- Status: M0–M6 complete, verified, and pushed to `github.com/strovem/robotready`.
+- Scope: technical prototype + calibration/adapter/persistence engineering core; field campaign and commercial launch deferred.
+- Current milestone: M6 complete
+- Next action: Field survey calibration or commercial vision checkpoint swap when explicitly requested by user.
+- Decisions: modular Python monolith (`robotready`) with Pydantic v2, NetworkX, FastAPI, SegFormer-B0 ONNX (CPU), ODbL-1.0 OSM micro-importer, TypeScript local SVG dashboard (`web/dist`), ground-truth calibration & ±20% weight sensitivity evaluator, terrain/connectivity adapters, and SQLite dataset + route audit persistence.
+- Tests executed: backend `pytest -v` (`53 passed in 4.50s`), frontend `npm run typecheck && npm run build && npm test` (`3 passed`), CLI `python3 -m robotready.cli` (`exit 0`).
 - Model weights installed: `Xenova/segformer-b0-finetuned-ade-512-512` quantized ONNX (`4.4 MB`, rev `d3e5499fa8701ff0453ca940a8dfeae39b2f1504`, upstream `nvidia/segformer-b0-finetuned-ade-512-512` non-commercial research license) in gitignored `models/weights/segformer_b0_ade20k/`.
 - Real data imported: `osm_sultanahmet_pedestrian_v1` (28 nodes, 22 ways, ODbL-1.0) + local `geojson_sample_micro_v1` (CC0-1.0) + 5 authorized vision evaluation samples (`data/manifests/vision_manifest.json`).
 - Known limitations: SegFormer weights are non-commercial research licensed; vision evaluation is qualitative only (no precision/recall); monocular imagery yields null metric dimensions; demo profiles/weights are hypothetical; no field validation.
@@ -92,3 +92,14 @@ Append dated entries with milestone, files changed, commands executed, outcomes,
   - Live Uvicorn HTTP smoke test on `127.0.0.1:8765` -> verified `/`, `/health`, `/v1/profiles`, `/v1/datasets`, `/v1/segments/S01/assessment`, `POST /v1/routes`, `/v1/vision/status`
 - **Blockers:** None (known limitations and non-commercial SegFormer license explicitly disclosed).
 - **Next ticket:** Post-MVP backlog only upon explicit user request.
+
+### 2026-12-16 — GitHub Push & Milestone M6 (Post-MVP Engineering Core)
+- **Milestone:** GitHub repository push + M6 (Calibration, Terrain/Network Adapters & SQLite Store)
+- **Files created/updated:**
+  - Core & Adapters: `backend/robotready/core/calibration.py`, `backend/robotready/providers/terrain.py`, `backend/robotready/providers/network.py`, `backend/robotready/providers/storage/__init__.py`, `backend/robotready/providers/storage/sqlite_store.py`, `backend/robotready/api/app.py`
+  - Tests & Docs: `backend/tests/test_m6_extensions.py`, `.gitignore`, `TASKS.md`, `PROJECT_STATE.md`, `DECISIONS.md`, `README.md`
+- **Commands executed & outcomes:**
+  - `create_github_repository` + `git push -u origin main` -> created and pushed `https://github.com/strovem/robotready`
+  - `pytest -v` (in `/home/antigravity/backend`) -> `53 passed in 4.50s`
+- **Blockers:** None.
+- **Next ticket:** Field calibration with user-authorized survey data or commercial vision checkpoint upgrade.

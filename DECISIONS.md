@@ -22,3 +22,8 @@ This file records autonomous architectural, data-governance, and implementation 
 - **Offline-First Local SVG Geometry Renderer:** Built a pure TypeScript + Vite dashboard using an interactive SVG coordinate-projected geometry renderer with zoom/pan, node/segment inspection, keyboard navigation, and dataset/profile switching rather than relying on external map tiles that could break offline or trigger bulk tile policy issues.
 - **Pure TypeScript (`NodeNext` ESM) Static Build:** Because the host environment blocks `esbuild` postinstall scripts (`npm install-scripts`), `web/scripts/build.mjs` compiles strict TypeScript (`tsc`) directly into browser-native ES modules (`web/dist/assets/*.js`) with zero runtime bundler dependency.
 - **Static Serving via FastAPI:** Compiled TypeScript bundle (`web/dist`) is mounted directly by FastAPI at `/` so one local command serves both UI and `/v1/*` API cleanly.
+
+## M6 Decisions (Calibration, Terrain/Network Adapters & SQLite Store)
+- **Scale-Restricted Terrain Adapter:** Enforces `MASTER_PLAN.md` Module 3 by rejecting `regional_raster_dem` for curb step measurements (`step_m`), coarse resolutions (`> 1.0 m`), or short segments (`< 30 m`), requiring `terrestrial_lidar` or `calibrated_inclinometer` observations.
+- **Provenance Separation in Adapters:** Both terrain and connectivity adapters reject attaching non-synthetic observations onto `SourceType.SYNTHETIC` segments to preserve synthetic/real separation.
+- **Zero-Dependency Local Persistence:** `RobotReadySQLiteStore` uses Python's built-in `sqlite3` (default `:memory:`, configurable via `ROBOTREADY_DB_PATH`) to persist imported GeoJSON datasets and route audit trails without requiring PostGIS/Docker yet.
