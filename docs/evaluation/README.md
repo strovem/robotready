@@ -31,3 +31,14 @@ python -m pip install pyarrow==20.0.0
 python -m robotready.providers.vision.setup_model --weights-only
 python -m robotready.providers.vision.evaluate_ade /path/to/validation-00000-of-00001.parquet
 ```
+
+## Local SQLite catalog performance
+
+Monaco sample, 8,106 nodes, 8,500 segments, source and attribution in [monaco.json](monaco.json). Measured sequential FastAPI TestClient calls on a shared Linux CPU with no model weights available. Two separate copies of the same pre-catalog database, one warmup request per endpoint followed by ten measured requests. The first catalog call includes one-time migration. Health follows the catalog requests. No network, route search or browser timing is included.
+
+| Endpoint | Before first (ms) | After first (ms) | Before warm median (ms) | After warm median (ms) |
+|---|---:|---:|---:|---:|
+| /v1/datasets | 508.43 | 692.27 | 275.30 | 4.02 |
+| /health | 284.99 | 4.19 | 257.84 | 3.65 |
+
+The old implementation decoded all stored networks on every list or health request. The new catalog pays a one-time indexing cost for old rows and stores summaries transactionally on new writes. Run `python benchmark_catalog.py /path/to/city.sqlite` from backend to repeat on a temporary SQLite snapshot. For a before comparison run the script with the backend from f602516. These measurements do not establish city routing or production throughput.

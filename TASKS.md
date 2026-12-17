@@ -110,3 +110,5 @@ Check off only when acceptance tests have actually run. If a gate cannot pass, m
 - **2026-12-17 · feat: compare one-way route energy with explicit charge and reserve scenarios** Linked battery Wh and nominal or high consumption scenarios. No manufacturer assumptions or terrain model.
 
 - **2026-12-17 · feat: preserve hypothetical robot profiles across upgrades and SQLite restarts** Portable 64 KiB profile JSON and opt-in SQLite persistence. Default remains in-memory.
+
+- **2026-12-17 · perf: index SQLite graph summaries and isolate private networks from public demos** Added reproducible snapshot benchmark and migration tests. Direct, area, route, matrix and list visibility checks covered.

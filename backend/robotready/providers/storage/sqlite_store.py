@@ -16,7 +16,7 @@ from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict
 
-from robotready.models import PedestrianNetworkDataset, RobotProfile, RouteMode, RouteResult, RouteStatus
+from robotready.models import DatasetSummary, PedestrianNetworkDataset, RobotProfile, RouteMode, RouteResult, RouteStatus
 
 
 class RouteAuditRecord(BaseModel):
@@ -62,6 +62,18 @@ class RobotReadySQLiteStore:
                     payload_json TEXT NOT NULL,
                     saved_at TEXT NOT NULL
                 );
+                CREATE TABLE IF NOT EXISTS dataset_catalog (
+                    dataset_id TEXT PRIMARY KEY,
+                    summary_json TEXT NOT NULL
+                );
+                CREATE TRIGGER IF NOT EXISTS invalidate_catalog_update
+                AFTER UPDATE ON datasets BEGIN
+                    DELETE FROM dataset_catalog WHERE dataset_id=OLD.dataset_id;
+                END;
+                CREATE TRIGGER IF NOT EXISTS invalidate_catalog_delete
+                AFTER DELETE ON datasets BEGIN
+                    DELETE FROM dataset_catalog WHERE dataset_id=OLD.dataset_id;
+                END;
                 CREATE TABLE IF NOT EXISTS local_profiles (
                     profile_id TEXT PRIMARY KEY,
                     payload_json TEXT NOT NULL
@@ -122,7 +134,7 @@ class RobotReadySQLiteStore:
     def save_dataset(self, dataset: PedestrianNetworkDataset) -> None:
         now_iso = datetime.now(timezone.utc).isoformat()
         payload_json = dataset.model_dump_json()
-        with self._lock:
+        with self._lock, self._conn:
             self._conn.execute(
                 """
                 INSERT INTO datasets (
@@ -148,7 +160,48 @@ class RobotReadySQLiteStore:
                     now_iso,
                 ),
             )
-            self._conn.commit()
+            self._cache_summary(dataset)
+
+    def _cache_summary(self, dataset: PedestrianNetworkDataset) -> DatasetSummary:
+        summary = DatasetSummary.from_dataset(dataset)
+        self._conn.execute(
+            "INSERT OR REPLACE INTO dataset_catalog VALUES (?, ?)",
+            (dataset.dataset_id, summary.model_dump_json()),
+        )
+        return summary
+
+    def dataset_ids(self, allowed: set[str] | None = None) -> list[str]:
+        if allowed is not None and not allowed:
+            return []
+        with self._lock:
+            return [row[0] for row in self._conn.execute(
+                "SELECT dataset_id FROM datasets ORDER BY saved_at, dataset_id"
+            ) if allowed is None or row[0] in allowed]
+
+    def catalog(self, allowed: set[str] | None = None) -> list[DatasetSummary]:
+        """Backfill pre-catalog databases one permitted graph at a time."""
+        if allowed is not None and not allowed:
+            return []
+        result = []
+        with self._lock, self._conn:
+            rows = self._conn.execute(
+                """SELECT d.dataset_id,c.summary_json FROM datasets d
+                   LEFT JOIN dataset_catalog c USING(dataset_id) ORDER BY d.saved_at, d.dataset_id"""
+            ).fetchall()
+            for row in rows:
+                key = row["dataset_id"]
+                if allowed is not None and key not in allowed:
+                    continue
+                if row["summary_json"] is not None:
+                    result.append(DatasetSummary.model_validate_json(row["summary_json"]))
+                    continue
+                raw = self._conn.execute("SELECT payload_json FROM datasets WHERE dataset_id=?",
+                                         (key,)).fetchone()
+                dataset = PedestrianNetworkDataset.model_validate_json(raw[0])
+                if dataset.dataset_id != key:
+                    raise ValueError("Stored dataset identity mismatch")
+                result.append(self._cache_summary(dataset))
+        return result
 
     def load_dataset(self, dataset_id: str) -> PedestrianNetworkDataset | None:
         with self._lock:

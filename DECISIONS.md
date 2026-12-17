@@ -87,3 +87,5 @@ This file records autonomous architectural, data-governance, and implementation 
 - **2026-12-17 · feat: compare one-way route energy with explicit charge and reserve scenarios** Compare Decimal energy values before display rounding, preserve existing candidate order, Pareto front and nominal estimated_wh. Missing capacity or charge means budget unknown.
 
 - **2026-12-17 · feat: preserve hypothetical robot profiles across upgrades and SQLite restarts** Append-only hypothetical profiles avoid changing earlier audit identities. Revalidate on load and reserve built-in IDs.
+
+- **2026-12-17 · perf: index SQLite graph summaries and isolate private networks from public demos** Persist summaries alongside networks. Default public demo uses bundled data only and never opens the private DB path. Exact IDs can be opted in explicitly.

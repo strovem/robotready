@@ -36,7 +36,7 @@ from robotready.core.whatif import (
     simulate_corridor_interventions,
 )
 from robotready.models import (
-    DatasetMode,
+    DatasetMode, DatasetSummary,
     Evidence,
     PedestrianNetworkDataset,
     RobotProfile,
@@ -77,20 +77,6 @@ from robotready.providers.vision.detector import Detector
 from robotready.providers.vision.depth import DepthProvider
 from robotready.providers.vision.mock_provider import MockVisionProvider
 from robotready.providers.vision.segformer_onnx import SegFormerONNXProvider
-
-
-class DatasetSummary(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    dataset_id: str
-    name: str
-    description: str
-    dataset_mode: DatasetMode
-    is_synthetic: bool
-    attribution: str
-    license_id: str
-    node_count: int
-    segment_count: int
 
 
 class SegmentWithAssessment(BaseModel):
@@ -199,10 +185,13 @@ def create_app(
     )
     mock_vision = MockVisionProvider()
     providers = {"real": real_vision, "mock": mock_vision, "depth": DepthProvider(), "detector": Detector()}
+    public = os.getenv("ROBOTREADY_PUBLIC_DEMO") == "1"
+    shared = {k.strip() for k in os.getenv("ROBOTREADY_PUBLIC_DATASETS", "").split(",") if k.strip()}
+    db_path = ":memory:" if public and not shared else os.getenv("ROBOTREADY_DB_PATH", ":memory:")
     sqlite_store = (
         store
         if store is not None
-        else RobotReadySQLiteStore(os.environ.get("ROBOTREADY_DB_PATH", ":memory:"))
+        else RobotReadySQLiteStore(db_path)
     )
 
     app = FastAPI(
@@ -214,7 +203,6 @@ def create_app(
         ),
     )
 
-    public = os.getenv("ROBOTREADY_PUBLIC_DEMO") == "1"
     allow_research = not public and os.getenv("ROBOTREADY_ALLOW_RESEARCH", "1") == "1"
 
     def enabled(mode: str) -> bool:
@@ -231,10 +219,15 @@ def create_app(
     app.add_middleware(RequestLimits, public=public)
     builtins = load_available_datasets()
 
-    def _all_datasets():
-        return {**{d.dataset_id: d for d in sqlite_store.list_datasets()}, **builtins}
+    builtin_catalog = {key: DatasetSummary.from_dataset(ds) for key, ds in builtins.items()}
+
+    def _catalog():
+        summaries = sqlite_store.catalog(shared if public else None)
+        return {**{ds.dataset_id: ds for ds in summaries}, **builtin_catalog}
 
     def _get_dataset_or_404(dataset_id: str) -> PedestrianNetworkDataset:
+        if public and dataset_id not in builtins and dataset_id not in shared:
+            raise HTTPException(404, "Dataset not found")
         dataset = builtins.get(dataset_id) or sqlite_store.load_dataset(dataset_id)
         if dataset is None:
             raise HTTPException(404, "Dataset not found")
@@ -309,14 +302,14 @@ def create_app(
 
     @app.get("/health")
     def health() -> dict[str, object]:
-        datasets = _all_datasets()
+        ids = sqlite_store.dataset_ids(shared if public else None)
         profiles = list(profiles_by_id.values())
         ready = {mode: p.provider_name for mode, p in providers.items()
                  if enabled(mode) and not p.is_mock and p.is_available()}
         return {
             "status": "ok",
             "rule_version": RULE_VERSION,
-            "datasets_available": list(datasets.keys()),
+            "datasets_available": list(dict.fromkeys([*ids, *builtins])),
             "profiles_available": [p.id for p in profiles],
             "vision_provider": ready.get("real", "unavailable"),
             "vision_real_available": "real" in ready,
@@ -331,22 +324,7 @@ def create_app(
 
     @app.get("/v1/datasets")
     def list_datasets() -> dict[str, list[DatasetSummary]]:
-        datasets = _all_datasets()
-        summaries = [
-            DatasetSummary(
-                dataset_id=ds.dataset_id,
-                name=ds.name,
-                description=ds.description,
-                dataset_mode=ds.dataset_mode,
-                is_synthetic=ds.is_synthetic,
-                attribution=ds.attribution,
-                license_id=ds.license_id,
-                node_count=len(ds.nodes),
-                segment_count=len(ds.segments),
-            )
-            for ds in datasets.values()
-        ]
-        return {"datasets": summaries}
+        return {"datasets": list(_catalog().values())}
 
     @app.post("/v1/datasets/import-geojson", response_model=DatasetSummary)
     def import_geojson_dataset(request: GeoJSONImportRequest) -> DatasetSummary:
@@ -370,17 +348,7 @@ def create_app(
             raise HTTPException(409, "Reserved dataset ID")
         sqlite_store.save_dataset(dataset)
         area_index.cache_clear()
-        return DatasetSummary(
-            dataset_id=dataset.dataset_id,
-            name=dataset.name,
-            description=dataset.description,
-            dataset_mode=dataset.dataset_mode,
-            is_synthetic=dataset.is_synthetic,
-            attribution=dataset.attribution,
-            license_id=dataset.license_id,
-            node_count=len(dataset.nodes),
-            segment_count=len(dataset.segments),
-        )
+        return DatasetSummary.from_dataset(dataset)
 
     @app.get("/v1/dataset", response_model=PedestrianNetworkDataset)
     def get_dataset(

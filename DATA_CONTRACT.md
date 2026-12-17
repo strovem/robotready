@@ -53,3 +53,7 @@ Without a rate the energy object is null. Without capacity or an explicit scenar
 ## Local profile portability
 
 The JSON transfer format is a single RobotProfile, up to 64 KiB when serialized. POST accepts hypothetical profiles with a unique ID of 1–128 word characters, dots or hyphens, excluding reserved JavaScript prototype names. IDs are append-only to preserve historical references. GET /v1/profiles and /health expose profile_storage as session, sqlite or read_only. Only one server process per local store is supported. At startup, validated local profiles load after built-ins. Public demo mode excludes stored profiles. A profile download contains no route or image data.
+
+## Stored network visibility
+
+Local SQLite dataset summaries are written in the same transaction as the network. Legacy rows are indexed on first catalog access. The API still uses the validated original payload for graph operations. Public-demo endpoints resolve only built-in examples and exact additional IDs listed in ROBOTREADY_PUBLIC_DATASETS. Unlisted networks return 404 even on direct access.

@@ -67,3 +67,5 @@ This file tracks runtime, tooling, network, or test issues encountered during au
 - **2026-12-17 · feat: compare one-way route energy with explicit charge and reserve scenarios** Battery capacity previously had no effect on the alternatives panel. Added missing data, exact boundary, over-budget and invalid request tests.
 
 - **2026-12-17 · feat: preserve hypothetical robot profiles across upgrades and SQLite restarts** Custom profiles were lost on server restart even with a configured database. Old sessions cannot be recovered without a prior export.
+
+- **2026-12-17 · perf: index SQLite graph summaries and isolate private networks from public demos** Listing graphs decoded all stored networks. Public read-only access could still expose imported datasets. New catalog and access checks fix both.

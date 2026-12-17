@@ -582,3 +582,27 @@ class PedestrianNetworkDataset(BaseModel):
                 )
 
         return self
+
+
+class DatasetSummary(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    dataset_id: str
+    name: str
+    description: str
+    dataset_mode: DatasetMode
+    is_synthetic: bool
+    attribution: str
+    license_id: str
+    node_count: int
+    segment_count: int
+
+    @classmethod
+    def from_dataset(cls, dataset: PedestrianNetworkDataset) -> "DatasetSummary":
+        return cls(
+            dataset_id=dataset.dataset_id, name=dataset.name,
+            description=dataset.description, dataset_mode=dataset.dataset_mode,
+            is_synthetic=dataset.is_synthetic, attribution=dataset.attribution,
+            license_id=dataset.license_id, node_count=len(dataset.nodes),
+            segment_count=len(dataset.segments),
+        )

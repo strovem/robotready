@@ -237,3 +237,9 @@ $env:ROBOTREADY_DB_PATH = Join-Path $env:LOCALAPPDATA "RobotReady\studio.sqlite"
 ```
 
 Sonraki açılışlarda aynı yolu kullanın. Veritabanı profillerle birlikte içe aktarılan ağları ve rota geçmişini de tutar. Özel veritabanınızı başkalarıyla paylaşmayın. Varsayılan bellek oturumundan otomatik veri taşıma yapılmaz.
+
+### Demo ve özel ağlar
+
+`ROBOTREADY_PUBLIC_DEMO=1` yalnızca paketle gelen örnekleri gösterir. Varsayılan olarak yerel SQLite dosyası açılmaz. Paylaşma izniniz olan ağlar için ayrıca `ROBOTREADY_PUBLIC_DATASETS` değişkeninde tam veri kümesi kimliklerini virgülle ayırın. Yıldız işareti tüm ağları açmaz. Seçilen ağların geometri, kaynak, not ve diğer kanıt alanları herkesçe okunabilir. Özel profiller ile rota geçmişi yayımlanmaz. Demo kullanıcı doğrulaması sağlamaz.
+
+SQLite veri kataloğu ağları yüklemeden sayı ve lisans bilgilerini sunar. Önceki sürümle yazılmış veritabanlarında her ağ ilk listeleme sırasında bir kez okunur. Bu işlem için yazma erişimi gerekir. Sağlık kontrolü yalnızca ağ kimliklerini sorgular.
