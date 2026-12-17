@@ -126,3 +126,5 @@ Append dated entries with milestone, files changed, commands executed, outcomes,
 - **2026-12-17 · feat: reconcile segment evidence with conservative intervals and policy review** 10 review and score tests passed via pytest.
 
 - **2026-12-17 · feat: index WGS84 segment envelopes and bound area assessments** 17 API, geo, review and M6 tests passed.
+
+- **2026-12-17 · fix: preserve parallel corridors and expose bottlenecks and energy scenarios** 30 route, Pareto, what-if and M7 API tests passed.

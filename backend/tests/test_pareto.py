@@ -303,6 +303,7 @@ def test_deterministic_tie_breaking_and_parallel_edge_selection() -> None:
     both = find_alternative_routes(ds1, "A", "D", narrow, max_candidates=5)
     assert [c.segment_ids for c in both.candidates] == [
         ["S_B_0", "S_B_2"],
+        ["S_B_1", "S_B_2"],
         ["S_C_1", "S_C_2"],
     ]
 
@@ -512,3 +513,17 @@ def test_readiness_matrix_custom_profiles_and_validation() -> None:
 
     with pytest.raises(ValueError, match="duplicate"):
         compute_profile_readiness_matrix(dataset, profiles=[custom, custom])
+
+
+def test_parallel_arc_identity_and_energy():
+    ds = load_synthetic_dataset()
+    first = ds.segments[0]
+    ds.segments.append(first.model_copy(update={"id": "X", "length_m": 30}))
+    profile = get_profile_by_id("narrow_robot_v1")
+    for a, b in ((first.from_node, first.to_node), (first.to_node, first.from_node)):
+        result = find_alternative_routes(ds, a, b, profile, wh_per_km=10)
+        assert {tuple(c.segment_ids) for c in result.candidates} >= {("X",), (first.id,)}
+        best = result.candidates[0]
+        assert best.node_path == [a, b] and best.bottleneck_ids == ["X"]
+        assert best.estimated_wh == .3
+        assert plan_route(ds, a, b, profile).segment_ids == ["X"]

@@ -23,3 +23,5 @@ This file tracks runtime, tooling, network, or test issues encountered during au
 - **2026-12-17 · feat: reconcile segment evidence with conservative intervals and policy review** No independent survey data. Sensitivity refers to baseline policy.
 
 - **2026-12-17 · feat: index WGS84 segment envelopes and bound area assessments** Bounding envelopes may include non-intersecting lines. Use a single writer and worker.
+
+- **2026-12-17 · fix: preserve parallel corridors and expose bottlenecks and energy scenarios** Old tie test expected a discarded arc. Updated to require all three equal-cost paths.

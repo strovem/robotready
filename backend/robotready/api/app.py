@@ -134,6 +134,7 @@ class AlternativeRoutesRequest(BaseModel):
     end_node: str = Field(min_length=1)
     profile_id: str = Field(min_length=1)
     dataset_id: str = Field(default="synthetic_urban_grid_v0_1", min_length=1)
+    wh_per_km: float | None = Field(default=None, gt=0, le=1e6)
     max_candidates: int = Field(default=5, ge=1, le=50)
     mode: RouteMode = RouteMode.STRICT
 
@@ -446,6 +447,7 @@ def create_app(
             end_node=request.end_node,
             profile=profile,
             max_candidates=request.max_candidates,
+            wh_per_km=request.wh_per_km,
             mode=request.mode,
         )
 

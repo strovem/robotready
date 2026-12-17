@@ -47,6 +47,9 @@ class CandidateRouteOption(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
+    bottleneck_ids: list[str] = Field(default_factory=list)
+    unverified_ids: list[str] = Field(default_factory=list)
+    estimated_wh: float | None = Field(default=None, ge=0)
     rank: int = Field(ge=1)
     segment_ids: list[str] = Field(min_length=1)
     node_path: list[str] = Field(min_length=2)
@@ -302,13 +305,12 @@ def _build_eligible_digraph(
         unverified: bool,
         direction_uncertain: bool,
     ) -> None:
-        existing = routing_graph.get_edge_data(u, v)
-        if existing is not None:
-            if (cost, segment_id) >= (existing["cost"], existing["segment_id"]):
-                return
+        # Yen requires a simple graph. A distinct intermediate node
+        # per directed segment preserves parallel choices and loop freedom.
+        arc = (u, segment_id)
+        routing_graph.add_edge(arc, v, cost=0.0)
         routing_graph.add_edge(
-            u,
-            v,
+            u, arc,
             segment_id=segment_id,
             length_m=length_m,
             cost=cost,
@@ -367,7 +369,7 @@ def _evaluate_path_metrics(
     has_uncertainty = False
     has_unverified = False
 
-    for u, v in zip(node_path, node_path[1:]):
+    for u, v in zip(node_path[::2], node_path[1::2]):
         edge = routing_graph[u][v]
         segment_ids.append(edge["segment_id"])
         total_length_m += edge["length_m"]
@@ -394,7 +396,7 @@ def _evaluate_path_metrics(
         mean_score = None
 
     return _RawCandidate(
-        node_path=list(node_path),
+        node_path=node_path[::2],
         segment_ids=segment_ids,
         length_m=round(total_length_m, 4),
         cost=round(total_cost, 4),
@@ -491,6 +493,7 @@ def find_alternative_routes(
     max_candidates: int = 5,
     mode: RouteMode = RouteMode.STRICT,
     *,
+    wh_per_km: float | None = None,
     assessments: Mapping[str, ScoreResult] | None = None,
 ) -> AlternativeRoutesReport:
     """Enumerate up to `max_candidates` loop-free alternative routes and compute Pareto front."""
@@ -589,6 +592,11 @@ def find_alternative_routes(
             CandidateRouteOption(
                 rank=rank,
                 segment_ids=cand.segment_ids,
+                bottleneck_ids=[i for i in cand.segment_ids if cand.min_segment_score is not None
+                                and score_map[i].score_0_100 == cand.min_segment_score],
+                unverified_ids=[i for i in cand.segment_ids if score_map[i].status != AssessmentStatus.COMPATIBLE
+                                or score_map[i].score_0_100 is None],
+                estimated_wh=None if wh_per_km is None else round(cand.length_m * wh_per_km / 1000, 4),
                 node_path=cand.node_path,
                 length_m=cand.length_m,
                 cost=cand.cost,

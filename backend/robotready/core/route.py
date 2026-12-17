@@ -152,7 +152,7 @@ def plan_route(
     unknown_ids: list[str] = []
     reasons_by_segment: dict[str, str] = {}
 
-    routing_graph = nx.DiGraph()
+    routing_graph = nx.MultiDiGraph()
     for node_id in node_ids:
         routing_graph.add_node(node_id)
 
@@ -165,13 +165,8 @@ def plan_route(
         score_res: ScoreResult,
         unverified: bool,
     ) -> None:
-        existing = routing_graph.get_edge_data(u, v)
-        if existing is not None:
-            if (cost, segment_id) >= (existing["cost"], existing["segment_id"]):
-                return
         routing_graph.add_edge(
-            u,
-            v,
+            u, v, key=segment_id,
             segment_id=segment_id,
             length_m=length_m,
             cost=cost,
@@ -263,7 +258,7 @@ def plan_route(
 
     seg_by_id = {seg.id: seg for seg in dataset.segments}
     for u, v in zip(node_path, node_path[1:]):
-        edge = routing_graph[u][v]
+        edge = min(routing_graph[u][v].values(), key=lambda e: (e["cost"], e["segment_id"]))
         seg_id = edge["segment_id"]
         chosen_segment_ids.append(seg_id)
         total_length_m += edge["length_m"]

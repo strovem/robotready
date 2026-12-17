@@ -66,3 +66,5 @@ Check off only when acceptance tests have actually run. If a gate cannot pass, m
 - **2026-12-17 · feat: reconcile segment evidence with conservative intervals and policy review** Review API tested for conflicting observations, mixed provenance and threshold crossing.
 
 - **2026-12-17 · feat: index WGS84 segment envelopes and bound area assessments** Bounded area API ready. City-scale workload validation open.
+
+- **2026-12-17 · fix: preserve parallel corridors and expose bottlenecks and energy scenarios** Parallel options retained in both directions. Energy requires explicit Wh/km.
