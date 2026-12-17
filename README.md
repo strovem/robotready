@@ -196,3 +196,9 @@ Kaynak güncellemesinden sonra web klasöründe `npm.cmd ci` ve `npm.cmd run bui
 - `Modeller-Kontrol.cmd` indirme yapmadan üç modeli yapay bir PNG ile sınar. Model kimliği, sürümü, durum ve tek çıkarım süresini gösterir. Bu bir doğruluk testi veya performans karşılaştırması değildir. Python karşılığı backend içinde `python -m robotready.providers.vision.check` komutudur.
 - `Modeller-Kur.cmd` onayla birlikte YOLOS-Tiny ve Depth Anything V2 Small dosyalarını Hugging Face üzerinden kurar. Gösterilen hedef önceki kurulumun model klasörü olabilir. SHA-256 kontrolünü geçen mevcut dosyalar korunur. SegFormer ayrı bir ticari olmayan araştırma modelidir ve bu işlemde indirilmez.
 - Kurulumdan sonra paneli yeniden başlatın. Kontrol ayrı bir Python sürecinde çalışır. Açık sunucunun gördüğü modeller için o sunucudaki `/v1/vision/status` adresini kullanın.
+
+### Tek fotoğrafla birleşik analiz
+
+Görsel analiz panelinde **Birleşik analiz** seçin ve izinli bir görsel yükleyin (en fazla 5 MiB). Yerel sunucu aynı kareyi sırayla izin verilen gerçek modellere gönderir. Her sonuç kendi sürümünü, lisansını, çıkarım süresini ve görsel katmanını taşır. Derinlik yalnızca göreli olarak yorumlanır. Birleşik mod simülasyon kullanmaz. SegFormer ticari olmayan araştırma içindir. Devre dışı bırakmak için sunucuyu `ROBOTREADY_ALLOW_RESEARCH=0` ile başlatın.
+
+`POST /v1/vision/combined` tek bir multipart `file` alır. `results` başarılı modelleri, `skipped` atlananları belirtir. Hiçbir gerçek sonuç yoksa HTTP 503 döner. Ortak yüzey ve engel listeleri benzersiz etiketlerdir. Piksel düzeyinde konum eşlemesi veya güven birleştirmesi yapılmaz. İçe aktarılan bir ağda kullanıcı segmenti doğrularsa gerçek sonuçlar birlikte geçici rota incelemesine aktarılabilir. Aynı görüntüden gelen bulgular fiziksel uygunluğu doğrulamaz.

@@ -73,3 +73,5 @@ This file records autonomous architectural, data-governance, and implementation 
 - **2026-12-17 · fix: build Studio without npx on Windows and diagnose missing dashboard files** Invoke local TypeScript using process.execPath, stage compilation before replacing dist, and keep health available when UI files are missing.
 
 - **2026-12-17 · feat: handle busy Studio ports and verify local vision inference on Windows** Reserve a loopback socket through startup. Explicit opt-in for downloads, independent offline inference check and visible simulation fallback.
+
+- **2026-12-17 · feat: analyze a single upload with three real vision models and review cues together** Share upload and inference limits. Keep predictions separate, deduplicate labels only and never treat a shared frame as independent measured evidence.

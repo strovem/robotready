@@ -70,6 +70,7 @@ from threading import Lock
 from functools import lru_cache
 from robotready.providers.geo.area import AreaIndex
 from robotready.core.intelligence import Review, review
+from robotready.providers.vision.combined import CombinedAnalysis, combine
 from robotready.providers.vision.detector import Detector
 from robotready.providers.vision.depth import DepthProvider
 from robotready.providers.vision.mock_provider import MockVisionProvider
@@ -639,6 +640,29 @@ def create_app(
             "persists_raw_uploads": False,
         }
 
+    def read_image(file: UploadFile) -> bytes:
+        raw_bytes = file.file.read(MAX_UPLOAD_BYTES + 1)
+        if len(raw_bytes) > MAX_UPLOAD_BYTES:
+            raise HTTPException(
+                status_code=413,
+                detail=f"Uploaded image exceeds max allowed size of {MAX_UPLOAD_BYTES} bytes.",
+            )
+
+        return raw_bytes
+
+    @app.post("/v1/vision/combined")
+    def combined_vision(file: UploadFile = File(...)) -> CombinedAnalysis:
+        if public:
+            raise HTTPException(403, "Model disabled by server policy")
+        try:
+            return combine(read_image(file), providers, enabled)
+        except InvalidImageInputError as exc:
+            msg = str(exc)
+            status_code = 415 if "Unsupported image format" in msg else 400
+            raise HTTPException(status_code=status_code, detail=msg) from exc
+        except VisionProviderUnavailableError as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
+
     @app.post("/v1/vision/analyze", response_model=VisionAnalysisResult)
     def analyze_vision(
         file: UploadFile = File(...),
@@ -647,13 +671,7 @@ def create_app(
     ) -> VisionAnalysisResult:
         if not enabled(mode):
             raise HTTPException(403, "Model disabled by server policy")
-        raw_bytes = file.file.read(MAX_UPLOAD_BYTES + 1)
-        if len(raw_bytes) > MAX_UPLOAD_BYTES:
-            raise HTTPException(
-                status_code=413,
-                detail=f"Uploaded image exceeds max allowed size of {MAX_UPLOAD_BYTES} bytes.",
-            )
-
+        raw_bytes = read_image(file)
         provider = providers[mode]
         try:
             if previous is not None:

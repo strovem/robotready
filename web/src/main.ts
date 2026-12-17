@@ -21,7 +21,7 @@ import type {
   RouteMode,
   RouteResult,
   SegmentWithAssessment,
-  VisionStatusResponse,
+  VisionStatusResponse, VisionAnalysisResult,
 } from "./types.js";
 
 interface AppState {
@@ -428,9 +428,12 @@ async function loadVisionPanelStatus(): Promise<void> {
     }
     el("import-panel").hidden = false;
     const real = st.real_provider;
+    modeSelect.querySelector<HTMLOptionElement>('option[value="combined"]')!.disabled =
+      !real.available && !st.detector_provider.available && !st.depth_provider.available;
     modeSelect.options[1].disabled = !st.depth_provider.available;
     modeSelect.options[2].disabled = !st.detector_provider.available;
     modeSelect.onchange = () => {
+      visionRequest++;
       el("frame-control").hidden = modeSelect.value !== "detector";
       el("vision-result-box").replaceChildren();
     };
@@ -466,9 +469,18 @@ async function loadVisionPanelStatus(): Promise<void> {
   }
 }
 
+type RealMode = "real" | "depth" | "detector";
+interface Combined {
+  results: Partial<Record<RealMode, VisionAnalysisResult>>;
+  skipped: Record<string, string>;
+  obstacle_cues: string[];
+  surface_cues: string[];
+}
+
+let visionRequest = 0;
 async function runVisionAnalyze(): Promise<void> {
   const fileInput = el<HTMLInputElement>("vision-file-input");
-  const mode = el<HTMLSelectElement>("vision-mode-select").value as "real" | "mock" | "depth" | "detector";
+  const mode = el<HTMLSelectElement>("vision-mode-select").value as RealMode | "mock" | "combined";
   const box = el<HTMLDivElement>("vision-result-box");
   const file = fileInput.files?.[0];
   const id = state.selectedSegmentId;
@@ -478,31 +490,50 @@ async function runVisionAnalyze(): Promise<void> {
     return;
   }
 
+  const request = ++visionRequest;
   box.textContent = "Görsel analiz ediliyor...";
   try {
     const previous = mode === "detector" ? el<HTMLInputElement>("previous-frame").files?.[0] : undefined;
-    const res = await postVisionAnalyze(file, mode, previous);
-    if (mode !== el<HTMLSelectElement>("vision-mode-select").value) return;
-    const modeBadge = res.is_mock
-      ? `<span class="badge badge-unknown">SİMÜLE MOCK ÇIKTI (GERÇEK MODEL DEĞİL)</span>`
-      : `<span class="badge badge-compatible">GERÇEK MODEL ÇIKARIMI (${res.inference_time_ms} ms)</span>`;
-    const classesHtml = res.detected_classes
-      .map(
-        (d) =>
-          `<li><strong>${escapeHtml(d.label)}:</strong> %${(d.pixel_fraction * 100).toFixed(1)} piksel${d.mean_confidence !== null ? ` (güven: ${d.mean_confidence.toFixed(2)})` : ""}</li>`
-      )
-      .join("");
+    const form = new FormData();
+    form.append("file", file);
+    const combined = mode === "combined" ? await requestJson<Combined>("/v1/vision/combined", {
+      method: "POST", body: form
+    }) : null;
+    const results = mode === "combined" ? combined!.results :
+      { [mode]: await postVisionAnalyze(file, mode, previous) };
+    if (request !== visionRequest) return;
+    const cards = Object.entries(results).map(([key, res]) => {
+      const modeBadge = res.is_mock
+        ? `<span class="badge badge-unknown">SİMÜLE MOCK ÇIKTI (GERÇEK MODEL DEĞİL)</span>`
+        : `<span class="badge badge-compatible">GERÇEK MODEL ÇIKARIMI</span>`;
+      const classesHtml = res.detected_classes
+        .map(
+          (d) =>
+            `<li><strong>${escapeHtml(d.label)}:</strong> %${(d.pixel_fraction * 100).toFixed(1)} piksel${d.mean_confidence !== null ? ` (güven: ${d.mean_confidence.toFixed(2)})` : ""}</li>`
+        )
+        .join("");
 
-    box.innerHTML = `
-      <div>${modeBadge}</div>
-      ${res.overlay_png ? `<figure><img style="max-width:100%" src="data:image/png;base64,${res.overlay_png}" alt="Model çıktısı"><figcaption>${mode === "depth" ? "Göreli derinlik" : mode === "detector" ? "Turuncu kutular · olası engeller" : "Mavi yüzey · turuncu olası engel"}</figcaption></figure>` : ""}
-      <small>${escapeHtml(res.inferred_at)} · ${escapeHtml(res.model_revision ?? "Simülasyon")}</small>
-      <div><strong>Model:</strong> ${escapeHtml(res.model_id)} · <strong>Boyut:</strong> ${res.image_width}×${res.image_height} (${escapeHtml(res.image_format)})</div>
-      <div><strong>Metrik Ölçümler:</strong> width_m=<code>null</code>, slope_pct=<code>null</code>, step_m=<code>null</code></div>
-      <ul class="kv-list">${classesHtml}${res.boxes.map(b => `<li>${escapeHtml(b.label)} · ${b.score.toFixed(2)} · ${b.motion === "apparent_motion" ? "Görünür hareket" : b.motion === "no_resolved_motion" ? "Hareket ayırt edilemedi" : "Hareket bilinmiyor"}</li>`).join("")}</ul>
-      <small>${escapeHtml(res.uncertainty_note)}</small>
-    `;
-    if (!res.is_mock && dataset && !dataset.is_synthetic && id) {
+      return `
+        <div>${modeBadge} · ${res.inference_time_ms.toFixed(0)} ms</div>
+        ${res.overlay_png ? `<figure><img style="max-width:100%" src="data:image/png;base64,${res.overlay_png}" alt="Model çıktısı"><figcaption>${key === "depth" ? "Göreli derinlik" : key === "detector" ? "Turuncu kutular · olası engeller" : "Mavi yüzey · turuncu olası engel"}</figcaption></figure>` : ""}
+        <small style="overflow-wrap:anywhere">${escapeHtml(res.weight_license)} · ${escapeHtml(res.inferred_at)} · ${escapeHtml(res.model_revision ?? "Simülasyon")}</small>
+        <div><strong>Model:</strong> ${escapeHtml(res.model_id)} · <strong>Boyut:</strong> ${res.image_width}×${res.image_height} (${escapeHtml(res.image_format)})</div>
+        <div><strong>Metrik Ölçümler:</strong> width_m=<code>null</code>, slope_pct=<code>null</code>, step_m=<code>null</code></div>
+        <ul class="kv-list">${classesHtml}${res.boxes.map(b => `<li>${escapeHtml(b.label)} · ${b.score.toFixed(2)} · ${b.motion === "apparent_motion" ? "Görünür hareket" : b.motion === "no_resolved_motion" ? "Hareket ayırt edilemedi" : "Hareket bilinmiyor"}</li>`).join("")}</ul>
+        <small>${escapeHtml(res.uncertainty_note)}</small>
+      `;
+    });
+    const predictions = Object.values(results);
+    const cues = (items: string[]) => items.length ? escapeHtml(items.join(", ")) : "İpucu yok";
+    const skipped = combined ? Object.entries(combined.skipped).map(([k,v]) =>
+      escapeHtml(k + " (" + v + ")")).join(", ") : "";
+    box.innerHTML = combined ? `
+      <strong>Birleşik analiz · ${cards.length}/3 model</strong>
+      <p>Yüzey adayları · ${cues(combined.surface_cues)}<br>Olası engeller · ${cues(combined.obstacle_cues)}</p>
+      ${skipped ? "<p>Sonuç alınamadı · " + skipped + "</p>" : ""}
+      <p>Aynı kareden gelen bulgular bağımsız doğrulama sağlamaz. Geçiş genişliği ve engelin yolu kapatıp kapatmadığı bilinmiyor.</p>
+      ${cards.join("<hr>")}` : cards.join("");
+    if (predictions.length && predictions.every(r => !r.is_mock) && dataset && !dataset.is_synthetic && id) {
       const associate = document.createElement("button");
       const summary = document.createElement("p");
       associate.textContent = "Görsel " + id + " segmentine ait · geçici rota incelemesi yap";
@@ -515,9 +546,9 @@ async function runVisionAnalyze(): Promise<void> {
           dataset_id:dataset.dataset_id, profile_id:state.activeProfileId,
           start_node:el<HTMLSelectElement>("start-node-select").value,
           end_node:el<HTMLSelectElement>("end-node-select").value,
-          reviews:{[id]:{vision:[{model_id:res.model_id,model_revision:res.model_revision,
+          reviews:{[id]:{vision:predictions.map(res => ({model_id:res.model_id,model_revision:res.model_revision,
             evidence:res.derived_evidence[0], obstacle_cues:res.potential_obstacle_cues,
-            surface_cues:res.pedestrian_surface_cues}]}}
+            surface_cues:res.pedestrian_surface_cues}))}}
         };
         try {
           const result = await requestJson<{route:RouteResult;reviews:Record<string,{
@@ -534,6 +565,7 @@ async function runVisionAnalyze(): Promise<void> {
       box.append(associate, summary);
     }
   } catch (err) {
+    if (request !== visionRequest) return;
     const msg = err instanceof ApiError ? `Hata (${err.status}): ${err.message}` : String(err);
     box.innerHTML = `<div class="alert alert-error">${escapeHtml(msg)}</div>`;
   }
@@ -617,6 +649,12 @@ async function bootstrap(): Promise<void> {
     el<HTMLButtonElement>("plan-route-btn").addEventListener("click", () => {
       void runRouteQuery();
     });
+    for (const input of ["vision-file-input", "previous-frame"]) {
+      el(input).addEventListener("change", () => {
+        visionRequest++;
+        el("vision-result-box").replaceChildren();
+      });
+    }
     el<HTMLButtonElement>("vision-analyze-btn").addEventListener("click", () => {
       void runVisionAnalyze();
     });

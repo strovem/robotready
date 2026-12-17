@@ -96,3 +96,5 @@ Check off only when acceptance tests have actually run. If a gate cannot pass, m
 - **2026-12-17 · fix: build Studio without npx on Windows and diagnose missing dashboard files** Added Windows launcher and no-PATH build coverage. Verify native Windows startup next.
 
 - **2026-12-17 · feat: handle busy Studio ports and verify local vision inference on Windows** Local launcher and optional Apache model installer delivered. Next verify native Windows and evaluate predictions against licensed annotated images.
+
+- **2026-12-17 · feat: analyze a single upload with three real vision models and review cues together** Single-frame combined analysis and partial results shipped. Next evaluate visual cues on licensed labeled imagery.
