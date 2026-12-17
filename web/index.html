@@ -149,6 +149,18 @@
       <section class="panel vision-panel" aria-label="Görüntü Analizi">
         <h2>5. Görüntü analizi · CPU</h2>
         <div id="vision-status-box" class="meta-box">Görüntü sağlayıcısı kontrol ediliyor...</div>
+        <details id="evaluation">
+          <summary>Kaldırım ve yol algılaması ne kadar başarılı?</summary>
+          <p>Bu kayıtlı deneyde her iki model aynı ADE20K karelerini işledi. Yalnızca yol veya kaldırım etiketi içeren görüntüler seçildi. Sonuçlar yerel cihazınıza veya yüklediğiniz fotoğrafa ait değildir.</p>
+          <label for="evaluation-class">İncelenen sınıf</label>
+          <select id="evaluation-class">
+            <option value="sidewalk">Kaldırım</option>
+            <option value="road">Taşıt yolu</option>
+          </select>
+          <div class="study" id="evaluation-results" aria-live="polite" tabindex="0"></div>
+          <small>IoU tahmin ve etiketin kesişim alanını birleşim alanına böler. Kesinlik, tahmin edilen piksellerin ne kadarının doğru olduğunu gösterir. Duyarlılık, etiketli piksellerin ne kadarının bulunduğunu gösterir. Sonuçlar saha doğrulaması sağlamaz.</small>
+          <p><a href="/v1/vision/evaluation" download="robotready-urban.json">Ölçümleri ve model sürümlerini indir (JSON)</a></p>
+        </details>
         <div class="vision-controls">
           <div class="field-group">
             <label for="vision-file-input">Görsel Yükle (JPEG/PNG/WEBP, maks 5 MB; kalıcı saklanmaz)</label>

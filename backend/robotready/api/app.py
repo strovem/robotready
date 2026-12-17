@@ -628,6 +628,13 @@ def create_app(
     ) -> dict[str, list[RouteAuditRecord]]:
         return {"audits": sqlite_store.list_route_audits(limit=limit)}
 
+    @app.get("/v1/vision/evaluation", response_class=FileResponse)
+    def vision_evaluation() -> FileResponse:
+        path = Path(__file__).resolve().parents[3] / "data/manifests/urban_eval.json"
+        if not path.is_file():
+            raise HTTPException(404, "No evaluation report installed")
+        return FileResponse(path, media_type="application/json")
+
     @app.get("/v1/vision/status")
     def vision_status() -> dict[str, object]:
         return {

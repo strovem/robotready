@@ -1,1 +1,2 @@
 *.cmd text eol=crlf
+docs/evaluation/urban_counts.jsonl text eol=lf

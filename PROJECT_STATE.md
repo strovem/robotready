@@ -166,3 +166,5 @@ Append dated entries with milestone, files changed, commands executed, outcomes,
 - **2026-12-17 · feat: measure per-class segmentation support and errors on pinned ADE validation data** 115 backend tests passed with REAL_VISION=1. Ten-image evaluation at docs/evaluation/ade10.json includes 2,289,286 labeled pixels. Only one sidewalk-positive image.
 
 - **2026-12-17 · feat: show image-plane sidewalk, road and step coverage for each YOLOS box** 117 backend tests including real CPU models, 3 web tests, typecheck, build and Chromium with and without models passed. car_street smoke linked a truck box with 4.98% sidewalk and 14.59% road label coverage.
+
+- **2026-12-17 · feat: compare sidewalk segmentation on 470 paired ADE frames and publish reproducible Studio results** 122 backend tests, 3 web tests, typecheck, build and both Chromium runs passed. Pooled sidewalk IoU 57.14% ADE and 34.35% Cityscapes. 311 positive images. Same 512 square processor size.

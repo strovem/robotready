@@ -1,3 +1,4 @@
+import { evaluationPanel } from "./evaluation.js";
 import { studio } from "./studio.js";
 import { editProfile } from "./editor.js";
 import {
@@ -583,6 +584,7 @@ async function runVisionAnalyze(): Promise<void> {
 }
 
 async function bootstrap(): Promise<void> {
+  evaluationPanel();
   try {
     const [datasets, profiles] = await Promise.all([
       fetchDatasets(),

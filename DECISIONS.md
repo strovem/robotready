@@ -79,3 +79,5 @@ This file records autonomous architectural, data-governance, and implementation 
 - **2026-12-17 · feat: measure per-class segmentation support and errors on pinned ADE validation data** Keep PyArrow optional. Pin the validation file by digest, ignore void and report undefined denominators as null. No raw images committed.
 
 - **2026-12-17 · feat: show image-plane sidewalk, road and step coverage for each YOLOS box** Use exact normalized rectangle intersections with native argmax cells, without rerunning inference. Exclude grid from serialized responses and keep route constraints independent of these ratios.
+
+- **2026-12-17 · feat: compare sidewalk segmentation on 470 paired ADE frames and publish reproducible Studio results** Retain ADE as the research default. Pin both exports and reference data by digest. No commercial license or cross-city claim. See docs/evaluation/urban.md.

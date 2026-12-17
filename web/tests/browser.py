@@ -12,6 +12,12 @@ with sync_playwright() as p:
     page.goto(os.getenv("STUDIO_TEST_URL", "http://127.0.0.1:8765/"))
     find = page.locator
     expect(find("#segment-table-body tr")).to_have_count(11)
+    page.click("#evaluation summary")
+    expect(find("#evaluation-results caption")).to_contain_text("311 etiketli")
+    expect(find("#evaluation-results tbody tr")).to_have_count(2)
+    page.select_option("#evaluation-class", "road")
+    expect(find("#evaluation-results caption")).to_contain_text("407 etiketli")
+    page.click("#evaluation summary")
     page.check("#coverage")
     page.click("[data-move=in]")
     expect(find("#graph-container svg")).to_have_attribute("viewBox", "190 115 380 230")

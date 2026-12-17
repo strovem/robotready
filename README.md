@@ -212,3 +212,7 @@ Görsel analiz panelinde **Birleşik analiz** seçin ve izinli bir görsel yükl
 Birleşik analizde YOLOS kutuları 1'den başlayarak numaralanır. API yanıtındaki `box_coverage` alanının `box_index` değeri ise 0'dan başlar. Kaldırım, taşıt yolu ve basamak tahminlerinin her kutu içindeki alan payı, normalize edilmiş kutuyla kesişen 128×128 SegFormer hücrelerinin kesişim alanlarıyla hesaplanır. Diğer sınıflar paydada kaldığından toplam %100 olmak zorunda değildir. Gerekli modellerden biri yoksa değer `null`, kutu yoksa boş listedir.
 
 Bir nesne zemini örtebilir veya kutu arka planı içerebilir. Bu paylar fiziksel temas, derinlik, geçiş açıklığı ya da rota uygunluğu kanıtı sayılmaz. Rota kararı bu oranlara göre gevşetilmez.
+
+### Kaldırım ve taşıt yolu karşılaştırması
+
+Studio içinde **Görüntü analizi → Kaldırım ve yol algılaması ne kadar başarılı?** bölümünü açın. İki SegFormer sürümünün aynı 470 görüntüdeki sonuçlarını inceleyebilir, sınıfı değiştirebilir ve JSON raporunu indirebilirsiniz. Paneldeki ölçümler kayıtlı deneyden gelir. Cityscapes modeli yalnızca bu deneyde kullanılır. Raporu görmek için model indirmeniz gerekmez. [Veri seçimi, yöntem, lisanslar ve yeniden üretim](docs/evaluation/urban.md).

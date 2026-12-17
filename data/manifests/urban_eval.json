@@ -1,0 +1,104 @@
+{
+  "images": 470,
+  "source": "https://huggingface.co/datasets/zhoubolei/scene_parse_150/resolve/e660d866a1351c70bcf07925d2600b60bd6e3bc3/scene_parsing/validation/0000.parquet",
+  "dataset_sha256": "79742deaf2661c4740a75d7c26dd361b50209240f6f25aecd29883b96099f879",
+  "paired_counts_sha256": "03ed8e9f509b2d9cc10dfeb0ccc349973829fc1582d208d726b70f50f8e7a39b",
+  "models": {
+    "ade": {
+      "model_id": "Xenova/segformer-b0-finetuned-ade-512-512",
+      "revision": "d3e5499fa8701ff0453ca940a8dfeae39b2f1504",
+      "sha256": "9a98d6daf3d926869ab8cc4c2ed7374a2bc23b889bb7ca3b0915d15e3c4756bb",
+      "median_ms": 222.725,
+      "p95_ms": 408.64999999999986
+    },
+    "city": {
+      "model_id": "Xenova/segformer-b0-finetuned-cityscapes-512-1024",
+      "revision": "18b12204d4c787afb8df24e49efc36a20d9f16d0",
+      "sha256": "68a8a153251d347c0a29f44c64ddb5814fcd524fa5ab98b543ab88afea1de37e",
+      "median_ms": 209.325,
+      "p95_ms": 367.89749999999975
+    }
+  },
+  "protocol": {
+    "input": [
+      512,
+      512
+    ],
+    "grid": [
+      128,
+      128
+    ],
+    "threads": 2,
+    "runtime": "ONNX CPU",
+    "labels": {
+      "sidewalk": 12,
+      "road": 7
+    },
+    "void": 0,
+    "resamples": 2000,
+    "seed": 2026,
+    "sampling_unit": "image"
+  },
+  "selection": "All ADE20K validation frames with sidewalk or road labels. Void ignored.",
+  "scope": "Noncommercial research. In-domain for ADE. Not field accuracy.",
+  "comparisons": {
+    "sidewalk": {
+      "ade": {
+        "tp": 5615703,
+        "fp": 2112589,
+        "fn": 2098974,
+        "precision": 0.7266421869152977,
+        "recall": 0.7279245780477912,
+        "iou": 0.5714410294785955,
+        "positive_images": 311,
+        "negative_images": 159,
+        "negative_images_with_any_prediction": 91
+      },
+      "city": {
+        "tp": 3242493,
+        "fp": 1725321,
+        "fn": 4472184,
+        "precision": 0.6527001614794756,
+        "recall": 0.42030184802293086,
+        "iou": 0.34348450073824166,
+        "positive_images": 311,
+        "negative_images": 159,
+        "negative_images_with_any_prediction": 149
+      },
+      "city_minus_ade_iou": -0.22795652874035388,
+      "paired_image_percentiles_2_5_97_5": [
+        -0.2919651649425697,
+        -0.16145555058951275
+      ]
+    },
+    "road": {
+      "ade": {
+        "tp": 17015404,
+        "fp": 1679293,
+        "fn": 2561036,
+        "precision": 0.9101727618265223,
+        "recall": 0.8691776441477613,
+        "iou": 0.800508926227103,
+        "positive_images": 407,
+        "negative_images": 63,
+        "negative_images_with_any_prediction": 32
+      },
+      "city": {
+        "tp": 17870757,
+        "fp": 5599344,
+        "fn": 1705683,
+        "precision": 0.761426506004384,
+        "recall": 0.9128706240766963,
+        "iou": 0.7098391454264146,
+        "positive_images": 407,
+        "negative_images": 63,
+        "negative_images_with_any_prediction": 60
+      },
+      "city_minus_ade_iou": -0.09066978080068844,
+      "paired_image_percentiles_2_5_97_5": [
+        -0.12751217851869415,
+        -0.05570901684884497
+      ]
+    }
+  }
+}
