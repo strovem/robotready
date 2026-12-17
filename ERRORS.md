@@ -51,3 +51,5 @@ This file tracks runtime, tooling, network, or test issues encountered during au
 - **2026-12-17 · fix: keep Studio startup deterministic after importing additional networks** Repeat browser test initially found 3 segments instead of 11 after a previous import. Corrected initial selection.
 
 - **2026-12-17 · fix: build Studio without npx on Windows and diagnose missing dashboard files** Windows spawnSync npx ENOENT left an empty assets folder, causing GET / to raise FileNotFoundError. Incomplete builds now return actionable HTTP 503.
+
+- **2026-12-17 · feat: handle busy Studio ports and verify local vision inference on Windows** WinError 10048 left users on a stale server. Added OS-assigned fallback port and regression tests for exclusive Windows binds. Prior tunnel still returns 403 here.

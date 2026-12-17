@@ -158,3 +158,5 @@ Append dated entries with milestone, files changed, commands executed, outcomes,
 - **2026-12-17 · fix: keep Studio startup deterministic after importing additional networks** Typecheck, three frontend tests and Chromium including reload passed with prior imports. Clean backend 95 passed and two optional skips.
 
 - **2026-12-17 · fix: build Studio without npx on Windows and diagnose missing dashboard files** Linux verification passed with npm run typecheck, npm run build, npm test (3), REAL_VISION=1 pytest -q (99), and Chromium against an extracted prebuilt archive. Windows cmd execution remains unverified.
+
+- **2026-12-17 · feat: handle busy Studio ports and verify local vision inference on Windows** Linux checks passed with REAL_VISION=1 pytest -q (106), npm run typecheck, build and test (3). Chromium exercised two concurrent servers, one with all three real providers and one without weights. Synthetic inference succeeded for all three. Windows cmd remains untested on native hardware.

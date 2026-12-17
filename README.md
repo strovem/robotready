@@ -187,6 +187,12 @@ py -3.12 -m venv .venv
 .\RobotReady-Baslat.cmd
 ```
 
-Hazır paketi ayrı bir klasöre çıkarın. Başlatıcı önce yerel `.venv` klasörünü, yoksa `%USERPROFILE%\robotready\.venv` ortamını kullanır. SegFormer için de yerel ağırlıklar eksikse aynı eski kurulumdaki dosyalara bakar. Panel hazırsa Node gerekmez. Sunucu çalışınca http://127.0.0.1:8765/ adresini açın. Durdurmak için Ctrl+C kullanın.
+Hazır paketi ayrı bir klasöre çıkarın. Başlatıcı önce yerel `.venv` klasörünü, yoksa `%USERPROFILE%\robotready\.venv` ortamını kullanır. SegFormer için de yerel ağırlıklar eksikse aynı eski kurulumdaki dosyalara bakar. Panel hazırsa Node gerekmez. Sunucu çalışınca terminalde yazan adresi açın. 8765 doluysa başlatıcı yalnızca bu bilgisayara açık başka bir port seçer. Önceki süreç açık kalır. Durdurmak için Ctrl+C kullanın.
 
 Kaynak güncellemesinden sonra web klasöründe `npm.cmd ci` ve `npm.cmd run build` çalıştırıp sunucuyu yeniden başlatın. Derleme, kurulu TypeScript derleyicisini doğrudan Node ile çağırır. Klonlama hedef klasör dolu olduğu için başarısız olursa mevcut dosyalarınızı koruyup yeni bir klasör adı seçin.
+
+### Yerel model kontrolü
+
+- `Modeller-Kontrol.cmd` indirme yapmadan üç modeli yapay bir PNG ile sınar. Model kimliği, sürümü, durum ve tek çıkarım süresini gösterir. Bu bir doğruluk testi veya performans karşılaştırması değildir. Python karşılığı backend içinde `python -m robotready.providers.vision.check` komutudur.
+- `Modeller-Kur.cmd` onayla birlikte YOLOS-Tiny ve Depth Anything V2 Small dosyalarını Hugging Face üzerinden kurar. Gösterilen hedef önceki kurulumun model klasörü olabilir. SHA-256 kontrolünü geçen mevcut dosyalar korunur. SegFormer ayrı bir ticari olmayan araştırma modelidir ve bu işlemde indirilmez.
+- Kurulumdan sonra paneli yeniden başlatın. Kontrol ayrı bir Python sürecinde çalışır. Açık sunucunun gördüğü modeller için o sunucudaki `/v1/vision/status` adresini kullanın.

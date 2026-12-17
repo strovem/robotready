@@ -444,14 +444,21 @@ async function loadVisionPanelStatus(): Promise<void> {
       if (st.detector_provider.available || st.depth_provider.available) {
         modeSelect.value = st.detector_provider.available ? "detector" : "depth";
         modeSelect.dispatchEvent(new Event("change"));
+      } else {
+        modeSelect.value = "mock";
+        modeSelect.dispatchEvent(new Event("change"));
       }
     }
     box.innerHTML = `
       <div>${badge} <strong>${escapeHtml(real.model_id)}</strong></div>
       ${real.available ? "" : researchDisabled ? "<p>Araştırma ağırlıkları sunucu ayarıyla kapalı.</p>" : `<p>${escapeHtml(real.reason ?? "Model yüklenemedi")} · Sunucuda vision bağımlılıklarını ve araştırma modelini kurun (setup_model --weights-only).</p>`}
       <div><small>Lisans: ${escapeHtml(real.weight_license)}</small></div>
-      <div>YOLOS · ${st.detector_provider.available ? "Hazır" : "Kurulum gerekli (--detector)"} · Apache-2.0</div>
-      <div>Depth Anything · ${st.depth_provider.available ? "Hazır" : "Kurulum gerekli (--depth)"} · Apache-2.0</div>
+      <div>YOLOS · ${st.detector_provider.available ? "Hazır" : escapeHtml(st.detector_provider.reason ?? "Kullanılamıyor")} · Apache-2.0</div>
+      <div>Depth Anything · ${st.depth_provider.available ? "Hazır" : escapeHtml(st.depth_provider.reason ?? "Kullanılamıyor")} · Apache-2.0</div>
+      ${!real.available && !st.detector_provider.available && !st.depth_provider.available
+        ? "<p><strong>Yalnızca simülasyon kullanılabilir.</strong> Gerçek model çalışmıyor.</p>" : ""}
+      ${!st.detector_provider.available || !st.depth_provider.available
+        ? "<p>Windows paketinde Modeller-Kontrol.cmd ile durumu kontrol edin. YOLOS ve Depth Anything kurulumu için Modeller-Kur.cmd dosyasını çalıştırıp paneli yeniden başlatın.</p>" : ""}
       <div><small>Ham yüklemeler kalıcı saklanmaz (persists_raw_uploads=${String(st.persists_raw_uploads)})</small></div>
     `;
   } catch (err) {

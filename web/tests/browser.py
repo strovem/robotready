@@ -44,6 +44,9 @@ with sync_playwright() as p:
     page.click("#profile-editor button")
     expect(find("#profile-summary")).to_contain_text("Browser fixture")
     sample = Path(__file__).resolve().parents[2] / "data/vision_samples/picsum_17_footpath.jpg"
+    if os.getenv("NO_MODELS"):
+        expect(find("#vision-mode-select")).to_have_value("mock")
+        expect(find("#vision-status-box")).to_contain_text("Yalnızca simülasyon")
     if os.getenv("REAL_VISION"):
         page.select_option("#dataset-select", "geojson_sample_micro_v1")
         expect(find("#segment-detail-panel")).to_contain_text("GJ_01")
