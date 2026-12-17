@@ -104,3 +104,5 @@ This file records autonomous architectural, data-governance, and implementation 
 - **Portable Docker & Single Verify Workflow:** Removed mandatory `--mount=type=secret,id=ca` from `Dockerfile` so standard `docker build .` works locally, and consolidated CI into `.github/workflows/verify.yml` including CLI smoke and Chromium Playwright E2E checks.
 
 - **2026-12-17 · feat(geo): index Eskişehir OSM pilot and package Türkiye overview** Reuse scoring and RTree with bounded city packs. Height is metadata.
+
+- **2026-12-17 · feat(studio): make Türkiye the home map and plan routes on the Eskişehir network** Serve the offline Leaflet map at / and preserve the v0.5 lab at /studio. Filter analytics by edge centre, keep routing on full pack.

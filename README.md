@@ -5,6 +5,16 @@
 > [!IMPORTANT]
 > Bu prototip **yalnızca teknik karar destek amaçlıdır**. İçerilen robot profilleri (`narrow_robot_v1`, `wider_robot_v1`) ve skor ağırlıkları hipotetiktir; saha ölçümü, yasal onay, operasyonel izin veya güvenlik garantisi sağlamaz. Fiziksel robot sürüşü/kontrolü kapsam dışıdır.
 
+## Türkiye haritası
+
+Ana sayfada **Eskişehir pilotunu aç** seçeneğini kullanın. İlçe seçimi bir merkez noktasına yaklaşır. Adres araması pilot paketindeki OSM kayıtlarıyla sınırlıdır. Haritanın sağındaki kesikli kareye basıp iki köşe seçerek analiz alanını belirleyin. Hesaba orta noktası bu alanda kalan tüm ağ kesimleri girer. Alan seçimi rotaları kısıtlamaz.
+
+**Rota** sekmesinde haritadan iki nokta seçin veya **Örnek koridor** düğmesini kullanın. Katı mod eksik kanıt nedeniyle rota bulamaz. Keşif modunda isteğe bağlı Wh/km değeriyle alternatifleri karşılaştırın. Örnek uçlar park içindeki gerçek OSM düğümleridir. Operasyonel bir öneri değildir.
+
+İki hazır profil için 2.711 kesimden 48'i uyumsuz, kalan 2.663'ü bilinmiyor. Katmanların aynı görünmesi beklenir. Profil etkisini görmek için **Yeni** ile hipotetik bir senaryo oluşturup uyumsuz yüzeylere `asphalt` ekleyin. Gri kesimler geçilebilir sayılmaz. Görsel analiz ve eski araçlar [Laboratuvar](http://127.0.0.1:8765/studio) sayfasında da kullanılabilir.
+
+Türkiye genel görünümü Natural Earth verilerini kullanır. Merkezler ve Eskişehir ağı [© OpenStreetMap katkıcıları](https://www.openstreetmap.org/copyright) tarafından ODbL 1.0 ile sağlanır. [Veri üretimi, lisanslar ve sınırlamalar](MAP_FIRST.md).
+
 ## Yerel çalışma ve doğrulama
 
 Depo kökünde Python 3.12 ve Node 24 ile çalıştırın. İlk kurulum internet erişimi gerektirir. Model kurulumu isteğe bağlıdır. SegFormer ve ADE20K örneklerini yalnızca ticari olmayan araştırmada kullanın.

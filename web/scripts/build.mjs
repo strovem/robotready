@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { cpSync, mkdtempSync, renameSync, rmSync } from "node:fs";
+import { readFileSync, writeFileSync, cpSync, mkdtempSync, renameSync, rmSync } from "node:fs";
 import { resolve } from "node:path";
 import { createRequire } from "node:module";
 
@@ -15,6 +15,19 @@ try {
   });
   cpSync(resolve(webRoot, "index.html"), resolve(stage, "index.html"));
   cpSync(resolve(webRoot, "src/styles.css"), resolve(stage, "styles.css"));
+  const copy = (from, to) => cpSync(resolve(webRoot, from), resolve(stage,"assets",to),{recursive:true});
+  copy("src/atlas","atlas");
+  for (const ext of ["css","js"]) copy("node_modules/leaflet/dist/leaflet."+ext,"leaflet."+ext);
+  for (const pkg of ["leaflet","lucide-static","@fontsource-variable/inter"]) {
+    copy("node_modules/"+pkg+"/LICENSE",pkg.split("/").pop()+"-LICENSE.txt");
+  }
+  for (const script of ["latin","latin-ext"]) {
+    copy("node_modules/@fontsource-variable/inter/files/inter-"+script+"-wght-normal.woff2",script+".woff2");
+  }
+  const html = readFileSync(resolve(webRoot,"src/map.html"),"utf8").replace(/<i data-icon="([\w-]+)"><\/i>/g,
+    (_,name)=>readFileSync(resolve(webRoot,"node_modules/lucide-static/icons",name+".svg"),"utf8")
+      .replace("<svg",'<svg aria-hidden="true"'));
+  writeFileSync(resolve(stage,"map.html"),html);
   rmSync(distDir, { recursive: true, force: true });
   renameSync(stage, distDir);
 } finally {

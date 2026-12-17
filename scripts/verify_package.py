@@ -65,6 +65,14 @@ def verify(archive: Path):
 
                 if b"RobotReady" not in get("") or not get("assets/main.js"):
                     raise ValueError("Dashboard not present")
+                if b"/assets/map.js" not in get("") or b"main.js" not in get("studio"):
+                    raise ValueError("Map or lab missing")
+                for asset in ("atlas/tr.json", "atlas/terrain.webp", "map.js", "leaflet.js"):
+                    if not get("assets/" + asset):
+                        raise ValueError(asset)
+                network = json.loads(get("v1/map/network?dataset_id=osm_city_eskisehir&profile_id=narrow_robot_v1"))
+                if len(network["segments"]) != 2711 or network["synthetic"]:
+                    raise ValueError("Unexpected Eskişehir extract")
                 health = json.loads(get("health"))
                 if health["status"] != "ok" or health["available_vision_modes"]:
                     raise ValueError("Expected local mode without weights")

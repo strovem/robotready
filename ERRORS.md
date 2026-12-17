@@ -77,3 +77,5 @@ This file tracks runtime, tooling, network, or test issues encountered during au
 - **2026-12-17 · build: package a clean committed Studio dashboard and verify a fresh ZIP offline** Past release helpers lived outside Git. Added tracked build and smoke scripts. Python and weights remain external.
 
 - **2026-12-17 · feat(geo): index Eskişehir OSM pilot and package Türkiye overview** No strict paths on this extract. Baseline profiles each exclude 48 edges and leave 2663 unknown.
+
+- **2026-12-17 · feat(studio): make Türkiye the home map and plan routes on the Eskişehir network** Updated old root contract and Windows stale build detection. Reframed alternatives to keep both endpoints visible next to the route panel.

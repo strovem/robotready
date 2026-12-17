@@ -128,3 +128,5 @@ Check off only when acceptance tests have actually run. If a gate cannot pass, m
 - [ ] **v1.0 — Validated Platform:** Multi-user persistence/auth, field ground-truth calibration, and production benchmarks.
 
 - **2026-12-17 · feat(geo): index Eskişehir OSM pilot and package Türkiye overview** Connect map, route picker and inspection UI to city packs.
+
+- **2026-12-17 · feat(studio): make Türkiye the home map and plan routes on the Eskişehir network** Field measurements, more cities and independent validation remain open.

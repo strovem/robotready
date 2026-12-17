@@ -827,7 +827,7 @@ def create_app(
         app.mount("/assets", StaticFiles(directory=str(assets_dir)), name="dashboard-assets")
 
     def dashboard_file(name: str) -> FileResponse:
-        required = ("index.html", "styles.css", "assets/main.js")
+        required = ("map.html","assets/map.js","assets/atlas/tr.json","index.html", "styles.css", "assets/main.js")
         if not assets_mounted or not all((WEB_DIST / item).is_file() for item in required):
             raise HTTPException(
                 503,
@@ -838,6 +838,10 @@ def create_app(
 
     @app.get("/", include_in_schema=False)
     def serve_dashboard() -> FileResponse:
+        return dashboard_file("map.html")
+
+    @app.get("/studio", include_in_schema=False)
+    def serve_lab() -> FileResponse:
         return dashboard_file("index.html")
 
     @app.get("/styles.css", include_in_schema=False)

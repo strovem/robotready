@@ -19,3 +19,11 @@ The overview uses public-domain [Natural Earth](https://www.naturalearthdata.com
 ## Limits
 
 Only whole OSM ways within the pilot envelope are retained. Area polygons are excluded from routing. A sidewalk tag on a street gives a candidate centreline. A pedestrian way remains mapped geometry. Neither is a verified sidewalk measurement. Missing links can fragment the graph. Address search uses named ways and explicit address tags within the pack. Independent city packs are capped at 5,000 edges to bound rendering and path enumeration. Larger networks require tiling and cross-tile routing. The API uses the existing RTree for envelope queries. No city-wide validation or operational safety claim. Height is scenario metadata only, with overhead clearance unevaluated.
+
+## Map contract
+
+GET /v1/map/cities lists the public pack metadata. GET /v1/map/context takes dataset_id and returns drawing paths and a bounded search dictionary. GET /v1/map/network takes dataset_id and profile_id, with optional west, south, east, north envelope filters in decimal degrees. Its compact path points and all display assets are Leaflet [latitude, longitude]. The canonical API retains GeoJSON [longitude, latitude]. The inspector uses GET /v1/segments/{id}/assessment. Existing route endpoints use the same dataset ID.
+
+The display layer is separate from the canonical hard-check status. Red means blocked. Yellow flags a hard threshold straddled by an uncertainty interval or an otherwise compatible assessment with uncertainty exposed. Gray means remaining unknowns. Green requires compatibility without that flag. The decision fraction is (compatible + blocked) / all. The compatible fraction uses only decided edges and stays undefined at zero decisions. Soft-score coverage is the mean criterion-weight coverage returned by the engine. Neither quantity estimates statistical confidence.
+
+Viewport and box summaries count whole edges by envelope centre, including hidden layers. Routing remains on the full pilot graph. Origin and destination snap to visible network nodes within 80 metres. No path is invented between disconnected components. With no observed obstruction clearance the strict example correctly has no solution. In exploration the drawn candidates are unverified and energy is a linear user scenario. No scale is inferred from image content.

@@ -17,7 +17,8 @@ def test_dashboard_html_css_and_compiled_js_served() -> None:
     assert root_resp.status_code == 200
     assert "text/html" in root_resp.headers["content-type"]
     assert "RobotReady" in root_resp.text
-    assert "/assets/main.js" in root_resp.text
+    assert "/assets/map.js" in root_resp.text
+    assert "/assets/main.js" in client.get("/studio").text
 
     css_resp = client.get("/styles.css")
     assert css_resp.status_code == 200

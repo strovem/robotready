@@ -203,3 +203,5 @@ Append dated entries with milestone, files changed, commands executed, outcomes,
 - **Next Ticket:** `v0.6 — AI Intelligence` (commercially licensed multi-model CV weights, calibrated evidence fusion, and bulk field-survey ingestion/validation schemas).
 
 - **2026-12-17 · feat(geo): index Eskişehir OSM pilot and package Türkiye overview** 165 backend tests pass, including real vision and city API regressions.
+
+- **2026-12-17 · feat(studio): make Türkiye the home map and plan routes on the Eskişehir network** 165 Python and four web tests passed. Playwright passed map and lab flows with three real models and again without weights.

@@ -1,0 +1,400 @@
+import type * as Leaflet from "leaflet";
+import {backdrop,pin,type Atlas,type XY,type Context,type Place} from "./cartography.js";
+import {fetchProfiles,fetchSegmentAssessment,fetchVisionStatus,postVisionAnalyze,requestJson} from "./api.js";
+import {editProfile} from "./editor.js";
+import type {RobotProfile} from "./types.js";
+declare const L: typeof Leaflet;
+
+const $=(id:string)=>document.getElementById(id)!;
+const field=(id:string)=>$(id) as HTMLInputElement;
+const select=(id:string)=>$(id) as HTMLSelectElement;
+const mobile=()=>matchMedia("(max-width:760px)").matches;
+const fmt=(n:number)=>n.toLocaleString("tr-TR",{maximumFractionDigits:1});
+const dist=(n:number)=>n>=1000?fmt(n/1000)+" km":fmt(n)+" m";
+const pct=(n:number,d=1)=>d?"%"+fmt(100*n/d):"—";
+const hint=(s="")=>{$("hint").textContent=s};
+const error=(e:unknown)=>hint("İşlem tamamlanamadı · "+String(e));
+function add(parent:HTMLElement,tag:string,text:string){
+  const item=document.createElement(tag);item.textContent=text;parent.append(item);return item;
+}
+function table(parent:HTMLElement,rows:Record<string,string|number|null|undefined>){
+  const dl=add(parent,"dl","");
+  for(const [k,v] of Object.entries(rows)){add(dl,"dt",k);add(dl,"dd",String(v??"Bilinmiyor"))}
+}
+const layers={
+  compatible:["Uyumlu","#0aab72"],conditional:["Koşullu / belirsiz","#e8a216"],
+  blocked:["Uyumsuz","#e54850"],unknown:["Yetersiz kanıt","#798896"]
+};
+type Layer=keyof typeof layers;
+type Edge={id:string;a:string;b:string;path:XY[];name:string|null;length:number;layer:Layer;status:string;coverage:number;missing:string[];blocked:string[]};
+type Pack={name:string;source:string;bbox:[number,number,number,number]};
+type Candidate={segment_ids:string[];rank:number;length_m:number;unverified_m:number;uncertain_m:number;estimated_wh:number|null;bottleneck_ids:string[]};
+const criteria:Record<string,string>={pedestrian_access:"Yaya erişimi",hard_obstruction:"Engel",clear_width:"Net genişlik",max_step:"Basamak",max_slope:"Eğim",surface_compatibility:"Zemin",network_requirement:"Bağlantı",surface_rating:"Yüzey puanı"};
+const reason=(k:string)=>criteria[k]??k;
+const map=L.map("map",{preferCanvas:true,zoomControl:false,zoomSnap:.1,zoomAnimation:false,
+  fadeAnimation:false,markerZoomAnimation:false,minZoom:3,maxZoom:19,maxBounds:[[27,12],[51,60]]});
+map.attributionControl.setPrefix(false).addAttribution('© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · ODbL | Natural Earth | Leaflet');
+L.control.scale({imperial:false}).addTo(map);
+const network=L.layerGroup().addTo(map),highlights=L.layerGroup().addTo(map),markers=L.layerGroup().addTo(map),box=L.layerGroup().addTo(map);
+const pilot="osm_city_eskisehir";
+let cities:Record<string,Pack>={},profiles:RobotProfile[]=[],atlas:Atlas,context:Context|undefined;
+let draw:(ctx?:Context)=>void=()=>{},dataset="",edges:Edge[]=[],visible:Edge[]=[],generation=0,inspection=0,routeVersion=0;
+let area:Leaflet.LatLngBounds|undefined,corners:Leaflet.LatLng[]|null=null;
+let points:[string,XY][]=[],current="",panel="",ready=false;
+let lines=new Map<string,Leaflet.Polyline>();
+const profile=()=>profiles.find(p=>p.id===field("profile").value)!;
+function filters(open:boolean){
+  $("filters").hidden=!open;$("show").hidden=open;
+  if(open&&mobile())close();
+}
+function fit(bounds:Leaflet.LatLngBoundsExpression){
+  const left=mobile()||$("filters").hidden?12:350;
+  map.fitBounds(bounds,{paddingTopLeft:[left,32],paddingBottomRight:[mobile()?12:70,65],animate:false,maxZoom:17});
+}
+function frameRoute(path:XY[]){
+  const left=mobile()||$("filters").hidden?28:376;
+  const right=mobile()?32:448;
+  if(map.getSize().x-left-right<140&&!mobile())filters(false);
+  map.fitBounds(L.latLngBounds(path),{animate:false,maxZoom:18,
+    paddingTopLeft:[$("filters").hidden?32:left,70],
+    paddingBottomRight:[right,mobile()?map.getSize().y*.5:75]});
+}
+function country(){fit([[35.65,25.55],[42.3,45.05]])}
+function cityBounds(){
+  const [w,s,e,n]=cities[dataset].bbox;return L.latLngBounds([s,w],[n,e]);
+}
+function focus(pt:XY,z:number){
+  const dx=mobile()||$("filters").hidden?0:146;
+  map.setView(map.unproject(map.project(pt,z).subtract([dx,0]),z),z,{animate:false});
+}
+function open(kind:string,title:string){
+  inspection++;panel=kind;current="";$("panel").hidden=false;
+  if(mobile())filters(false);
+  $("title").textContent=title;$("report").replaceChildren();
+  for(const id of ["planner","create","ai"])$(id).hidden=id!==kind;
+  for(const [id,name] of Object.entries({home:"inspect",route:"planner",analytics:"analytics",vision:"ai"}))
+    $(id).classList.toggle("active",kind===name);
+  if(kind!=="planner")clearRoute();
+  if(kind!=="inspect")hint();
+  if(!mobile()&&innerWidth<980&&kind==="planner")filters(false);
+  $("panel").scrollTop=0;
+}
+function close(){
+  open("inspect","");panel="";$("panel").hidden=true;hint();
+}
+function buildLegend(){
+  for(const [key,[name,color]] of Object.entries(layers)){
+    const row=add($("legend"),"label","");row.className="legend";
+    add(row,"i","").style.background=color;add(row,"span",name);
+    add(row,"b","—").id="count-"+key;
+    const input=document.createElement("input");input.type="checkbox";input.checked=true;
+    input.id=key;input.onchange=()=>paint();row.append(input);
+  }
+}
+function paint(){
+  network.clearLayers();lines=new Map();
+  for(const e of [...edges].sort((a,b)=>Number(b.layer==="unknown")-Number(a.layer==="unknown"))){
+    if(!field(e.layer).checked)continue;
+    const line=L.polyline(e.path,{color:layers[e.layer][1],weight:e.layer==="unknown"?4:6,opacity:.92,bubblingMouseEvents:false});
+    line.on("click",evt=>clicked(evt.latlng,e));
+    line.on("mouseover",()=>line.setStyle({weight:8})).on("mouseout",()=>line.setStyle({weight:e.layer==="unknown"?4:6}));
+    lines.set(e.id,line);network.addLayer(line);
+  }
+}
+function stats(){
+  const bounds=area??map.getBounds();
+  visible=edges.filter(e=>bounds.contains(L.latLngBounds(e.path).getCenter()));
+  const total=visible.length;
+  for(const k of Object.keys(layers))$("count-"+k).textContent=ready?fmt(visible.filter(e=>e.layer===k).length):"—";
+  const good=visible.filter(e=>e.status==="compatible").length;
+  const blocked=visible.filter(e=>e.status==="blocked").length;
+  const assessed=good+blocked;
+  const length=visible.reduce((s,e)=>s+e.length,0);
+  const summary=$("summary");summary.hidden=!ready||panel!=="";summary.replaceChildren();
+  const label=area?"Seçili alan":"Görünüm";
+  for(const [title,value] of [[label,fmt(total)+" kesim"],["Ağ uzunluğu",dist(length)],["Karar oranı",pct(assessed,total)]]){
+    const div=add(summary,"div","");add(div,"span",title);add(div,"strong",value);
+  }
+  if(area)add(summary,"button","Alanı kaldır").onclick=resetArea;
+  if(panel!=="analytics")return;
+  const out=$("report");out.replaceChildren();
+  if(!ready){add(out,"p","Analiz için Eskişehir pilotunu açın.");return}
+  add(out,"p",label+" · "+profile().name);
+  table(out,{"Ağ uzunluğu":dist(length),"Kesim":total,"Karar verilen":assessed,
+    "Karar verilenlerde uyum":pct(good,assessed),"Engelli kesim":blocked,"Kararsız":total-assessed,
+    "Ortalama puan kapsamı":pct(visible.reduce((s,e)=>s+e.coverage,0),total)});
+  for(const key of ["blocked","missing"] as const){
+    const counts=new Map<string,number>();
+    for(const e of visible)for(const k of e[key])counts.set(k,(counts.get(k)??0)+1);
+    if(!counts.size)continue;
+    add(out,"h3",key==="blocked"?"İyileştirme adayları":"Ölçüm öncelikleri");
+    table(out,Object.fromEntries([...counts].sort((a,b)=>b[1]-a[1]).map(([k,n])=>[reason(k),n])));
+  }
+  add(out,"small","Orta noktası alanda kalan tüm kesimler dahil. Katman görünürlüğü hesabı değiştirmez. Şehir geneli sonucu değildir.");
+  if(area)add(out,"button","Alanı kaldır").onclick=resetArea;
+}
+async function inspect(e:Edge){
+  open("inspect",e.name??"Yaya kesimi");current=e.id;
+  const id=inspection,out=$("report");
+  highlights.addLayer(L.polyline(e.path,{weight:8,color:"#007cbe",interactive:false}));
+  const tag=add(out,"p",layers[e.layer][0]+" · "+dist(e.length));tag.style.fontWeight="bold";
+  try{
+    const {segment:s,assessment:a,evidence}=await fetchSegmentAssessment(e.id,dataset,profile().id);
+    if(id!==inspection)return;
+    const t=s.infrastructure_tags??{},ped=["path","footway","steps","pedestrian"].includes(t.highway);
+    add(out,"small",(ped?"Haritalanmış yaya yolu":"Yol merkez çizgisi")+" · "+t.highway+" · Kaldırım geometrisi doğrulanmadı.");
+    table(out,{"Kesim":e.id.replace("OSM_W_",""),"Uyum puanı":a.score_0_100==null?null:fmt(a.score_0_100)+"/100",
+      "Puan kapsamı":pct(e.coverage),"Veri güveni":evidence[0]?.confidence==null?"Ölçülmedi":pct(evidence[0].confidence),
+      "Net genişlik":s.width_m?.value==null?null:dist(s.width_m.value),"Gerekli":dist(profile().width_m+2*profile().clearance_margin_m),
+      "Eğim":s.slope_pct?.value==null?null:"%"+s.slope_pct.value,"Yüzey":s.surface_type,
+      "Engel":t.barrier??(s.hard_blocked_obstruction===null?null:s.hard_blocked_obstruction?"Var":"Yok"),
+      "Bordür":t.kerb??(s.step_m?.value==null?null:s.step_m.value+" m"),"Geçit":t.crossing});
+    if(e.blocked.length)add(out,"p","Dışlama nedeni · "+e.blocked.map(reason).join(", "));
+    if(e.missing.length)add(out,"p","Eksik veya belirsiz · "+e.missing.map(reason).join(", "));
+    add(out,"small",s.notes??"");
+    add(out,"small","© OpenStreetMap · ODbL · Etiket tahmini · "+cities[dataset].source);
+    const link=add(out,"a","OSM yol kaydı") as HTMLAnchorElement;
+    link.href="https://www.openstreetmap.org/way/"+e.id.split("_")[2];link.target="_blank";link.rel="noopener";
+    add(out,"button","Başlangıç olarak seç").onclick=()=>{planner();pick(L.latLng(e.path[0]))};
+  }catch(err){if(id===inspection)error(err)}
+}
+function resetArea(){area=undefined;corners=null;box.clearLayers();hint();stats()}
+function street(pt:Leaflet.LatLng){
+  if(!context||!ready||map.getZoom()<13)return false;
+  const click=map.latLngToLayerPoint(pt);
+  let nearest:XY[]|undefined,best=7;
+  for(const [kind,path] of context.lines){
+    if(kind!=="street"&&kind!=="artery")continue;
+    for(let i=1;i<path.length;i++){
+      const d=L.LineUtil.pointToSegmentDistance(click,map.latLngToLayerPoint(path[i-1]),map.latLngToLayerPoint(path[i]));
+      if(d<best){nearest=path;best=d}
+    }
+  }
+  if(!nearest)return false;
+  const mid=nearest[Math.floor(nearest.length/2)];
+  const name=Object.entries(context.places).find(([,p])=>p[0]===mid[0]&&p[1]===mid[1])?.[0];
+  open("inspect",name??"Haritalanmış yol");
+  highlights.addLayer(L.polyline(nearest,{color:"#147da8",weight:5,interactive:false}));
+  add($("report"),"p","OSM yol çizgisi · Burada görünür bir yaya kesimi seçilmedi. Kaldırım geometrisi ve robot geçişi doğrulanmadı. Yalnızca renkli ağ çizgileri rota hesabına katılır.");
+  return true;
+}
+function clicked(pt:Leaflet.LatLng,e?:Edge){
+  if(corners){
+    if(!corners.length){corners.push(pt);box.addLayer(L.circleMarker(pt,{radius:4}));hint("Karşı köşeyi seçin");return}
+    area=L.latLngBounds(corners[0],pt);corners=null;box.clearLayers();hint();
+    box.addLayer(L.rectangle(area,{interactive:false,color:"#008674",fillOpacity:.08,weight:2,dashArray:"5 6"}));
+    open("analytics","Alan analizi");stats();return;
+  }
+  if(panel==="planner"){pick(pt);return}
+  if(e)void inspect(e);
+  else if(!street(pt))close();
+  stats();
+}
+function spec(){
+  const p=profile();$("spec").replaceChildren();
+  for(const [k,v] of [["Genişlik",fmt(p.width_m*100)+" cm"],["Azami eğim","%"+fmt(p.max_abs_slope_pct)],["Basamak",fmt(p.max_step_m*100)+" cm"]]){
+    const div=add($("spec"),"div",k);add(div,"strong",v);
+  }
+}
+function addProfile(p:RobotProfile){
+  const name=p.id==="narrow_robot_v1"?"Dar kaldırım robotu":p.id==="wider_robot_v1"?"Geniş yük robotu":p.name;
+  select("profile").add(new Option(name+" · Hipotetik",p.id));
+}
+async function load(name:string,keep=false){
+  const token=++generation;
+  const old=current,was=panel;
+  $("matches").replaceChildren();field("search").value="";
+  ready=false;edges=[];clearRoute();network.clearLayers();inspection++;
+  if(!keep){
+    close();resetArea();context=undefined;draw();
+    field("city").value=name;
+    const menu=select("district");menu.replaceChildren(new Option("Tüm ilçeler",""));
+    for(const [label] of sorted(atlas.districts[name]??[]))menu.add(new Option(label,label));
+    menu.disabled=menu.length===1;
+    if(mobile())filters(false);
+  }
+  dataset=Object.keys(cities).find(k=>cities[k].name===name)??"";
+  $("pilot").hidden=!!dataset;
+  $("scope").textContent=name?"Bu ilde yaya ağı paketi yok.":"";
+  stats();
+  if(!dataset){
+    const pt=atlas.places.find(p=>p[0]===name);
+    if(pt){focus([pt[1],pt[2]],8);hint("Bu ilde yaya ağı paketi yok.")}
+    else country();
+    return;
+  }
+  if(!keep){fit(cityBounds());hint()}
+  $("scope").textContent="Yaya ağı yükleniyor…";
+  try{
+    const q=new URLSearchParams({dataset_id:dataset,profile_id:profile().id});
+    const [data,ctx]=await Promise.all([requestJson<{segments:Edge[]}>("/v1/map/network?"+q),
+      context??requestJson<Context>("/v1/map/context?dataset_id="+encodeURIComponent(dataset))]);
+    if(token!==generation)return;
+    edges=data.segments;context=ctx;ready=true;draw(ctx);paint();
+    $("scope").textContent=fmt(edges.length)+" kesim · OSM pilot alanı";
+    if(keep&&was==="inspect"&&old&&current===old){
+      const e=edges.find(x=>x.id===old);if(e)void inspect(e);
+    }
+    stats();
+  }catch(err){if(token===generation){$("scope").textContent="Ağ yüklenemedi.";error(err)}}
+}
+function sorted(items:Place[]){return [...items].sort((a,b)=>a[0].localeCompare(b[0],"tr"))}
+function district(name:string){
+  const pt=atlas.districts[field("city").value]?.find(p=>p[0]===name);
+  if(!pt){if(dataset)fit(cityBounds());else void load(field("city").value);return}
+  const point:XY=[pt[1],pt[2]];
+  resetArea();close();if(mobile())filters(false);
+  if(dataset&&cityBounds().contains(point)){focus(point,16);hint("İlçe odağı · Görünen ağla sınırlı")}
+  else{focus(point,9);hint("Bu ilçe merkezinde pilot veri yok.")}
+}
+function normalized(s:string){return s.toLocaleLowerCase("tr").normalize("NFD").replace(/\p{M}/gu,"").replaceAll("ı","i")}
+function search(){
+  const list=$("matches");list.replaceChildren();
+  const q=normalized(field("search").value.trim());if(!q)return;
+  function result(text:string,fn:()=>void){
+    if(list.childElementCount>=7||!normalized(text).includes(q))return;
+    add(list,"button",text).onclick=()=>{list.replaceChildren();field("search").value="";fn()};
+  }
+  for(const [n] of atlas.places)result(n,()=>void load(n));
+  for(const [n,items] of Object.entries(atlas.districts))
+    for(const [d] of items)if(normalized(d).includes(q))result(d+" · "+n,async()=>{
+      await load(n);if(field("city").value===n){field("district").value=d;district(d)}
+    });
+  for(const [n,pt] of Object.entries(context?.places??{}))result(n,()=>{
+    close();resetArea();if(mobile())filters(false);focus(pt,17);markers.addLayer(pin(pt,n,"marker"));
+  });
+  if(!list.childElementCount)add(list,"small",context?"Pilot dizininde eşleşme yok.":"Sokak ve adres için Eskişehir pilotunu açın.");
+}
+function clearRoute(){
+  points=[];markers.clearLayers();highlights.clearLayers();routeVersion++;
+  $("points").textContent="A · Başlangıç seçin";$("results").replaceChildren();
+}
+function planner(){
+  if(!ready){hint("Önce Eskişehir pilotunu açın");return}
+  close();open("planner","Rota planla");stats();
+  $("sample").hidden=dataset!==pilot;
+}
+function pick(pt:Leaflet.LatLng){
+  let best=80,pair:[string,XY]|undefined;
+  for(const e of edges){
+    if(!lines.has(e.id))continue;
+    for(const [key,pos] of [[e.a,e.path[0]],[e.b,e.path.at(-1)!]] as [string,XY][]){
+      const delta=pt.distanceTo(pos);
+      if(delta<best){best=delta;pair=[key,pos]}
+    }
+  }
+  if(!pair){hint("Görünür ağa 80 m içinde bir nokta seçin");return}
+  if(points.length===2)clearRoute();
+  if(points[0]?.[0]===pair[0]){hint("Farklı bir düğüm seçin");return}
+  hint();points.push(pair);
+  const letter=points.length===1?"A":"B";
+  markers.addLayer(pin(pair[1],letter,"marker"));
+  $("points").textContent=points.map(([,pt],i)=>(i?"B":"A")+" · "+pt.map(n=>n.toFixed(5)).join(", ")).join("\n")+
+    (points.length===1?"\nB · Varış seçin":"");
+}
+async function plan(){
+  const out=$("results"),token=++routeVersion;
+  highlights.clearLayers();out.replaceChildren();
+  if(points.length!==2){out.textContent="İki uç seçin.";return}
+  if(!field("rate").checkValidity()){out.textContent="Tüketim değerini kontrol edin.";return}
+  const mode=field("mode").value;
+  out.textContent="Hesaplanıyor…";
+  try{
+    const data=await requestJson<{candidates:Candidate[]}>("/v1/routes/alternatives",{
+      method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({dataset_id:dataset,profile_id:profile().id,start_node:points[0][0],
+        end_node:points[1][0],mode,max_candidates:3,wh_per_km:Number(field("rate").value)||null})
+    });
+    if(token!==routeVersion)return;
+    const strict=mode==="strict";
+    out.replaceChildren();
+    add(out,"p",strict?"Katı mod · Model uyumu güvenlik garantisi vermez.":"Keşif · Doğrulanmamış güzergâhlar. Güvenli geçiş garantisi yok.");
+    if(!data.candidates.length)add(out,"strong","Bu modda bağlantı bulunamadı.");
+    const byId=new Map(edges.map(e=>[e.id,e]));
+    function show(c:Candidate,button:HTMLElement){
+      highlights.clearLayers();
+      for(const b of out.querySelectorAll("button"))b.classList.toggle("selected",b===button);
+      frameRoute(c.segment_ids.flatMap(id=>byId.get(id)!.path));
+      for(const id of c.segment_ids)highlights.addLayer(L.polyline(byId.get(id)!.path,{weight:6,color:"#3055da",interactive:false,dashArray:strict?undefined:"10 5"}));
+    }
+    for(const c of data.candidates){
+      const button=add(out,"button",c.rank+". rota · "+dist(c.length_m)+" · "+(c.estimated_wh==null?"Tüketim girilmedi":fmt(c.estimated_wh)+" Wh"));
+      add(button,"small","Doğrulanmamış "+dist(c.unverified_m)+" · Belirsiz "+dist(c.uncertain_m)+" · Darboğaz "+(c.bottleneck_ids.join(", ")||"—"));
+      button.onclick=()=>show(c,button);if(c===data.candidates[0])show(c,button);
+    }
+    const excluded=edges.filter(e=>e.status==="blocked"||(strict&&e.status==="unknown"));
+    add(out,"small","Tüm pilot ağında "+fmt(excluded.length)+" kesim dışlandı. Eksik bağlantılar da rotayı engelleyebilir. Ayrıntı için kesimi inceleyin.");
+    const reasons=new Set(excluded.flatMap(e=>e.blocked.length?e.blocked:e.missing));
+    add(out,"small",[...reasons].map(reason).join(" · "));
+  }catch(err){if(token===routeVersion)out.textContent=String(err)}
+}
+async function vision(){
+  open("ai","Görüntü analizi");stats();
+  const out=$("output");
+  try{
+    const status=await fetchVisionStatus();
+    const providers=[status.detector_provider,status.depth_provider,status.real_provider];
+    for(const [i,opt] of [...select("model").options].entries())opt.disabled=!providers[i].available;
+    select("model").selectedIndex=providers.findIndex(p=>p.available);
+    ($("run") as HTMLButtonElement).disabled=!field("model").value;
+    out.textContent=field("model").value?"En fazla 5 MB · Kalıcı kayıt yok.":"Gerçek model kullanılamıyor.";
+  }catch(err){out.textContent=String(err)}
+}
+async function run(){
+  const file=field("photo").files?.[0],out=$("output");
+  if(!file||file.size>5242880){out.textContent="En fazla 5 MB bir görsel seçin.";return}
+  out.textContent="Analiz ediliyor…";
+  try{
+    const r=await postVisionAnalyze(file,field("model").value as "real"|"depth"|"detector");
+    out.textContent=r.model_id+" · "+fmt(r.inference_time_ms)+" ms";
+    if(r.overlay_png){
+      const img=add(out,"img","") as HTMLImageElement;img.src="data:image/png;base64,"+r.overlay_png;img.alt="Model tahminleri";
+    }
+    add(out,"small",r.uncertainty_note+" · "+r.weight_license);
+  }catch(err){out.textContent=String(err)}
+}
+async function init(){
+  filters(!mobile());country();buildLegend();
+  const [tr,packs,robots]=await Promise.all([requestJson<Atlas>("/assets/atlas/tr.json"),requestJson<Record<string,Pack>>("/v1/map/cities"),fetchProfiles()]);
+  atlas=tr;cities=packs;profiles=robots.profiles;
+  draw=backdrop(map,atlas,n=>void load(n));
+  for(const [n] of sorted(atlas.places))select("city").add(new Option(n,n));
+  profiles.forEach(addProfile);spec();
+  $("new").hidden=robots.profile_storage==="read_only";
+  $("new").onclick=()=>{open("create","Robot profili oluştur");stats();editProfile(profile(),p=>{
+    profiles.push(p);addProfile(p);field("profile").value=p.id;close();spec();void load(field("city").value,true);
+  })};
+  $("profile").onchange=()=>{spec();if(dataset)void load(field("city").value,true)};
+  $("search").oninput=search;
+  $("search").onkeydown=e=>{if(e.key==="Enter")$("matches").querySelector("button")?.click()};
+  $("city").onchange=()=>void load(field("city").value);
+  $("district").onchange=()=>district(field("district").value);
+  $("pilot").onclick=()=>void load("Eskişehir");
+  $("show").onclick=()=>filters(true);$("hide").onclick=()=>filters(false);
+  $("theme").onclick=()=>{document.body.classList.toggle("dark");draw(context)};
+  $("plus").onclick=()=>map.zoomIn();$("minus").onclick=()=>map.zoomOut();
+  $("home").onclick=()=>{close();stats()};
+  $("reset").onclick=()=>void load("");
+  $("fit").onclick=()=>{resetArea();if(dataset)fit(cityBounds());else country()};
+  $("area").onclick=()=>{
+    if(!ready){hint("Önce Eskişehir pilotunu açın");return}
+    close();resetArea();corners=[];hint("Analiz alanının ilk köşesini seçin");
+  };
+  $("analytics").onclick=()=>{open("analytics","Alan analizi");stats()};
+  $("close").onclick=()=>{close();stats()};
+  $("vision").onclick=vision;$("run").onclick=run;
+  $("route").onclick=async()=>{
+    if(!ready)await load("Eskişehir");
+    if(ready)planner();
+  };$("plan").onclick=plan;$("clear").onclick=clearRoute;
+  $("rate").oninput=$("mode").onchange=()=>{routeVersion++;highlights.clearLayers();$("results").replaceChildren()};
+  $("sample").onclick=()=>{
+    clearRoute();
+    const pair:XY[]=[[39.7708628,30.5154564],[39.7708922,30.5114446]];
+    frameRoute(pair);
+    for(const p of pair)pick(L.latLng(p));
+  };
+  map.on("click",e=>clicked(e.latlng));map.on("moveend",stats);
+  document.addEventListener("keydown",e=>{if(e.key==="Escape"){close();resetArea();$("matches").replaceChildren()}});
+}
+init().catch(error);

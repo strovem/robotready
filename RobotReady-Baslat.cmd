@@ -12,7 +12,7 @@ if not defined ROBOTREADY_MODEL_DIR if not exist "models\weights\segformer_b0_ad
 if not defined ROBOTREADY_MODEL_DIR set "ROBOTREADY_MODEL_DIR=%CD%\models\weights\segformer_b0_ade20k"
 if /i "%~1"=="check" goto check
 if /i "%~1"=="install" goto install
-if not exist "web\dist\index.html" (
+if not exist "web\dist\map.html" (
   pushd web || goto fail
   call npm.cmd ci || goto fail
   call npm.cmd run build || goto fail

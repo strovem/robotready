@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="tr"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>RobotReady · Türkiye Geçiş Haritası</title>
+<link rel="stylesheet" href="/assets/leaflet.css"><link rel="stylesheet" href="/assets/atlas/map.css">
+<script src="/assets/leaflet.js" defer></script><script type="module" src="/assets/map.js"></script>
+</head><body>
+<header>
+<div class="brand"><svg viewBox="0 0 38 40" aria-hidden="true"><path fill="#007f71" d="M19 1A17 17 0 0 0 6 29L19 40 32 29A17 17 0 0 0 19 1"/><rect x="7" y="11" width="24" height="15" rx="6" fill="white"/><path stroke="#007f71" stroke-width="3.5" stroke-linecap="round" d="M14 17v3m10-3v3"/></svg>Robot<span>Ready</span></div>
+<nav>
+<button id="home" class="active"><i data-icon="map"></i>Harita</button>
+<button id="route"><i data-icon="route"></i>Rota</button>
+<button id="analytics"><i data-icon="chart-no-axes-column"></i>Analiz</button>
+<button id="vision"><i data-icon="scan-eye"></i>Görüntü</button>
+</nav>
+<button id="theme" title="Temayı değiştir"><i data-icon="moon"></i></button>
+<a href="/studio" title="Araştırma paneli"><i data-icon="flask-conical"></i><span>Laboratuvar</span><i data-icon="arrow-up-right"></i></a>
+</header>
+<main>
+<div id="map" aria-label="Türkiye robot geçiş haritası"></div>
+<button id="show" class="box" title="Filtreleri aç"><i data-icon="panel-left-open"></i></button>
+<aside id="filters" class="box">
+<div class="heading"><h2>Harita filtreleri</h2><button id="hide" title="Filtreleri kapat"><i data-icon="panel-left-close"></i></button></div>
+<div class="search"><i data-icon="search"></i><input type="search" id="search" placeholder="İl, ilçe, sokak veya adres ara" aria-label="Konum ara" autocomplete="off"></div>
+<div id="matches"></div>
+<section>
+<h3><i data-icon="map-pin"></i>Konum</h3>
+<div class="pair"><select id="city" aria-label="İl"><option value="">Tüm Türkiye</option></select><select id="district" aria-label="İlçe" disabled><option>İlçe seçin</option></select></div>
+<button id="pilot" class="primary"><i data-icon="locate-fixed"></i>Eskişehir pilotunu aç<i data-icon="arrow-right"></i></button>
+<small id="scope" role="status"></small>
+</section>
+<section>
+<div class="heading"><h3><i data-icon="bot"></i>Robot profili</h3><button id="new" class="link"><i data-icon="plus"></i>Yeni</button></div>
+<select id="profile" aria-label="Robot profili"></select>
+<div id="spec"></div>
+</section>
+<section><h3><i data-icon="layers"></i>Geçiş uygunluğu</h3><div id="legend"></div>
+<small class="note"><i data-icon="info"></i>Sonuçlar mevcut kanıtlara dayanır. Güvenli geçiş garantisi vermez.</small>
+</section>
+</aside>
+<div id="controls">
+<div class="box"><button title="Yakınlaştır" id="plus"><i data-icon="plus"></i></button><button title="Uzaklaştır" id="minus"><i data-icon="minus"></i></button></div>
+<button title="Türkiye görünümü" class="box" id="reset"><i data-icon="house"></i></button>
+<button title="İki köşeyle analiz alanı seç" class="box" id="area"><i data-icon="square-dashed"></i></button>
+<button title="Ağ kapsamına dön" class="box" id="fit"><i data-icon="maximize"></i></button>
+</div>
+<div id="hint" role="status"></div>
+<div id="summary" class="box" hidden></div>
+<aside id="panel" class="box" hidden>
+<div class="heading"><h2 id="title"></h2><button id="close" title="Kapat"><i data-icon="x"></i></button></div>
+<div id="report"></div>
+<div id="planner" hidden>
+<p>Haritada ağa yakın iki nokta seçin. Uçlar en yakın ağ düğümüne taşınır (en fazla 80 m).</p>
+<div id="points"></div>
+<label>Rota modu<select id="mode"><option value="strict">Katı · yalnızca model uyumlu</option><option value="exploration_unverified">Keşif · doğrulanmamış</option></select></label>
+<label>Tüketim (Wh/km)<input type="number" id="rate" placeholder="İsteğe bağlı" min="0.01" max="1000000" step="any"></label>
+<div class="pair"><button id="sample">Örnek koridor</button><button id="clear">Temizle</button></div>
+<button class="primary" id="plan">Rotaları karşılaştır</button><div id="results" aria-live="polite"></div>
+</div>
+<div id="create" hidden>
+<p>Hipotetik profil. Boy, dönüş ve gövde ölçüleri için çevresel açıklık doğrulanmaz.</p>
+<form id="profile-editor"></form><output id="profile-error" role="alert"></output>
+<button id="download-profile">Seçili profili indir</button><input type="file" id="restore-profile" aria-label="Profil dosyası"><button id="restore-button">Profili geri yükle</button>
+</div>
+<div id="ai" hidden><p>Çıktılar model tahminidir. Metrik ölçüm olarak ağa eklenmez.</p>
+<input type="file" id="photo" accept="image/png,image/jpeg,image/webp" aria-label="Görüntü seç">
+<select id="model" aria-label="Model"><option value="detector">YOLOS · nesneler</option><option value="depth">Depth Anything · göreli derinlik</option><option value="real">SegFormer · araştırma amaçlı</option></select>
+<button id="run" class="primary">Görüntüyü analiz et</button><div id="output" role="status"></div></div>
+</aside>
+</main></body></html>

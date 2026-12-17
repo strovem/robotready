@@ -10,7 +10,8 @@ with sync_playwright() as p:
     page.set_default_timeout(6000)
     errors = []
     page.on("pageerror", lambda exc: errors.append(str(exc)))
-    page.goto(os.getenv("STUDIO_TEST_URL", "http://127.0.0.1:8765/"))
+    url = os.getenv("STUDIO_TEST_URL", "http://127.0.0.1:8765/").rstrip("/")
+    page.goto(url + "/studio")
     find = page.locator
     expect(find("#segment-table-body tr")).to_have_count(11)
     page.click("#evaluation summary")
@@ -119,6 +120,9 @@ with sync_playwright() as p:
     page.reload()
     expect(find("#dataset-select")).to_have_value("synthetic_urban_grid_v0_1")
     expect(find("#segment-table-body tr")).to_have_count(11)
+    from map_first import exercise
+    page.set_viewport_size({"width":1440, "height":900})
+    exercise(page, url)
     assert not errors, errors
     browser.close()
     print("Studio browser checks passed")

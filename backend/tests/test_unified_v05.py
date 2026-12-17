@@ -273,7 +273,9 @@ def test_vision_compliance_privacy_audit_and_public_demo_restrictions(
 def test_unified_studio_dashboard_serves_osm_bbox_and_studio_controls() -> None:
     app = create_app()
     client = TestClient(app)
-    html = client.get("/").text
+    root = client.get("/").text
+    assert 'href="/studio"' in root and 'id="map"' in root
+    html = client.get("/studio").text
     for marker in (
         'id="geo-import"',
         'id="osm-bbox-import"',
