@@ -4,7 +4,6 @@ from collections import Counter
 from hashlib import file_digest
 import json
 from pathlib import Path
-import resource
 from time import perf_counter
 
 import networkx as nx
@@ -67,6 +66,7 @@ def load_pbf(path: Path, source: str):
 
 
 def benchmark(path, source, database=None):
+    import resource
     start = perf_counter()
     ds, digest, omitted = load_pbf(path, source)
     loaded = perf_counter()

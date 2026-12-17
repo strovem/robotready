@@ -75,3 +75,4 @@ strovem/
 *.osm.pbf
 
 /release/
+!web/src/atlas/terrain.webp

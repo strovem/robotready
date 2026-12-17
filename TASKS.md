@@ -126,3 +126,5 @@ Check off only when acceptance tests have actually run. If a gate cannot pass, m
 - [ ] **v0.8 — Urban Intelligence:** City-scale corridor & gap analytics and survey reconciliation workflows.
 - [ ] **v0.9 — RobotReady Studio:** High-scale MapLibre GL interactive geospatial Studio.
 - [ ] **v1.0 — Validated Platform:** Multi-user persistence/auth, field ground-truth calibration, and production benchmarks.
+
+- **2026-12-17 · feat(geo): index Eskişehir OSM pilot and package Türkiye overview** Connect map, route picker and inspection UI to city packs.

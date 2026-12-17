@@ -75,3 +75,5 @@ This file tracks runtime, tooling, network, or test issues encountered during au
 - **2026-12-17 · feat: diagnose disconnected, blocked and evidence-limited corridors without changing routes** No path previously conflated disconnected topology, blocked links and missing evidence. Verified separate results and retained no_path.
 
 - **2026-12-17 · build: package a clean committed Studio dashboard and verify a fresh ZIP offline** Past release helpers lived outside Git. Added tracked build and smoke scripts. Python and weights remain external.
+
+- **2026-12-17 · feat(geo): index Eskişehir OSM pilot and package Türkiye overview** No strict paths on this extract. Baseline profiles each exclude 48 edges and leave 2663 unknown.

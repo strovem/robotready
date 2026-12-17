@@ -98,6 +98,7 @@ export interface DatasetSummary {
 }
 
 export interface RobotProfile {
+  height_m: number | null;
   length_m: number | null;
   turning_radius_m: number | null;
   ground_clearance_m: number | null;

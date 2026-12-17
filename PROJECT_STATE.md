@@ -201,3 +201,5 @@ Append dated entries with milestone, files changed, commands executed, outcomes,
   - `cd backend && python3 -m robotready.cli --profile narrow_robot_v1 --start N_HUB --end N_DEST_A` -> exit `0` (`['S01', 'S02', 'S05']`, `454.0 m`, cost `607.37`, Rule `0.2.0-exp`)
   - `cd backend && python3 -m robotready.providers.vision.urban_report ../docs/evaluation/urban_counts.jsonl` -> exit `0` (`470` images verified)
 - **Next Ticket:** `v0.6 — AI Intelligence` (commercially licensed multi-model CV weights, calibrated evidence fusion, and bulk field-survey ingestion/validation schemas).
+
+- **2026-12-17 · feat(geo): index Eskişehir OSM pilot and package Türkiye overview** 165 backend tests pass, including real vision and city API regressions.

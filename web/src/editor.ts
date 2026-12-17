@@ -40,7 +40,7 @@ export function editProfile(base: RobotProfile, saved: (profile: RobotProfile) =
     width_m: "Genişlik (m)", clearance_margin_m: "Yan pay (m)",
     max_abs_slope_pct: "Azami eğim (%)", max_step_m: "Azami basamak (m)",
     minimum_surface_rating: "Asgari yüzey puanı", minimum_network_rating: "Ağ eşiği (boşsa zorunlu değil)",
-    length_m: "Uzunluk (m)", turning_radius_m: "Dönüş yarıçapı (m)",
+    height_m: "Yükseklik (m)", length_m: "Uzunluk (m)", turning_radius_m: "Dönüş yarıçapı (m)",
     ground_clearance_m: "Yerden yükseklik (m)", battery_wh: "Batarya (Wh)"
   };
   function input(key: string, text: string, initial: string) {

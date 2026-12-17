@@ -64,6 +64,7 @@ from robotready.providers.geo.osm_importer import (
     OSMProviderUnavailableError,
     load_imported_osm_dataset,
 )
+from robotready.providers.geo import atlas
 from robotready.providers.geo.synthetic import load_synthetic_dataset
 from robotready.providers.storage.sqlite_store import (
     RobotReadySQLiteStore,
@@ -264,6 +265,7 @@ def create_app(
                     weight_license="disabled", reason="read_only_demo" if public else "research_disabled")
 
     app.add_middleware(RequestLimits, public=public)
+    cities = atlas.catalog()
     builtins = load_available_datasets()
 
     builtin_catalog = {key: DatasetSummary.from_dataset(ds) for key, ds in builtins.items()}
@@ -273,6 +275,8 @@ def create_app(
         return {**{ds.dataset_id: ds for ds in summaries}, **builtin_catalog}
 
     def _get_dataset_or_404(dataset_id: str) -> PedestrianNetworkDataset:
+        if dataset_id in cities:
+            return atlas.load_city(dataset_id)
         if public and dataset_id not in builtins and dataset_id not in shared:
             raise HTTPException(404, "Dataset not found")
         dataset = builtins.get(dataset_id) or sqlite_store.load_dataset(dataset_id)
@@ -283,6 +287,34 @@ def create_app(
     @lru_cache(maxsize=4)
     def area_index(dataset_id: str):
         return AreaIndex(_get_dataset_or_404(dataset_id))
+
+    @app.get("/v1/map/cities")
+    def map_cities():
+        return cities
+
+    @app.get("/v1/map/context")
+    def map_context(dataset_id: str):
+        if dataset_id not in cities:
+            raise HTTPException(404, "Unknown city")
+        return FileResponse(atlas.ROOT / (dataset_id + ".context.json"))
+
+    @app.get("/v1/map/network")
+    def map_network(dataset_id: str, profile_id: str, west: float = -180,
+                    south: float = -90, east: float = 180, north: float = 90):
+        profile = _get_profile_or_404(profile_id)
+        index = area_index(dataset_id)
+        ds = index.dataset
+        try:
+            segments = list(index.select(west, south, east, north, 5001))
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+        if len(segments) > 5000:
+            raise HTTPException(422, "Daha küçük bir alan seçin (en fazla 5000 kesim).")
+        refs = {e.id: e for e in ds.evidence}
+        return dict(dataset_id=dataset_id, profile_id=profile_id, synthetic=ds.is_synthetic,
+                    attribution=ds.attribution, license=ds.license_id,
+                    segments=[atlas.map_record(s, evaluate_segment(s, profile, evidence_by_id=refs))
+                              for s in segments])
 
     @app.get("/v1/area")
     def area(west: float, south: float, east: float, north: float,
@@ -392,7 +424,7 @@ def create_app(
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
-        if dataset.dataset_id in builtins:
+        if dataset.dataset_id in builtins or dataset.dataset_id in cities:
             raise HTTPException(409, "Reserved dataset ID")
         sqlite_store.save_dataset(dataset)
         area_index.cache_clear()
@@ -400,7 +432,7 @@ def create_app(
 
     @app.post("/v1/datasets/import-osm-bbox", response_model=DatasetSummary)
     def import_osm_bbox_dataset(request: OSMBboxImportRequest) -> DatasetSummary:
-        if request.dataset_id in builtins:
+        if request.dataset_id in builtins or request.dataset_id in cities:
             raise HTTPException(409, "Reserved dataset ID")
         try:
             dataset = import_osm_bbox_to_dataset(request)
