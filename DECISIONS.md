@@ -93,3 +93,5 @@ This file records autonomous architectural, data-governance, and implementation 
 - **2026-12-17 · feat: rank alternative corridors by exposure and export distance trade-offs** Use a nonnegative search penalty before Yen candidate truncation. Preserve default scoring, strict gates, parallel segments and original cost. Add uncertain metres as a Pareto objective only when requested.
 
 - **2026-12-17 · feat: diagnose disconnected, blocked and evidence-limited corridors without changing routes** Use topology reachability then minimize unresolved segments, unresolved gates and length lexicographically. Never include blocked links in an evidence checklist.
+
+- **2026-12-17 · build: package a clean committed Studio dashboard and verify a fresh ZIP offline** Package git archive HEAD and generated dashboard only, with fixed ZIP entries and a checksum sidecar. Verify trusted local releases with isolated model and database settings.

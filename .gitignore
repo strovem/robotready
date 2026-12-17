@@ -73,3 +73,5 @@ RobotReady_MVP_v0.1.zip
 # Sandbox connected repository mirror (not part of working tree)
 strovem/
 *.osm.pbf
+
+/release/

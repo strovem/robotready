@@ -253,3 +253,15 @@ Belirsiz kesim uzunluğu tekil engel boyunu göstermez. Keşif modunda salt mesa
 ### Katı rota neden bulunamadı?
 
 Başlangıç ve hedefi seçtikten sonra **Katı rota için kanıt eksiklerini incele** düğmesine basın. Sistem yönlü bağlantı kopukluğunu, bilinen engelleri ve kanıt eksiklerini ayırır. Kanıt eksikse incelenecek segmentleri haritada vurgulayabilir ve kanıt referanslarıyla JSON olarak indirebilirsiniz. Panelin gösterdiği ilk 30 kayıt dışındaki segmentler de indirmeye dahildir. Liste en az sayıda belirsiz segment içeren bir koridoru inceler. Daha fazla kanıt toplandığında yeni engeller ortaya çıkabilir.
+
+### Kaynak koddan Windows paketi üretme
+
+Depo kökünde Git, Node 24, npm ve backend bağımlılıkları kurulu Python 3.12 kullanın. Paketleme yalnızca son Git commit'ini alır. Çalışma klasörünüzdeki kaydedilmemiş değişiklikler, sanal ortamlar, model ağırlıkları ve yerel veriler eklenmez. Betik geçici bir klasörde kilitli npm kurulumunu, tür denetimini, derlemeyi ve web testlerini çalıştırır. Çıktı dizinindeki aynı adlı ZIP'in üzerine yazmaz.
+
+```powershell
+python scripts/package_studio.py ../release
+$paket = Get-ChildItem ../release/RobotReady-Studio-*.zip | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+python scripts/verify_package.py $paket.FullName
+```
+
+Doğrulama yalnızca güvenilen yerel paketler için uygundur. SHA-256 sağlama toplamı bozulmayı tespit eder, yayıncı kimliğini kanıtlamaz. Denetim boş bir model diziniyle geçici bir sunucu açar, 8765 doluyken başka bir yerel port seçildiğini, paneli ve deney verilerini sınar. Windows CMD betiklerinin satır sonlarını kontrol eder. Windows üzerinde çift tıklayarak başlatmanın ayrıca sınanması gerekir. Paket Python yorumlayıcısı içermez.

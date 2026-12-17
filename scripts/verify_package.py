@@ -1,0 +1,86 @@
+"""Exercise a trusted local release from a fresh extraction with no weights."""
+import argparse
+import errno
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+from urllib.request import urlopen
+import zipfile
+
+from package_studio import validate
+
+
+def verify(archive: Path):
+    expected = archive.with_suffix(".zip.sha256").read_text().split()[0]
+    if hashlib.sha256(archive.read_bytes()).hexdigest() != expected:
+        raise ValueError("Archive checksum mismatch")
+    with tempfile.TemporaryDirectory(prefix="Studio test ", dir=archive.parent) as directory:
+        path = Path(directory)
+        with zipfile.ZipFile(archive) as bundle:
+            for name in bundle.namelist():
+                validate(Path(name))
+            bundle.extractall(path)
+        root, = path.iterdir()
+        revision = (root / "REVISION.txt").read_text().strip()
+        if root.name != "RobotReady-" + revision[:7]:
+            raise ValueError("Unexpected build revision")
+        for cmd in root.glob("*.cmd"):
+            if b"\n" in cmd.read_bytes().replace(b"\r\n", b""):
+                raise ValueError("Unexpected CMD line endings")
+        env = dict(os.environ, ROBOTREADY_PUBLIC_DEMO="0", ROBOTREADY_DB_PATH=":memory:",
+                   ROBOTREADY_MODEL_DIR=str(path/"no-weights"), PYTHONPATH="")
+        with socket.socket() as blocker, (path/"startup.log").open("wb") as log:
+            try:
+                blocker.bind(("127.0.0.1", 8765))
+                blocker.listen()
+            except OSError as exc:
+                if exc.errno != errno.EADDRINUSE and getattr(exc, "winerror", None) not in (10013,10048):
+                    raise
+            process = subprocess.Popen([sys.executable, "-m", "robotready.local"], env=env,
+                                       cwd=root/"backend", stdout=log, stderr=log)
+            try:
+                for _ in range(200):
+                    time.sleep(.1)
+                    output = (path/"startup.log").read_text(errors="replace")
+                    match = re.search(r"http://127[.]0[.]0[.]1:(\d+)/", output)
+                    if process.poll() is not None:
+                        raise RuntimeError(output)
+                    if match and "Application startup complete" in output:
+                        break
+                else:
+                    raise TimeoutError(output)
+                if match[1] == "8765":
+                    raise RuntimeError("Fallback port was not selected")
+
+                def get(route):
+                    with urlopen(match[0] + route, timeout=10) as response:
+                        return response.read()
+
+                if b"RobotReady" not in get("") or not get("assets/main.js"):
+                    raise ValueError("Dashboard not present")
+                health = json.loads(get("health"))
+                if health["status"] != "ok" or health["available_vision_modes"]:
+                    raise ValueError("Expected local mode without weights")
+                if json.loads(get("v1/vision/evaluation"))["images"] != 470:
+                    raise ValueError("Missing evaluation data")
+                print("Validated", revision, "on fallback port", match[1])
+            finally:
+                process.terminate()
+                try:
+                    process.wait(timeout=10)
+                except subprocess.TimeoutExpired:
+                    process.kill()
+                    process.wait()
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("archive", type=Path)
+    verify(parser.parse_args().archive.resolve())
