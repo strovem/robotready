@@ -19,3 +19,5 @@ This file tracks runtime, tooling, network, or test issues encountered during au
 - **2026-12-17 · fix: verify SegFormer assets and report CPU readiness without mock fallback** Missing weights reproduced. No host paths in diagnostics.
 
 - **2026-12-17 · feat: add relative depth, semantic overlays and labeled CPU benchmark** No calibrated depth or city ground truth. Leave dimensions null.
+
+- **2026-12-17 · feat: reconcile segment evidence with conservative intervals and policy review** No independent survey data. Sensitivity refers to baseline policy.

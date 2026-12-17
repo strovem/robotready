@@ -122,3 +122,5 @@ Append dated entries with milestone, files changed, commands executed, outcomes,
 - **2026-12-17 · fix: verify SegFormer assets and report CPU readiness without mock fallback** setup_model --fixtures, pytest 82 passed and web 3 passed with build.
 
 - **2026-12-17 · feat: add relative depth, semantic overlays and labeled CPU benchmark** 84 backend and 3 web tests passed. Both ONNX providers ran on CPU.
+
+- **2026-12-17 · feat: reconcile segment evidence with conservative intervals and policy review** 10 review and score tests passed via pytest.

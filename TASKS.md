@@ -62,3 +62,5 @@ Check off only when acceptance tests have actually run. If a gate cannot pass, m
 - **2026-12-17 · fix: verify SegFormer assets and report CPU readiness without mock fallback** Local P0 verified, hosted diagnosis pending runtime access.
 
 - **2026-12-17 · feat: add relative depth, semantic overlays and labeled CPU benchmark** Two-image smoke metrics recorded. Dedicated curb, crossing, damage and motion validation open.
+
+- **2026-12-17 · feat: reconcile segment evidence with conservative intervals and policy review** Review API tested for conflicting observations, mixed provenance and threshold crossing.

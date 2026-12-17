@@ -65,6 +65,7 @@ from robotready.providers.vision.base import (
     VisionProvider,
     VisionProviderUnavailableError,
 )
+from robotready.core.intelligence import Review, review
 from robotready.providers.vision.depth import DepthProvider
 from robotready.providers.vision.mock_provider import MockVisionProvider
 from robotready.providers.vision.segformer_onnx import SegFormerONNXProvider
@@ -325,6 +326,17 @@ def create_app(
             "profile_id": profile_id,
             "segments": items,
         }
+
+    @app.post("/v1/segments/{segment_id}/review")
+    def review_segment(segment_id: str, request: Review,
+                       dataset_id: str = "synthetic_urban_grid_v0_1",
+                       profile_id: str = "narrow_robot_v1"):
+        ds = _get_dataset_or_404(dataset_id)
+        try:
+            return review(_get_segment_or_404(ds, segment_id),
+                          _get_profile_or_404(profile_id), ds.evidence, request)
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
 
     @app.get(
         "/v1/segments/{segment_id}/assessment",
