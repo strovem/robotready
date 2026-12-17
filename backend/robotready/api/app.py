@@ -203,6 +203,19 @@ def create_app(
     )
 
     public = os.getenv("ROBOTREADY_PUBLIC_DEMO") == "1"
+    allow_research = not public and os.getenv("ROBOTREADY_ALLOW_RESEARCH", "1") == "1"
+
+    def enabled(mode: str) -> bool:
+        return not public and (mode != "real" or allow_research)
+
+    def describe(mode: str):
+        provider = providers[mode]
+        if enabled(mode):
+            return provider.status_info()
+        return dict(available=False, is_mock=provider.is_mock, provider_name=provider.provider_name,
+                    model_id=provider.provider_name, model_revision=None,
+                    weight_license="disabled", reason="read_only_demo" if public else "research_disabled")
+
     app.add_middleware(RequestLimits, public=public)
     builtins = load_available_datasets()
 
@@ -272,15 +285,17 @@ def create_app(
     def health() -> dict[str, object]:
         datasets = _all_datasets()
         profiles = list(profiles_by_id.values())
+        ready = {mode: p.provider_name for mode, p in providers.items()
+                 if enabled(mode) and not p.is_mock and p.is_available()}
         return {
             "status": "ok",
             "rule_version": RULE_VERSION,
             "datasets_available": list(datasets.keys()),
             "profiles_available": [p.id for p in profiles],
-            "vision_provider": (
-                real_vision.provider_name if real_vision.is_available() else "unavailable"
-            ),
-            "vision_real_available": real_vision.is_available(),
+            "vision_provider": ready.get("real", "unavailable"),
+            "vision_real_available": "real" in ready,
+            "available_vision_modes": list(ready),
+            "vision_uploads_enabled": not public,
         }
 
     @app.get("/v1/profiles")
@@ -613,10 +628,10 @@ def create_app(
     def vision_status() -> dict[str, object]:
         return {
             "public_demo": public,
-            "real_provider": real_vision.status_info(),
-            "mock_provider": mock_vision.status_info(),
-            "detector_provider": providers["detector"].status_info(),
-            "depth_provider": providers["depth"].status_info(),
+            "real_provider": describe("real"),
+            "mock_provider": describe("mock"),
+            "detector_provider": describe("detector"),
+            "depth_provider": describe("depth"),
             "max_upload_bytes": MAX_UPLOAD_BYTES,
             "persists_raw_uploads": False,
         }
@@ -627,6 +642,8 @@ def create_app(
         previous: UploadFile | None = File(default=None),
         mode: Literal["real", "mock", "depth", "detector"] = Query(default="real"),
     ) -> VisionAnalysisResult:
+        if not enabled(mode):
+            raise HTTPException(403, "Model disabled by server policy")
         raw_bytes = file.file.read(MAX_UPLOAD_BYTES + 1)
         if len(raw_bytes) > MAX_UPLOAD_BYTES:
             raise HTTPException(

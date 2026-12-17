@@ -248,3 +248,17 @@ def test_detector_api():
     assert result["boxes"] and all(b["motion"] == "unknown" for b in result["boxes"])
     assert all(v is None for v in result["metric_dimensions_extracted"].values())
     assert client.post(url, files={"file":upload, "previous":("other.png",_make_png_bytes())}).status_code == 400
+
+
+def test_research_policy_skips_model_initialization(monkeypatch):
+    monkeypatch.setenv("ROBOTREADY_ALLOW_RESEARCH", "0")
+    def forbidden(*args):
+        raise AssertionError("Research model must remain unloaded")
+    monkeypatch.setattr(SegFormerONNXProvider, "diagnostic", forbidden)
+    c = TestClient(create_app())
+    info = c.get("/v1/vision/status").json()
+    assert info["real_provider"]["reason"] == "research_disabled"
+    ready = c.get("/health").json()["available_vision_modes"]
+    assert "real" not in ready and "mock" not in ready
+    assert c.post("/v1/vision/analyze?mode=real", files={"file": ("x.png", _make_png_bytes())}).status_code == 403
+    assert c.post("/v1/vision/analyze?mode=mock", files={"file": ("x.png", _make_png_bytes())}).json()["is_mock"]

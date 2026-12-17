@@ -437,12 +437,18 @@ async function loadVisionPanelStatus(): Promise<void> {
     const badge = real.available
       ? `<span class="badge badge-compatible">SEGFORMER HAZIR</span>`
       : `<span class="badge badge-unknown">SEGFORMER YOK</span>`;
+    const researchDisabled = real.reason === "research_disabled";
     if (!real.available) {
-      modeSelect.options[0].text = "Gerçek model kullanılamıyor";
+      modeSelect.options[0].text = "SegFormer kullanılamıyor";
+      modeSelect.options[0].disabled = true;
+      if (st.detector_provider.available || st.depth_provider.available) {
+        modeSelect.value = st.detector_provider.available ? "detector" : "depth";
+        modeSelect.dispatchEvent(new Event("change"));
+      }
     }
     box.innerHTML = `
       <div>${badge} <strong>${escapeHtml(real.model_id)}</strong></div>
-      ${real.available ? "" : `<p>${escapeHtml(real.reason ?? "Model yüklenemedi")} · Sunucuda vision bağımlılıklarını ve araştırma modelini kurun (setup_model --weights-only).</p>`}
+      ${real.available ? "" : researchDisabled ? "<p>Araştırma ağırlıkları sunucu ayarıyla kapalı.</p>" : `<p>${escapeHtml(real.reason ?? "Model yüklenemedi")} · Sunucuda vision bağımlılıklarını ve araştırma modelini kurun (setup_model --weights-only).</p>`}
       <div><small>Lisans: ${escapeHtml(real.weight_license)}</small></div>
       <div>YOLOS · ${st.detector_provider.available ? "Hazır" : "Kurulum gerekli (--detector)"} · Apache-2.0</div>
       <div>Depth Anything · ${st.depth_provider.available ? "Hazır" : "Kurulum gerekli (--depth)"} · Apache-2.0</div>

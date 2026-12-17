@@ -170,3 +170,9 @@ ROBOTREADY_DB_PATH=city.sqlite uvicorn robotready.api.app:app --port 8765
 ```
 
 [Ölçüm raporu](docs/evaluation/monaco.json) aynı OSM düğüm kimliklerini kullanan yolları bağlar. Alan poligonları dışarıda kalır. Her ardışık düğüm çifti bir segmenttir. Etiket sayıları benzersiz nesne sayısı değildir. Erişim kısıtlarından sonra en büyük güçlü bağlı bileşendeki ilk kimlikten, kenar sayısına göre en uzak düğüme rota aranır. Süreler tek çalıştırmaya aittir. PBF okuma, indeks, skor ve rota süreleri ayrıdır. Ağ belleğe sığmalıdır. Ulusal kesit yüklemeyin.
+
+### Model durumunu ayırt etme
+
+- `ROBOTREADY_ALLOW_RESEARCH=0` ayarı SegFormer yüklemesini ve çıkarımını engeller. Apache-2.0 etiketli YOLOS-Tiny ve Depth Anything V2 Small bağımsız çalışabilir. Bu ayar ticari kullanımın hukuki uygunluğunu doğrulamaz.
+- `/health` yanıtında `available_vision_modes` kullanılabilen gerçek modları listeler. Eski `vision_real_available` alanı yalnızca SegFormer durumunu bildirir. `/v1/vision/status` her modelin gerekçesini verir. `research_disabled` bir sunucu tercihidir. `read_only_demo` tüm yüklemeleri kapatır. Eksik ve bozuk dosyalar için ilgili kurulum seçeneğini çalıştırın.
+- Bağlantı sorunu varsa önce sunucu makinesinden `curl -fsS http://127.0.0.1:8765/v1/vision/status` ile yerel servisi kontrol edin. Tünel üzerinden gelen 403, ağırlıkların kurulu olup olmadığını göstermez. Yükleme ve yazma açıkken geliştirme servisini internete açmayın.

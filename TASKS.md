@@ -88,3 +88,5 @@ Check off only when acceptance tests have actually run. If a gate cannot pass, m
 - **2026-12-17 · feat: benchmark a real Monaco pedestrian extract and preserve OSM junctions** Reproducible city extract CLI and benchmark. No physical field claims.
 
 - **2026-12-17 · feat: add independent Apache-2.0 YOLOS detector and fixed-camera motion review** Obstacle boxes and paired frame checks available. Curb, surface and crosswalk localization still require cleared models.
+
+- **2026-12-17 · fix: isolate research weights and report per-provider readiness** Model policy enforced before loading. Hosted service remains inaccessible from this environment.
