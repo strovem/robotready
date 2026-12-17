@@ -146,3 +146,5 @@ Append dated entries with milestone, files changed, commands executed, outcomes,
 - **2026-12-17 · feat: apply user-associated vision cautions to temporary evidence-aware routes** 93 backend, 3 frontend and full Chromium flows passed with both models and route review.
 
 - **2026-12-17 · feat: add keyboard map navigation and attributed GeoJSON import to Studio** Web typecheck, build, 3 contract tests and Chromium flows including import and zoom passed.
+
+- **2026-12-17 · docs: record clean checkout, CPU, browser and container verification** Code 1a71e92 verified. 93 with models, 91 plus two skipped offline. Both Chromium flows passed.

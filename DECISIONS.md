@@ -59,3 +59,5 @@ This file records autonomous architectural, data-governance, and implementation 
 - **2026-12-17 · feat: apply user-associated vision cautions to temporary evidence-aware routes** Require explicit image association. Obstacles or stairs can veto compatibility, never grant it. Preserve existing blocks.
 
 - **2026-12-17 · feat: add keyboard map navigation and attributed GeoJSON import to Studio** Keep import hidden in read-only demo. Require attribution and license.
+
+- **2026-12-17 · docs: record clean checkout, CPU, browser and container verification** Provide Git history locally, keep remote and main unchanged.
