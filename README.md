@@ -7,6 +7,8 @@
 
 ## Türkiye haritası
 
+[Fotoğraf arşivi ve GPS ile kesim inceleme](PHOTO_EVIDENCE_TR.md) · Kamera konumu tek başına geçiş kanıtı sayılmaz.
+
 [Harita araştırması ve örnek yollar](MAP_SOURCES_TR.md) · Eskişehir pilotunda **İnceleme adaylarını keşfet** düğmesiyle mor kesikli yolları inceleyin. Copernicus katmanı yalnızca yüzey yüksekliğini gösterir.
 
 Ana sayfada **Eskişehir pilotunu aç** seçeneğini kullanın. İlçe seçimi bir merkez noktasına yaklaşır. Adres araması pilot paketindeki OSM kayıtlarıyla sınırlıdır. Haritanın sağındaki kesikli kareye basıp iki köşe seçerek analiz alanını belirleyin. Hesaba orta noktası bu alanda kalan tüm ağ kesimleri girer. Alan seçimi rotaları kısıtlamaz.

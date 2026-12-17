@@ -67,3 +67,9 @@ Local SQLite dataset summaries are written in the same transaction as the networ
 ## Evidence-gap diagnostics
 
 GET /v1/routes/evidence-gaps requires dataset_id, profile_id, start_node and end_node. The response is a planning checklist, never a route. A directed topology search including all links distinguishes disconnected endpoints. Excluding blocked segments then yields blocked if all directed paths are interrupted. Otherwise a deterministic lexicographic shortest-path search minimizes the number of unresolved segments, then unresolved hard criteria plus one gate per insufficient score, then length. Zero unresolved segments means strict_connected. Otherwise missing_evidence returns the unresolved subset of one minimum-gap corridor in traversal order. Missing soft inputs are listed for context and are not all individually mandatory.
+
+### Map photo context
+
+GET /v1/map/photo-archive?dataset_id=osm_city_eskisehir returns attributed historical records with camera lat/lon, acquisition date, source digest, model revision and inference timestamp. The photo layer does not modify the canonical segment or its measurements. Each nearby result contains a count, at most ten segment IDs sorted by projected point-to-line distance and assigned=false. The 25 m radius is a search window only. Recompute after any network change.
+
+POST /v1/map/photo-nearby accepts a local multipart file and packaged dataset_id query parameter. A valid photo with no GPS returns location_available=false. With valid in-region GPS, an empty list can mean no mapped edges near the camera. No precise camera coordinates or EXIF fields are returned for uploads. Demo writes remain disabled. User-confirmed associations exist only as non-metric model summaries in tab memory. They have no effect on route eligibility.

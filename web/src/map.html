@@ -30,6 +30,7 @@
 <button id="pilot" class="primary"><i data-icon="locate-fixed"></i>Eskişehir pilotunu aç<i data-icon="arrow-right"></i></button>
 <small id="scope" role="status"></small>
 <div id="extra" hidden>
+<button id="archive" class="link"><i data-icon="camera"></i>Fotoğraf arşivi</button>
 <button id="leads" class="link">İnceleme adaylarını keşfet</button>
 <label class="legend"><i style="background:#8749c8"></i>Kaplamalı adaylar<b id="lead-count"></b><input type="checkbox" id="leads-on" checked></label>
 <small>Mor kesikli çizgi, ölçüm bekleyen yaya yoludur. Geçiş onayı vermez.</small>
@@ -74,7 +75,13 @@
 </div>
 <div id="ai" hidden><p>Çıktılar model tahminidir. Metrik ölçüm olarak ağa eklenmez.</p>
 <input type="file" id="photo" accept="image/png,image/jpeg,image/webp" aria-label="Görüntü seç">
+<div id="association" hidden>
+<button id="nearby">Fotoğraftaki GPS ile yakın kesimleri bul</button>
+<small>GPS araması yerel sunucuda yapılır. Kamera konumu ile görüntüdeki yol farklı olabilir.</small>
+<div id="choices"></div><p id="target"></p>
+</div>
 <select id="model" aria-label="Model"><option value="detector">YOLOS · nesneler</option><option value="depth">Depth Anything · göreli derinlik</option><option value="real">SegFormer · araştırma amaçlı</option></select>
-<button id="run" class="primary">Görüntüyü analiz et</button><div id="output" role="status"></div></div>
+<button id="run" class="primary">Görüntüyü analiz et</button><div id="output" role="status"></div>
+<button hidden id="attach">Bu kesime oturum notu olarak ekle</button></div>
 </aside>
 </main></body></html>

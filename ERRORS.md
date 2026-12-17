@@ -83,3 +83,5 @@ This file tracks runtime, tooling, network, or test issues encountered during au
 - **2026-12-17 · fix(geo): exclude restricted nodes and paved stairs from incompatible routes** Audit found one paved stairway and 12 extra access exclusions. Regression covers remote edges of the same way.
 
 - **2026-12-17 · feat(map): surface paved survey corridors and shared paths with Copernicus context** Original filter missed 128 shared edges. Neighbourhood elevation includes buildings and cannot resolve curbs.
+
+- **2026-12-17 · feat(map): inspect licensed Eskişehir photos and link local vision notes to nearby paths** Remote thumbnails failed browser TLS validation. Package the licensed originals of the analysed thumbnails and verify hashes. Corrected the GPS fixture location after the initial test returned zero hits.

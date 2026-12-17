@@ -14,6 +14,13 @@ import {
   postVisionAnalyze,
   requestJson,
 } from "./api.js";
+import {
+  notes,
+  summary,
+  matchPhoto,
+  type Nearby,
+  type Photo,
+} from "./photo.js";
 import { editProfile } from "./editor.js";
 import type { RobotProfile } from "./types.js";
 declare const L: typeof Leaflet;
@@ -181,6 +188,12 @@ function focus(pt: XY, z: number) {
 }
 function open(kind: string, title: string) {
   inspection++;
+  if (panel === "ai") {
+    invalidatePhoto();
+    field("photo").value = "";
+    $("choices").replaceChildren();
+    target = undefined;
+  }
   panel = kind;
   current = "";
   $("panel").hidden = false;
@@ -418,6 +431,36 @@ async function inspect(e: Edge) {
   );
   const tag = add(out, "p", layers[e.layer][0] + " · " + dist(e.length));
   tag.style.fontWeight = "bold";
+  const noteKey = dataset + "/" + e.id,
+    note = notes.get(noteKey);
+  if (note) {
+    const card = add(out, "details", "");
+    card.id = "photo-note";
+    card.setAttribute("open", "");
+    add(card, "summary", "Yerel fotoğraf · Elle ilişkilendirildi");
+    add(
+      card,
+      "small",
+      note.model_id + " · " + note.model_revision + " · " + note.inferred_at,
+    );
+    add(
+      card,
+      "p",
+      note.detections.join(", ") ||
+        note.classes.join(", ") ||
+        "Metrik bulgu yok.",
+    );
+    add(card, "small", note.uncertainty_note + " · " + note.weight_license);
+    add(card, "button", "Notu kaldır").onclick = () => {
+      notes.delete(noteKey);
+      void inspect(e);
+    };
+  }
+  add(
+    out,
+    "button",
+    note ? "Fotoğraf notunu değiştir" : "Kesime fotoğraf ekle",
+  ).onclick = () => void vision(e);
   try {
     const {
       segment: s,
@@ -611,6 +654,7 @@ function addProfile(p: RobotProfile) {
   select("profile").add(new Option(name + " · Hipotetik", p.id));
 }
 async function load(name: string, keep = false) {
+  if (panel === "ai" || panel === "archive") close();
   const token = ++generation;
   const old = current,
     was = panel;
@@ -925,12 +969,212 @@ async function plan() {
     if (token === routeVersion) out.textContent = String(err);
   }
 }
-async function vision() {
+function choices(out: HTMLElement, near: Nearby, choose: (e: Edge) => void) {
+  if (near.location_available === false) {
+    add(
+      out,
+      "p",
+      "GPS kaydı yok. Haritada kesimi açarak elle seçim yapabilirsiniz.",
+    );
+    return;
+  }
+  add(
+    out,
+    "p",
+    near.count +
+      " kesim 25 m içinde. En yakın 10 sonuç gösterilir. Otomatik eşleştirme yapılmaz.",
+  );
+  for (const match of near.candidates) {
+    const edge = edges.find((e) => e.id === match.segment_id);
+    if (!edge) continue;
+    const button = add(
+      out,
+      "button",
+      dist(match.distance_m) +
+        " · " +
+        (edge.name || "Yaya yolu") +
+        " · " +
+        edge.id.replace("OSM_W_", ""),
+    );
+    button.className = "photo-choice";
+    button.onclick = () => choose(edge);
+  }
+}
+function sourceLink(out: HTMLElement, title: string, url: string) {
+  const link = add(out, "a", title) as HTMLAnchorElement;
+  link.href = url;
+  link.target = "_blank";
+  link.rel = "noopener noreferrer";
+}
+function showArchive(records: Photo[], selected?: Photo) {
+  open("archive", "Fotoğraf arşivi");
+  stats();
+  const out = $("report");
+  add(
+    out,
+    "small",
+    "Wikimedia Commons · Tarihsel kamera konumları. Fotoğraflar ve tahminler bugünkü geçişi doğrulamaz.",
+  );
+  if (!records.length) {
+    add(out, "p", "Bu alan için kayıt yok.");
+    return;
+  }
+  for (const row of records) {
+    if (selected && row !== selected) continue;
+    const point: XY = [row.lat, row.lon];
+    const view = () => showArchive(records, row);
+    markers.addLayer(
+      pin(point, String(records.indexOf(row) + 1), "archive-pin", view),
+    );
+    if (!selected) {
+      const btn = add(
+        out,
+        "button",
+        records.indexOf(row) + 1 + ". " + row.title,
+      );
+      btn.className = "photo-row";
+      const thumb=document.createElement("img");
+      thumb.alt="";
+      thumb.loading="lazy";
+      thumb.src="/assets/atlas/commons/"+row.page+".jpg";
+      btn.prepend(thumb);
+      add(btn, "small", row.date + " · " + row.nearby.count + " yakın kesim");
+      btn.onclick = view;
+    }
+  }
+  if (!selected) {
+    frameRoute(records.map((r) => [r.lat, r.lon]));
+    return;
+  }
+  const row = selected,
+    pos: XY = [row.lat, row.lon];
+  const circle = L.circle(pos, {
+    radius: 25,
+    interactive: false,
+    color: "#007b73",
+    weight: 2,
+  });
+  highlights.addLayer(circle);
+  frameRoute([
+    pos,
+    [pos[0] + 0.0002, pos[1] + 0.00025],
+    [pos[0] - 0.0002, pos[1] - 0.00025],
+  ]);
+  add(out, "button", "Arşive dön").onclick = () => showArchive(records);
+  const image=add(out,"img","") as HTMLImageElement;
+  image.id="commons-preview";
+  image.src="/assets/atlas/commons/"+row.page+".jpg";
+  image.alt=row.title;
+  add(out, "h3", row.title);
+  add(out, "p", row.date + " · " + row.author);
+  sourceLink(
+    out,
+    "Fotoğrafı Commons’ta aç",
+    "https://commons.wikimedia.org/?curid=" + row.page,
+  );
+  sourceLink(
+    out,
+    " · " + row.license,
+    row.licenseUrl.replace(/^http:/, "https:"),
+  );
+  const v = row.vision;
+  const counts = new Map<string, number>();
+  for (const item of v.objects)
+    counts.set(item.label, (counts.get(item.label) ?? 0) + 1);
+  add(
+    out,
+    "p",
+    "Kayıtlı YOLOS tahminleri · " +
+      ([...counts].map(([k, n]) => k + " × " + n).join(", ") ||
+        "Algılama yok. Bu, yolun boş olduğunu göstermez."),
+  );
+  const details = add(out, "details", "");
+  add(details, "summary", "Model, kaynak ve güven değerleri");
+  add(
+    details,
+    "small",
+    v.model + " · " + v.revision + " · " + v.license + " · " + v.timestamp,
+  );
+  add(details, "small", v.uncertainty);
+  add(
+    details,
+    "small",
+    v.objects.map((o) => o.label + " " + o.score.toFixed(2)).join(", "),
+  );
+  choices(out, row.nearby, (e) => void inspect(e));
+}
+async function archive() {
+  const token = ++inspection;
+  try {
+    const records = await requestJson<Photo[]>(
+      "/v1/map/photo-archive?" + new URLSearchParams({ dataset_id: dataset }),
+    );
+    if (token === inspection) showArchive(records);
+  } catch (err) {
+    if (token === inspection) error(err);
+  }
+}
+let target: Edge | undefined,
+  photoVersion = 0;
+function invalidatePhoto() {
+  photoVersion++;
+  $("output").replaceChildren();
+  $("attach").hidden = true;
+  $("attach").onclick = null;
+}
+let gpsSelected = false;
+function targetEdge(e?: Edge, viaGps = false) {
+  gpsSelected = viaGps;
+  target = e;
+  invalidatePhoto();
+  highlights.clearLayers();
+  $("target").textContent = e
+    ? "Elle seçilen kesim · " +
+      (e.name ?? "") +
+      " " +
+      e.id +
+      " · Görselin bu kesime ait olduğunu kontrol edin."
+    : "Kesim seçilmedi.";
+  if (e) {
+    frameRoute(e.path);
+    highlights.addLayer(
+      L.polyline(e.path, { interactive: false, color: "#1975c6", weight: 8 }),
+    );
+  }
+}
+async function nearby() {
+  const file = field("photo").files?.[0],
+    out = $("choices");
+  out.replaceChildren();
+  targetEdge();
+  if (!file || file.size > 5242880) {
+    out.textContent = "En fazla 5 MB fotoğraf seçin.";
+    return;
+  }
+  const token = photoVersion;
+  try {
+    const result = await matchPhoto(dataset, file);
+    if (token !== photoVersion) return;
+    choices(out, result, (e) => {
+      targetEdge(e, true);
+      out.replaceChildren();
+    });
+  } catch (err) {
+    if (token === photoVersion) out.textContent = String(err);
+  }
+}
+async function vision(edge?: Edge) {
   open("ai", "Görüntü analizi");
   stats();
-  const out = $("output");
+  const out = $("output"),
+    token = inspection;
+  targetEdge(edge);
+  $("association").hidden = true;
+  ($("run") as HTMLButtonElement).disabled = true;
   try {
     const status = await fetchVisionStatus();
+    if (token !== inspection) return;
+    $("association").hidden = !ready || status.public_demo;
     const providers = [
       status.detector_provider,
       status.depth_provider,
@@ -948,6 +1192,9 @@ async function vision() {
   }
 }
 async function run() {
+  invalidatePhoto();
+  const token = photoVersion,
+    edge = target;
   const file = field("photo").files?.[0],
     out = $("output");
   if (!file || file.size > 5242880) {
@@ -960,6 +1207,17 @@ async function run() {
       file,
       field("model").value as "real" | "depth" | "detector",
     );
+    if (token !== photoVersion) return;
+    if (edge && !r.is_mock) {
+      const note = summary(r);
+      $("attach").hidden = false;
+      $("attach").onclick = () => {
+        if (token !== photoVersion) return;
+        notes.set(dataset + "/" + edge.id, note);
+        void inspect(edge);
+        stats();
+      };
+    }
     out.textContent = r.model_id + " · " + fmt(r.inference_time_ms) + " ms";
     if (r.overlay_png) {
       const img = add(out, "img", "") as HTMLImageElement;
@@ -968,7 +1226,7 @@ async function run() {
     }
     add(out, "small", r.uncertainty_note + " · " + r.weight_license);
   } catch (err) {
-    out.textContent = String(err);
+    if (token === photoVersion) out.textContent = String(err);
   }
 }
 async function init() {
@@ -1050,7 +1308,15 @@ async function init() {
     close();
     stats();
   };
-  $("vision").onclick = vision;
+  $("vision").onclick = () => void vision();
+  $("archive").onclick = archive;
+  $("nearby").onclick = nearby;
+  $("photo").onchange = () => {
+    invalidatePhoto();
+    $("choices").replaceChildren();
+    if (gpsSelected || !field("photo").files?.length) targetEdge();
+  };
+  $("model").onchange = invalidatePhoto;
   $("run").onclick = run;
   $("route").onclick = async () => {
     if (!ready) await load("Eskişehir");

@@ -19,7 +19,7 @@ class RequestLimits:
             return await self.app(scope, receive, send)
         request = Request(scope, receive)
         path = scope["path"].rstrip("/")
-        vision = path.endswith(("/vision/analyze", "/vision/combined"))
+        vision = path.endswith(("/vision/analyze", "/vision/combined", "/map/photo-nearby"))
         start = time.monotonic()
 
         async def respond(message):

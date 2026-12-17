@@ -73,6 +73,13 @@ def verify(archive: Path):
                 network = json.loads(get("v1/map/network?dataset_id=osm_city_eskisehir&profile_id=narrow_robot_v1"))
                 if len(network["segments"]) != 2839 or network["synthetic"]:
                     raise ValueError("Unexpected Eskişehir extract")
+                archive_rows = json.loads(get("v1/map/photo-archive?dataset_id=osm_city_eskisehir"))
+                if len(archive_rows) != 9 or any(r["nearby"]["assigned"] for r in archive_rows):
+                    raise ValueError("Unexpected archive scope or automatic assignment")
+                for row in archive_rows:
+                    image = get(f"assets/atlas/commons/{row['page']}.jpg")
+                    if hashlib.sha256(image).hexdigest() != row["sha256"]:
+                        raise ValueError("Archive thumbnail checksum mismatch")
                 health = json.loads(get("health"))
                 if health["status"] != "ok" or health["available_vision_modes"]:
                     raise ValueError("Expected local mode without weights")

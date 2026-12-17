@@ -1,4 +1,6 @@
 """Exercise visible Leaflet controls and pointer picking against the packaged OSM network."""
+import os
+from pathlib import Path
 from playwright.sync_api import expect
 
 
@@ -76,6 +78,26 @@ def exercise(page, url):
     expect(find("body")).to_have_class("dark")
     page.click("#vision")
     expect(find("#output")).not_to_be_empty()
+    page.click("#archive")
+    expect(find(".photo-row")).to_have_count(9)
+    find(".photo-row").first.click()
+    expect(find("#report")).to_contain_text("YOLOS")
+    expect(find(".archive-pin")).to_have_count(1)
+    expect(find("#commons-preview")).to_be_visible()
+    page.wait_for_function('document.querySelector("#commons-preview").naturalWidth === 960')
+    find(".photo-choice").first.click()
+    expect(find("#report")).to_contain_text("Veri güveni")
+    if os.getenv("REAL_VISION"):
+        page.click("text=Kesime fotoğraf ekle")
+        expect(find("#run")).to_be_enabled()
+        sample = Path(__file__).resolve().parents[2] / "data/vision_samples/picsum_17_footpath.jpg"
+        page.set_input_files("#photo", sample)
+        page.click("#run")
+        expect(find("#attach")).to_be_visible(timeout=30000)
+        page.click("#attach")
+        expect(find("#photo-note")).to_contain_text("yolos")
+        page.click("#photo-note button")
+        expect(find("#photo-note")).to_have_count(0)
     page.set_viewport_size({"width":390, "height":844})
     page.reload()
     expect(find("#filters")).to_be_hidden()

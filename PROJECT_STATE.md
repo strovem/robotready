@@ -209,3 +209,5 @@ Append dated entries with milestone, files changed, commands executed, outcomes,
 - **2026-12-17 · fix(geo): exclude restricted nodes and paved stairs from incompatible routes** 166 Python and four web tests passed. Both Playwright modes passed. Corrected pilot result 61 blocked, 2650 unknown.
 
 - **2026-12-17 · feat(map): surface paved survey corridors and shared paths with Copernicus context** 2839 pilot edges, 61 blocked and 2778 unknown. 167 backend and four web tests pass plus Playwright in both vision modes.
+
+- **2026-12-17 · feat(map): inspect licensed Eskişehir photos and link local vision notes to nearby paths** Nine attributed Commons previews and pinned YOLOS summaries. 170 backend and 4 web tests passed plus Playwright with and without real weights.

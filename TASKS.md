@@ -134,3 +134,5 @@ Check off only when acceptance tests have actually run. If a gate cannot pass, m
 - **2026-12-17 · fix(geo): exclude restricted nodes and paved stairs from incompatible routes** Add measured attributes before interpreting compatibility, expand packs separately.
 
 - **2026-12-17 · feat(map): surface paved survey corridors and shared paths with Copernicus context** Check municipal geometry licensing and obtain edge-level measurements for shortlisted paths.
+
+- **2026-12-17 · feat(map): inspect licensed Eskişehir photos and link local vision notes to nearby paths** Need current and independently verified street-level coverage. Public archive is historical and not representative.

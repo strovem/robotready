@@ -1,0 +1,1197 @@
+[
+  {
+    "page": 143719609,
+    "title": "Eskişehir Bridge at Köprülü Sokak in 2012 1703.jpg",
+    "lat": 39.777927,
+    "lon": 30.51427,
+    "author": "Dosseman",
+    "date": "2012-06-14",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5a/Eski%C5%9Fehir_Bridge_at_K%C3%B6pr%C3%BCl%C3%BC_Sokak_in_2012_1703.jpg/960px-Eski%C5%9Fehir_Bridge_at_K%C3%B6pr%C3%BCl%C3%BC_Sokak_in_2012_1703.jpg",
+    "sha256": "310e8c123efb6dafb8ee8c04181f0ed919bb65a05b72b95b54a6ce2eed946fb1",
+    "nearby": {
+      "radius_m": 25,
+      "count": 7,
+      "assigned": false,
+      "candidates": [
+        {
+          "segment_id": "OSM_W_137806683_0",
+          "distance_m": 4.7
+        },
+        {
+          "segment_id": "OSM_W_137806687_7",
+          "distance_m": 15.2
+        },
+        {
+          "segment_id": "OSM_W_137806687_8",
+          "distance_m": 15.4
+        },
+        {
+          "segment_id": "OSM_W_213164433_12",
+          "distance_m": 16.1
+        },
+        {
+          "segment_id": "OSM_W_213164433_13",
+          "distance_m": 18.5
+        },
+        {
+          "segment_id": "OSM_W_213164433_11",
+          "distance_m": 21.5
+        },
+        {
+          "segment_id": "OSM_W_137806687_6",
+          "distance_m": 22.2
+        }
+      ]
+    },
+    "vision": {
+      "model": "Xenova/yolos-tiny",
+      "revision": "4c9a10a995f309a4183e74e0f5e9963418e7462d",
+      "timestamp": "2026-12-17T15:48:09.148717+00:00",
+      "license": "Apache-2.0",
+      "uncertainty": "COCO kutuları olası engellerdir. Puanlar kalibre edilmemiştir. İki karede görünen hareket kamera, eşleşme ve algılama hatalarından etkilenir. Hareket gözlenmemesi sabitlik kanıtı sağlamaz. Mesafe ve hız bilinmiyor.",
+      "objects": [
+        {
+          "label": "person",
+          "score": 0.9881
+        },
+        {
+          "label": "bicycle",
+          "score": 0.7173
+        },
+        {
+          "label": "person",
+          "score": 0.7792
+        },
+        {
+          "label": "person",
+          "score": 0.6225
+        },
+        {
+          "label": "chair",
+          "score": 0.6282
+        },
+        {
+          "label": "person",
+          "score": 0.9726
+        },
+        {
+          "label": "person",
+          "score": 0.8269
+        },
+        {
+          "label": "person",
+          "score": 0.8227
+        },
+        {
+          "label": "chair",
+          "score": 0.8465
+        },
+        {
+          "label": "person",
+          "score": 0.73
+        },
+        {
+          "label": "chair",
+          "score": 0.7678
+        },
+        {
+          "label": "bicycle",
+          "score": 0.7348
+        },
+        {
+          "label": "person",
+          "score": 0.6997
+        },
+        {
+          "label": "person",
+          "score": 0.9027
+        },
+        {
+          "label": "chair",
+          "score": 0.8907
+        },
+        {
+          "label": "chair",
+          "score": 0.6095
+        },
+        {
+          "label": "person",
+          "score": 0.6487
+        },
+        {
+          "label": "chair",
+          "score": 0.8473
+        },
+        {
+          "label": "chair",
+          "score": 0.9021
+        },
+        {
+          "label": "person",
+          "score": 0.9728
+        },
+        {
+          "label": "person",
+          "score": 0.7619
+        },
+        {
+          "label": "chair",
+          "score": 0.9011
+        },
+        {
+          "label": "bicycle",
+          "score": 0.764
+        },
+        {
+          "label": "person",
+          "score": 0.9214
+        },
+        {
+          "label": "person",
+          "score": 0.9284
+        },
+        {
+          "label": "person",
+          "score": 0.7303
+        },
+        {
+          "label": "person",
+          "score": 0.8644
+        },
+        {
+          "label": "bicycle",
+          "score": 0.8063
+        },
+        {
+          "label": "chair",
+          "score": 0.8622
+        },
+        {
+          "label": "chair",
+          "score": 0.655
+        },
+        {
+          "label": "person",
+          "score": 0.9572
+        },
+        {
+          "label": "person",
+          "score": 0.9871
+        },
+        {
+          "label": "chair",
+          "score": 0.699
+        },
+        {
+          "label": "person",
+          "score": 0.6611
+        },
+        {
+          "label": "person",
+          "score": 0.7892
+        },
+        {
+          "label": "chair",
+          "score": 0.5442
+        },
+        {
+          "label": "chair",
+          "score": 0.8695
+        },
+        {
+          "label": "person",
+          "score": 0.9018
+        },
+        {
+          "label": "person",
+          "score": 0.7948
+        }
+      ]
+    }
+  },
+  {
+    "page": 143719809,
+    "title": "Eskişehir in Bridge near Migros along river in 2012 1702.jpg",
+    "lat": 39.777315,
+    "lon": 30.515862,
+    "author": "Dosseman",
+    "date": "2012-06-14",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/97/Eski%C5%9Fehir_in_Bridge_near_Migros_along_river_in_2012_1702.jpg/960px-Eski%C5%9Fehir_in_Bridge_near_Migros_along_river_in_2012_1702.jpg",
+    "sha256": "fe7252523ad1ba828257689d2576aa9cbfc8caf5a3feb809563d722ae6ab1ed7",
+    "nearby": {
+      "radius_m": 25,
+      "count": 5,
+      "assigned": false,
+      "candidates": [
+        {
+          "segment_id": "OSM_W_137806687_2",
+          "distance_m": 5.4
+        },
+        {
+          "segment_id": "OSM_W_505357980_0",
+          "distance_m": 14.8
+        },
+        {
+          "segment_id": "OSM_W_505357981_0",
+          "distance_m": 15.6
+        },
+        {
+          "segment_id": "OSM_W_137806687_3",
+          "distance_m": 16.1
+        },
+        {
+          "segment_id": "OSM_W_137806687_1",
+          "distance_m": 16.7
+        }
+      ]
+    },
+    "vision": {
+      "model": "Xenova/yolos-tiny",
+      "revision": "4c9a10a995f309a4183e74e0f5e9963418e7462d",
+      "timestamp": "2026-12-17T15:48:10.092353+00:00",
+      "license": "Apache-2.0",
+      "uncertainty": "COCO kutuları olası engellerdir. Puanlar kalibre edilmemiştir. İki karede görünen hareket kamera, eşleşme ve algılama hatalarından etkilenir. Hareket gözlenmemesi sabitlik kanıtı sağlamaz. Mesafe ve hız bilinmiyor.",
+      "objects": [
+        {
+          "label": "person",
+          "score": 0.9746
+        },
+        {
+          "label": "umbrella",
+          "score": 0.5457
+        },
+        {
+          "label": "person",
+          "score": 0.8163
+        },
+        {
+          "label": "person",
+          "score": 0.878
+        },
+        {
+          "label": "person",
+          "score": 0.846
+        },
+        {
+          "label": "person",
+          "score": 0.7954
+        },
+        {
+          "label": "person",
+          "score": 0.8146
+        },
+        {
+          "label": "person",
+          "score": 0.9987
+        },
+        {
+          "label": "person",
+          "score": 0.7774
+        },
+        {
+          "label": "person",
+          "score": 0.8297
+        },
+        {
+          "label": "person",
+          "score": 0.9084
+        },
+        {
+          "label": "person",
+          "score": 0.7917
+        },
+        {
+          "label": "person",
+          "score": 0.8261
+        },
+        {
+          "label": "person",
+          "score": 0.7786
+        },
+        {
+          "label": "person",
+          "score": 0.9125
+        },
+        {
+          "label": "person",
+          "score": 0.8882
+        },
+        {
+          "label": "person",
+          "score": 0.9618
+        },
+        {
+          "label": "person",
+          "score": 0.8761
+        },
+        {
+          "label": "person",
+          "score": 0.6352
+        },
+        {
+          "label": "person",
+          "score": 0.9512
+        },
+        {
+          "label": "person",
+          "score": 0.6035
+        },
+        {
+          "label": "bicycle",
+          "score": 0.6027
+        },
+        {
+          "label": "person",
+          "score": 0.829
+        },
+        {
+          "label": "person",
+          "score": 0.8623
+        },
+        {
+          "label": "person",
+          "score": 0.8022
+        },
+        {
+          "label": "person",
+          "score": 0.7047
+        },
+        {
+          "label": "person",
+          "score": 0.5607
+        },
+        {
+          "label": "person",
+          "score": 0.7566
+        },
+        {
+          "label": "person",
+          "score": 0.9786
+        },
+        {
+          "label": "person",
+          "score": 0.9154
+        },
+        {
+          "label": "person",
+          "score": 0.7957
+        },
+        {
+          "label": "person",
+          "score": 0.6243
+        },
+        {
+          "label": "person",
+          "score": 0.8757
+        },
+        {
+          "label": "person",
+          "score": 0.8995
+        },
+        {
+          "label": "person",
+          "score": 0.682
+        },
+        {
+          "label": "bicycle",
+          "score": 0.8156
+        },
+        {
+          "label": "person",
+          "score": 0.7903
+        },
+        {
+          "label": "person",
+          "score": 0.7845
+        }
+      ]
+    }
+  },
+  {
+    "page": 143721141,
+    "title": "Eskişehir Along River in 2012 1704.jpg",
+    "lat": 39.777882,
+    "lon": 30.514253,
+    "author": "Dosseman",
+    "date": "2012-06-14",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ad/Eski%C5%9Fehir_Along_River_in_2012_1704.jpg/960px-Eski%C5%9Fehir_Along_River_in_2012_1704.jpg",
+    "sha256": "f1d91d7f900fa5f88ef8ec07a06461df77e69fccae33777569401d3208ac2f55",
+    "nearby": {
+      "radius_m": 25,
+      "count": 6,
+      "assigned": false,
+      "candidates": [
+        {
+          "segment_id": "OSM_W_137806683_0",
+          "distance_m": 0.7
+        },
+        {
+          "segment_id": "OSM_W_137806687_7",
+          "distance_m": 11.3
+        },
+        {
+          "segment_id": "OSM_W_137806687_8",
+          "distance_m": 11.3
+        },
+        {
+          "segment_id": "OSM_W_213164433_12",
+          "distance_m": 20.4
+        },
+        {
+          "segment_id": "OSM_W_213164433_13",
+          "distance_m": 21.2
+        },
+        {
+          "segment_id": "OSM_W_137806687_6",
+          "distance_m": 22.5
+        }
+      ]
+    },
+    "vision": {
+      "model": "Xenova/yolos-tiny",
+      "revision": "4c9a10a995f309a4183e74e0f5e9963418e7462d",
+      "timestamp": "2026-12-17T15:48:10.860917+00:00",
+      "license": "Apache-2.0",
+      "uncertainty": "COCO kutuları olası engellerdir. Puanlar kalibre edilmemiştir. İki karede görünen hareket kamera, eşleşme ve algılama hatalarından etkilenir. Hareket gözlenmemesi sabitlik kanıtı sağlamaz. Mesafe ve hız bilinmiyor.",
+      "objects": [
+        {
+          "label": "person",
+          "score": 0.9025
+        },
+        {
+          "label": "person",
+          "score": 0.5336
+        },
+        {
+          "label": "person",
+          "score": 0.9769
+        },
+        {
+          "label": "person",
+          "score": 0.9972
+        },
+        {
+          "label": "person",
+          "score": 0.6392
+        },
+        {
+          "label": "person",
+          "score": 0.5789
+        },
+        {
+          "label": "person",
+          "score": 0.6767
+        },
+        {
+          "label": "bicycle",
+          "score": 0.8444
+        },
+        {
+          "label": "person",
+          "score": 0.9727
+        },
+        {
+          "label": "person",
+          "score": 0.5526
+        },
+        {
+          "label": "person",
+          "score": 0.8905
+        },
+        {
+          "label": "person",
+          "score": 0.959
+        },
+        {
+          "label": "bicycle",
+          "score": 0.9891
+        },
+        {
+          "label": "person",
+          "score": 0.9477
+        },
+        {
+          "label": "person",
+          "score": 0.7933
+        },
+        {
+          "label": "person",
+          "score": 0.8455
+        },
+        {
+          "label": "person",
+          "score": 0.6452
+        },
+        {
+          "label": "bench",
+          "score": 0.532
+        },
+        {
+          "label": "person",
+          "score": 0.9521
+        },
+        {
+          "label": "person",
+          "score": 0.9571
+        },
+        {
+          "label": "person",
+          "score": 0.5419
+        },
+        {
+          "label": "person",
+          "score": 0.8494
+        },
+        {
+          "label": "person",
+          "score": 0.8066
+        },
+        {
+          "label": "person",
+          "score": 0.8581
+        },
+        {
+          "label": "bench",
+          "score": 0.6121
+        },
+        {
+          "label": "person",
+          "score": 0.9929
+        },
+        {
+          "label": "person",
+          "score": 0.5593
+        },
+        {
+          "label": "person",
+          "score": 0.9859
+        },
+        {
+          "label": "person",
+          "score": 0.5941
+        }
+      ]
+    }
+  },
+  {
+    "page": 157227801,
+    "title": "2025 new year.jpg",
+    "lat": 39.778344,
+    "lon": 30.515431,
+    "author": "Handebahartol",
+    "date": "2024-12-04",
+    "license": "CC0",
+    "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/23/2025_new_year.jpg/960px-2025_new_year.jpg",
+    "sha256": "7c001d8c54a86a4a5d55b0dbdd7a1e6afaa802f6e0907b702225a4b5dd2c9105",
+    "nearby": {
+      "radius_m": 25,
+      "count": 1,
+      "assigned": false,
+      "candidates": [
+        {
+          "segment_id": "OSM_W_137081273_2",
+          "distance_m": 3.4
+        }
+      ]
+    },
+    "vision": {
+      "model": "Xenova/yolos-tiny",
+      "revision": "4c9a10a995f309a4183e74e0f5e9963418e7462d",
+      "timestamp": "2026-12-17T15:48:11.703253+00:00",
+      "license": "Apache-2.0",
+      "uncertainty": "COCO kutuları olası engellerdir. Puanlar kalibre edilmemiştir. İki karede görünen hareket kamera, eşleşme ve algılama hatalarından etkilenir. Hareket gözlenmemesi sabitlik kanıtı sağlamaz. Mesafe ve hız bilinmiyor.",
+      "objects": []
+    }
+  },
+  {
+    "page": 38329253,
+    "title": "Porsuk Çayı, Eskişehir 01.jpg",
+    "lat": 39.777209,
+    "lon": 30.516885,
+    "author": "Zeynel Cebeci",
+    "date": "2015-02-03",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d6/Porsuk_%C3%87ay%C4%B1%2C_Eski%C5%9Fehir_01.jpg/960px-Porsuk_%C3%87ay%C4%B1%2C_Eski%C5%9Fehir_01.jpg",
+    "sha256": "f5ad2c7d6988d8fa56baddf092fda85f6e3ab799b01c36b08f13832dd8b1fb48",
+    "nearby": {
+      "radius_m": 25,
+      "count": 3,
+      "assigned": false,
+      "candidates": [
+        {
+          "segment_id": "OSM_W_213164433_3",
+          "distance_m": 0.7
+        },
+        {
+          "segment_id": "OSM_W_213164433_2",
+          "distance_m": 2.8
+        },
+        {
+          "segment_id": "OSM_W_213164433_4",
+          "distance_m": 13.0
+        }
+      ]
+    },
+    "vision": {
+      "model": "Xenova/yolos-tiny",
+      "revision": "4c9a10a995f309a4183e74e0f5e9963418e7462d",
+      "timestamp": "2026-12-17T15:48:12.596963+00:00",
+      "license": "Apache-2.0",
+      "uncertainty": "COCO kutuları olası engellerdir. Puanlar kalibre edilmemiştir. İki karede görünen hareket kamera, eşleşme ve algılama hatalarından etkilenir. Hareket gözlenmemesi sabitlik kanıtı sağlamaz. Mesafe ve hız bilinmiyor.",
+      "objects": [
+        {
+          "label": "person",
+          "score": 0.5912
+        },
+        {
+          "label": "person",
+          "score": 0.5812
+        },
+        {
+          "label": "person",
+          "score": 0.8293
+        },
+        {
+          "label": "person",
+          "score": 0.6845
+        },
+        {
+          "label": "person",
+          "score": 0.9012
+        },
+        {
+          "label": "person",
+          "score": 0.7049
+        },
+        {
+          "label": "person",
+          "score": 0.6146
+        },
+        {
+          "label": "person",
+          "score": 0.6881
+        },
+        {
+          "label": "person",
+          "score": 0.7728
+        },
+        {
+          "label": "person",
+          "score": 0.5729
+        },
+        {
+          "label": "person",
+          "score": 0.5231
+        },
+        {
+          "label": "person",
+          "score": 0.5819
+        },
+        {
+          "label": "person",
+          "score": 0.5875
+        },
+        {
+          "label": "person",
+          "score": 0.9717
+        },
+        {
+          "label": "person",
+          "score": 0.6711
+        },
+        {
+          "label": "person",
+          "score": 0.6599
+        }
+      ]
+    }
+  },
+  {
+    "page": 38508376,
+    "title": "Tram, Eskişehir 02.jpg",
+    "lat": 39.777655,
+    "lon": 30.516775,
+    "author": "Zeynel Cebeci",
+    "date": "2015-02-03",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/15/Tram%2C_Eski%C5%9Fehir_02.jpg/960px-Tram%2C_Eski%C5%9Fehir_02.jpg",
+    "sha256": "963d3aec9db6fd190e47117a3d842a754adf6204f485410ec465852f2f03563c",
+    "nearby": {
+      "radius_m": 25,
+      "count": 2,
+      "assigned": false,
+      "candidates": [
+        {
+          "segment_id": "OSM_W_137081273_4",
+          "distance_m": 2.9
+        },
+        {
+          "segment_id": "OSM_W_367047245_0",
+          "distance_m": 14.7
+        }
+      ]
+    },
+    "vision": {
+      "model": "Xenova/yolos-tiny",
+      "revision": "4c9a10a995f309a4183e74e0f5e9963418e7462d",
+      "timestamp": "2026-12-17T15:48:13.293533+00:00",
+      "license": "Apache-2.0",
+      "uncertainty": "COCO kutuları olası engellerdir. Puanlar kalibre edilmemiştir. İki karede görünen hareket kamera, eşleşme ve algılama hatalarından etkilenir. Hareket gözlenmemesi sabitlik kanıtı sağlamaz. Mesafe ve hız bilinmiyor.",
+      "objects": [
+        {
+          "label": "person",
+          "score": 0.9854
+        },
+        {
+          "label": "person",
+          "score": 0.6179
+        },
+        {
+          "label": "person",
+          "score": 0.9913
+        },
+        {
+          "label": "person",
+          "score": 0.8104
+        },
+        {
+          "label": "bus",
+          "score": 0.9408
+        },
+        {
+          "label": "person",
+          "score": 0.713
+        },
+        {
+          "label": "person",
+          "score": 0.7058
+        },
+        {
+          "label": "person",
+          "score": 0.5986
+        },
+        {
+          "label": "person",
+          "score": 0.5455
+        },
+        {
+          "label": "person",
+          "score": 0.8923
+        },
+        {
+          "label": "person",
+          "score": 0.6104
+        },
+        {
+          "label": "person",
+          "score": 0.6826
+        },
+        {
+          "label": "person",
+          "score": 0.9973
+        },
+        {
+          "label": "person",
+          "score": 0.8389
+        },
+        {
+          "label": "person",
+          "score": 0.5162
+        },
+        {
+          "label": "person",
+          "score": 0.502
+        },
+        {
+          "label": "person",
+          "score": 0.5498
+        },
+        {
+          "label": "person",
+          "score": 0.8756
+        },
+        {
+          "label": "person",
+          "score": 0.7116
+        },
+        {
+          "label": "person",
+          "score": 0.9927
+        },
+        {
+          "label": "person",
+          "score": 0.673
+        },
+        {
+          "label": "person",
+          "score": 0.7163
+        },
+        {
+          "label": "person",
+          "score": 0.8874
+        },
+        {
+          "label": "person",
+          "score": 0.9824
+        },
+        {
+          "label": "person",
+          "score": 0.8288
+        },
+        {
+          "label": "person",
+          "score": 0.8506
+        },
+        {
+          "label": "person",
+          "score": 0.5558
+        },
+        {
+          "label": "person",
+          "score": 0.8838
+        },
+        {
+          "label": "person",
+          "score": 0.7115
+        },
+        {
+          "label": "person",
+          "score": 0.9684
+        }
+      ]
+    }
+  },
+  {
+    "page": 38580772,
+    "title": "Bridge over Porsuk, Eskişehir 01.jpg",
+    "lat": 39.777967,
+    "lon": 30.514272,
+    "author": "Zeynel Cebeci",
+    "date": "2015-02-03",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/eb/Bridge_over_Porsuk%2C_Eski%C5%9Fehir_01.jpg/960px-Bridge_over_Porsuk%2C_Eski%C5%9Fehir_01.jpg",
+    "sha256": "c0bc5f9bbcf5eb0bc7c9630925cef7abc3345ab2dbdfa3795daf11a6b2e9e395",
+    "nearby": {
+      "radius_m": 25,
+      "count": 7,
+      "assigned": false,
+      "candidates": [
+        {
+          "segment_id": "OSM_W_137806683_0",
+          "distance_m": 7.3
+        },
+        {
+          "segment_id": "OSM_W_213164433_12",
+          "distance_m": 12.0
+        },
+        {
+          "segment_id": "OSM_W_213164433_13",
+          "distance_m": 16.0
+        },
+        {
+          "segment_id": "OSM_W_213164433_11",
+          "distance_m": 17.4
+        },
+        {
+          "segment_id": "OSM_W_137806687_7",
+          "distance_m": 19.2
+        },
+        {
+          "segment_id": "OSM_W_137806687_8",
+          "distance_m": 19.7
+        },
+        {
+          "segment_id": "OSM_W_137806687_6",
+          "distance_m": 23.8
+        }
+      ]
+    },
+    "vision": {
+      "model": "Xenova/yolos-tiny",
+      "revision": "4c9a10a995f309a4183e74e0f5e9963418e7462d",
+      "timestamp": "2026-12-17T15:48:13.965704+00:00",
+      "license": "Apache-2.0",
+      "uncertainty": "COCO kutuları olası engellerdir. Puanlar kalibre edilmemiştir. İki karede görünen hareket kamera, eşleşme ve algılama hatalarından etkilenir. Hareket gözlenmemesi sabitlik kanıtı sağlamaz. Mesafe ve hız bilinmiyor.",
+      "objects": [
+        {
+          "label": "car",
+          "score": 0.6974
+        },
+        {
+          "label": "person",
+          "score": 0.7593
+        },
+        {
+          "label": "person",
+          "score": 0.5794
+        }
+      ]
+    }
+  },
+  {
+    "page": 38581225,
+    "title": "Porsuk Çayı, Eskişehir 06.jpg",
+    "lat": 39.776979,
+    "lon": 30.516534,
+    "author": "Zeynel Cebeci",
+    "date": "2015-02-03",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e7/Porsuk_%C3%87ay%C4%B1%2C_Eski%C5%9Fehir_06.jpg/960px-Porsuk_%C3%87ay%C4%B1%2C_Eski%C5%9Fehir_06.jpg",
+    "sha256": "c3a9da02b8a5afbaf6d204af538c57ac8f554ada06454118d5622624db42626d",
+    "nearby": {
+      "radius_m": 25,
+      "count": 2,
+      "assigned": false,
+      "candidates": [
+        {
+          "segment_id": "OSM_W_137806687_1",
+          "distance_m": 2.4
+        },
+        {
+          "segment_id": "OSM_W_137806687_0",
+          "distance_m": 22.5
+        }
+      ]
+    },
+    "vision": {
+      "model": "Xenova/yolos-tiny",
+      "revision": "4c9a10a995f309a4183e74e0f5e9963418e7462d",
+      "timestamp": "2026-12-17T15:48:14.603026+00:00",
+      "license": "Apache-2.0",
+      "uncertainty": "COCO kutuları olası engellerdir. Puanlar kalibre edilmemiştir. İki karede görünen hareket kamera, eşleşme ve algılama hatalarından etkilenir. Hareket gözlenmemesi sabitlik kanıtı sağlamaz. Mesafe ve hız bilinmiyor.",
+      "objects": [
+        {
+          "label": "person",
+          "score": 0.519
+        }
+      ]
+    }
+  },
+  {
+    "page": 38588460,
+    "title": "Köprübaşı, Eskişehir 06.jpg",
+    "lat": 39.776384,
+    "lon": 30.518364,
+    "author": "Zeynel Cebeci",
+    "date": "2015-02-03",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ee/K%C3%B6pr%C3%BCba%C5%9F%C4%B1%2C_Eski%C5%9Fehir_06.jpg/960px-K%C3%B6pr%C3%BCba%C5%9F%C4%B1%2C_Eski%C5%9Fehir_06.jpg",
+    "sha256": "fcc4d3ca069b33c8b42ffa517a4db83be9bd539f34b8bb6c227d87cf41c1c9fe",
+    "nearby": {
+      "radius_m": 25,
+      "count": 15,
+      "assigned": false,
+      "candidates": [
+        {
+          "segment_id": "OSM_W_460330487_1",
+          "distance_m": 1.7
+        },
+        {
+          "segment_id": "OSM_W_460330487_0",
+          "distance_m": 2.6
+        },
+        {
+          "segment_id": "OSM_W_460330488_2",
+          "distance_m": 8.3
+        },
+        {
+          "segment_id": "OSM_W_460330487_2",
+          "distance_m": 10.7
+        },
+        {
+          "segment_id": "OSM_W_460330490_4",
+          "distance_m": 13.2
+        },
+        {
+          "segment_id": "OSM_W_460330488_1",
+          "distance_m": 13.2
+        },
+        {
+          "segment_id": "OSM_W_460330490_3",
+          "distance_m": 13.5
+        },
+        {
+          "segment_id": "OSM_W_460330485_0",
+          "distance_m": 14.0
+        },
+        {
+          "segment_id": "OSM_W_460330490_2",
+          "distance_m": 14.5
+        },
+        {
+          "segment_id": "OSM_W_460330490_1",
+          "distance_m": 20.3
+        }
+      ]
+    },
+    "vision": {
+      "model": "Xenova/yolos-tiny",
+      "revision": "4c9a10a995f309a4183e74e0f5e9963418e7462d",
+      "timestamp": "2026-12-17T15:48:15.306841+00:00",
+      "license": "Apache-2.0",
+      "uncertainty": "COCO kutuları olası engellerdir. Puanlar kalibre edilmemiştir. İki karede görünen hareket kamera, eşleşme ve algılama hatalarından etkilenir. Hareket gözlenmemesi sabitlik kanıtı sağlamaz. Mesafe ve hız bilinmiyor.",
+      "objects": [
+        {
+          "label": "person",
+          "score": 0.7545
+        },
+        {
+          "label": "person",
+          "score": 0.8731
+        },
+        {
+          "label": "bus",
+          "score": 0.5536
+        },
+        {
+          "label": "person",
+          "score": 0.9061
+        },
+        {
+          "label": "person",
+          "score": 0.9208
+        },
+        {
+          "label": "person",
+          "score": 0.6952
+        },
+        {
+          "label": "person",
+          "score": 0.6628
+        },
+        {
+          "label": "person",
+          "score": 0.6863
+        },
+        {
+          "label": "person",
+          "score": 0.6746
+        },
+        {
+          "label": "person",
+          "score": 0.876
+        },
+        {
+          "label": "person",
+          "score": 0.987
+        },
+        {
+          "label": "person",
+          "score": 0.6708
+        },
+        {
+          "label": "person",
+          "score": 0.8523
+        },
+        {
+          "label": "person",
+          "score": 0.7579
+        },
+        {
+          "label": "person",
+          "score": 0.9605
+        },
+        {
+          "label": "person",
+          "score": 0.7216
+        },
+        {
+          "label": "person",
+          "score": 0.9956
+        },
+        {
+          "label": "person",
+          "score": 0.7624
+        },
+        {
+          "label": "person",
+          "score": 0.5479
+        },
+        {
+          "label": "person",
+          "score": 0.7469
+        },
+        {
+          "label": "person",
+          "score": 0.6332
+        },
+        {
+          "label": "person",
+          "score": 0.823
+        },
+        {
+          "label": "person",
+          "score": 0.8032
+        },
+        {
+          "label": "person",
+          "score": 0.9436
+        },
+        {
+          "label": "person",
+          "score": 0.8687
+        },
+        {
+          "label": "person",
+          "score": 0.9763
+        },
+        {
+          "label": "person",
+          "score": 0.9861
+        },
+        {
+          "label": "person",
+          "score": 0.5111
+        },
+        {
+          "label": "person",
+          "score": 0.8445
+        },
+        {
+          "label": "person",
+          "score": 0.9944
+        },
+        {
+          "label": "person",
+          "score": 0.9001
+        },
+        {
+          "label": "person",
+          "score": 0.743
+        },
+        {
+          "label": "person",
+          "score": 0.9532
+        },
+        {
+          "label": "person",
+          "score": 0.7169
+        },
+        {
+          "label": "person",
+          "score": 0.6136
+        },
+        {
+          "label": "person",
+          "score": 0.714
+        },
+        {
+          "label": "person",
+          "score": 0.7733
+        }
+      ]
+    }
+  }
+]

@@ -64,7 +64,7 @@ from robotready.providers.geo.osm_importer import (
     OSMProviderUnavailableError,
     load_imported_osm_dataset,
 )
-from robotready.providers.geo import atlas
+from robotready.providers.geo import atlas, photo
 from robotready.providers.geo.synthetic import load_synthetic_dataset
 from robotready.providers.storage.sqlite_store import (
     RobotReadySQLiteStore,
@@ -777,6 +777,28 @@ def create_app(
             )
 
         return raw_bytes
+
+    @app.get("/v1/map/photo-archive")
+    def photo_archive(dataset_id: str):
+        if dataset_id not in cities:
+            raise HTTPException(404, "Unknown city")
+        path = atlas.ROOT / (dataset_id + ".photos.json")
+        return FileResponse(path) if path.is_file() else []
+
+    @app.post("/v1/map/photo-nearby")
+    def photo_nearby(dataset_id: str, file: UploadFile = File(...)):
+        if public:
+            raise HTTPException(403, "Read-only demo")
+        if dataset_id not in cities:
+            raise HTTPException(404, "Unknown city")
+        raw = read_image(file)
+        try:
+            position = photo.gps_position(raw)
+            if position is None:
+                return dict(location_available=False, assigned=False, candidates=[], count=0)
+            return dict(location_available=True, **photo.nearby(area_index(dataset_id), *position))
+        except (InvalidImageInputError, ValueError, ArithmeticError, TypeError, OSError, SyntaxError, IndexError) as exc:
+            raise HTTPException(422, "Fotoğraf veya GPS bilgisi geçersiz ya da kapsam dışında.") from exc
 
     @app.post("/v1/vision/combined")
     def combined_vision(file: UploadFile = File(...)) -> CombinedAnalysis:
