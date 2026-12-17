@@ -65,6 +65,8 @@ from robotready.providers.vision.base import (
     VisionProvider,
     VisionProviderUnavailableError,
 )
+from functools import lru_cache
+from robotready.providers.geo.area import AreaIndex
 from robotready.core.intelligence import Review, review
 from robotready.providers.vision.depth import DepthProvider
 from robotready.providers.vision.mock_provider import MockVisionProvider
@@ -192,20 +194,38 @@ def create_app(
         ),
     )
 
-    def _all_datasets() -> dict[str, PedestrianNetworkDataset]:
-        datasets = load_available_datasets()
-        for persisted in sqlite_store.list_datasets():
-            datasets[persisted.dataset_id] = persisted
-        return datasets
+    builtins = load_available_datasets()
+
+    def _all_datasets():
+        return {**{d.dataset_id: d for d in sqlite_store.list_datasets()}, **builtins}
 
     def _get_dataset_or_404(dataset_id: str) -> PedestrianNetworkDataset:
-        datasets = _all_datasets()
-        if dataset_id not in datasets:
-            raise HTTPException(
-                status_code=404,
-                detail=f"Dataset '{dataset_id}' not found. Available: {sorted(datasets)}",
-            )
-        return datasets[dataset_id]
+        dataset = builtins.get(dataset_id) or sqlite_store.load_dataset(dataset_id)
+        if dataset is None:
+            raise HTTPException(404, "Dataset not found")
+        return dataset
+
+    @lru_cache(maxsize=4)
+    def area_index(dataset_id: str):
+        return AreaIndex(_get_dataset_or_404(dataset_id))
+
+    @app.get("/v1/area")
+    def area(west: float, south: float, east: float, north: float,
+             dataset_id: str = "synthetic_urban_grid_v0_1",
+             profile_id: str = "narrow_robot_v1", limit: int = Query(500, ge=1, le=2000)):
+        index = area_index(dataset_id)
+        ds = index.dataset
+        profile = _get_profile_or_404(profile_id)
+        try:
+            items = list(index.select(west, south, east, north, limit+1))
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+        refs = {e.id: e for e in ds.evidence}
+        return dict(dataset_id=ds.dataset_id, is_synthetic=ds.is_synthetic,
+                    license_id=ds.license_id, attribution=ds.attribution,
+                    selection="WGS84 envelope intersection", truncated=len(items)>limit,
+                    segments=[SegmentWithAssessment(segment=seg, assessment=evaluate_segment(
+                        seg, profile, evidence_by_id=refs)) for seg in items[:limit]])
 
     def _get_profile_or_404(profile_id: str) -> RobotProfile:
         try:
@@ -280,7 +300,10 @@ def create_app(
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
+        if dataset.dataset_id in builtins:
+            raise HTTPException(409, "Reserved dataset ID")
         sqlite_store.save_dataset(dataset)
+        area_index.cache_clear()
         return DatasetSummary(
             dataset_id=dataset.dataset_id,
             name=dataset.name,

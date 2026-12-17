@@ -41,3 +41,5 @@ This file records autonomous architectural, data-governance, and implementation 
 - **2026-12-17 · feat: add relative depth, semantic overlays and labeled CPU benchmark** ADR 0003 documents research rights, operational limits and metric definitions.
 
 - **2026-12-17 · feat: reconcile segment evidence with conservative intervals and policy review** Keep review request-scoped. Use outer interval and explicit conflict veto. Baseline blocks survive. Source declarations do not verify measurements.
+
+- **2026-12-17 · feat: index WGS84 segment envelopes and bound area assessments** Use SQLite RTree, four local snapshots, no new infrastructure. Retain terrain and OSM adapters.

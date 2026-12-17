@@ -64,3 +64,5 @@ Check off only when acceptance tests have actually run. If a gate cannot pass, m
 - **2026-12-17 · feat: add relative depth, semantic overlays and labeled CPU benchmark** Two-image smoke metrics recorded. Dedicated curb, crossing, damage and motion validation open.
 
 - **2026-12-17 · feat: reconcile segment evidence with conservative intervals and policy review** Review API tested for conflicting observations, mixed provenance and threshold crossing.
+
+- **2026-12-17 · feat: index WGS84 segment envelopes and bound area assessments** Bounded area API ready. City-scale workload validation open.

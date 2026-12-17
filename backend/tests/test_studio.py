@@ -28,3 +28,12 @@ def test_envelope_prevents_false_pass():
     e = dict(base["sources"][0], id="b", status=m["status"])
     result = client.post(url, json={"observations": [dict(feature="width_m", measurement=m, evidence=e)]}).json()
     assert result["decision"] == "unknown" and not result["conflicts"]
+
+
+def test_index_bounds():
+    bounds = dict(west=-1, south=-1, east=1, north=1, limit=1)
+    r = client.get("/v1/area", params=bounds).json()
+    assert r["truncated"] and len(r["segments"]) == 1 and r["is_synthetic"]
+    assert client.get("/v1/area", params=dict(bounds, west=2)).status_code == 422
+    assert client.get("/v1/area", params=dict(bounds, east=181)).status_code == 422
+    assert not client.get("/v1/area", params=dict(bounds, west=.9)).json()["segments"]
