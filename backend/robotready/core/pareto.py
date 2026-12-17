@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from typing import Literal
 
 import networkx as nx
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -48,6 +49,11 @@ class CandidateRouteOption(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
+    uncertain_ids: list[str] = Field(default_factory=list)
+    uncertain_m: float = Field(default=0, ge=0)
+    unverified_m: float = Field(default=0, ge=0)
+    detour_m: float = Field(default=0, ge=0)
+    search_cost: float | None = None
     bottleneck_ids: list[str] = Field(default_factory=list)
     unverified_ids: list[str] = Field(default_factory=list)
     energy: EnergyEstimate | None = None
@@ -76,6 +82,9 @@ class AlternativeRoutesReport(BaseModel):
     profile_id: str = Field(min_length=1)
     mode: RouteMode = RouteMode.STRICT
     status: RouteStatus
+    ranking: Literal["balanced", "distance"] = "balanced"
+    uncertainty_penalty: float = Field(default=0, ge=0, le=100)
+    shortest_eligible_m: float | None = None
     candidates: list[CandidateRouteOption] = Field(default_factory=list)
     pareto_front_ranks: list[int] = Field(default_factory=list)
     scope_disclaimer: str = Field(min_length=1)
@@ -220,6 +229,10 @@ class _RawCandidate:
     mean_segment_score: float | None
     has_uncertainty: bool
     has_unverified: bool
+    uncertain_ids: list[str]
+    uncertain_m: float
+    unverified_m: float
+    search_cost: float
 
     @property
     def objective_vector(self) -> tuple[float, float, float]:
@@ -235,7 +248,7 @@ class _RawCandidate:
         score_or_0 = (
             self.mean_segment_score if self.mean_segment_score is not None else 0.0
         )
-        return (self.cost, self.length_m, -score_or_0, tuple(self.segment_ids))
+        return (self.search_cost, self.length_m, -score_or_0, tuple(self.segment_ids))
 
 
 def _build_route_disclaimer(
@@ -291,6 +304,8 @@ def _build_eligible_digraph(
     dataset: PedestrianNetworkDataset,
     score_map: Mapping[str, ScoreResult],
     mode: RouteMode,
+    ranking: str = "balanced",
+    uncertainty_penalty: float = 0,
 ) -> nx.DiGraph:
     """Build directed graph containing only mode-eligible segments."""
     routing_graph = nx.DiGraph()
@@ -310,13 +325,20 @@ def _build_eligible_digraph(
         # Yen requires a simple graph. A distinct intermediate node
         # per directed segment preserves parallel choices and loop freedom.
         arc = (u, segment_id)
-        routing_graph.add_edge(arc, v, cost=0.0)
+        uncertain = (score_res.uncertainty_exposed or direction_uncertain or unverified
+                     or score_res.is_partial_coverage or not score_res.hard_checks_complete)
+        search_cost = length_m if ranking == "distance" else cost
+        if uncertain:
+            search_cost += uncertainty_penalty * length_m
+        routing_graph.add_edge(arc, v, cost=0.0, length_m=0.0, search_cost=0.0)
         routing_graph.add_edge(
             u, arc,
             segment_id=segment_id,
             length_m=length_m,
             cost=cost,
             score_result=score_res,
+            uncertain=uncertain,
+            search_cost=search_cost,
             unverified=unverified,
             direction_uncertain=direction_uncertain,
         )
@@ -368,8 +390,8 @@ def _evaluate_path_metrics(
     total_length_m = 0.0
     total_cost = 0.0
     seg_scores: list[float | None] = []
-    has_uncertainty = False
-    has_unverified = False
+    uncertain_ids = []
+    uncertain_m = unverified_m = search_cost = 0.0
 
     for u, v in zip(node_path[::2], node_path[1::2]):
         edge = routing_graph[u][v]
@@ -378,16 +400,12 @@ def _evaluate_path_metrics(
         total_cost += edge["cost"]
         res: ScoreResult = edge["score_result"]
         seg_scores.append(res.score_0_100)
+        search_cost += edge["search_cost"]
         if edge["unverified"]:
-            has_unverified = True
-        if (
-            res.uncertainty_exposed
-            or edge["direction_uncertain"]
-            or edge["unverified"]
-            or res.is_partial_coverage
-            or not res.hard_checks_complete
-        ):
-            has_uncertainty = True
+            unverified_m += edge["length_m"]
+        if edge["uncertain"]:
+            uncertain_ids.append(edge["segment_id"])
+            uncertain_m += edge["length_m"]
 
     if all(s is not None for s in seg_scores):
         known_scores = [s for s in seg_scores if s is not None]
@@ -404,15 +422,22 @@ def _evaluate_path_metrics(
         cost=round(total_cost, 4),
         min_segment_score=min_score,
         mean_segment_score=mean_score,
-        has_uncertainty=has_uncertainty,
-        has_unverified=has_unverified,
+        has_uncertainty=bool(uncertain_ids),
+        has_unverified=unverified_m > 0,
+        uncertain_ids=uncertain_ids,
+        uncertain_m=round(uncertain_m, 4),
+        unverified_m=round(unverified_m, 4),
+        search_cost=round(search_cost, 4),
     )
 
 
-def _dominates(a: _RawCandidate, b: _RawCandidate) -> bool:
+def _dominates(a: _RawCandidate, b: _RawCandidate, exposure: bool = False) -> bool:
     """Return True if candidate `a` Pareto-dominates `b` across (length_m, -mean_score, cost)."""
     va = a.objective_vector
     vb = b.objective_vector
+    if exposure:
+        va += (a.uncertain_m,)
+        vb += (b.uncertain_m,)
     return all(x <= y for x, y in zip(va, vb)) and any(x < y for x, y in zip(va, vb))
 
 
@@ -495,6 +520,8 @@ def find_alternative_routes(
     max_candidates: int = 5,
     mode: RouteMode = RouteMode.STRICT,
     *,
+    ranking: Literal["balanced", "distance"] = "balanced",
+    uncertainty_penalty: float = 0,
     wh_per_km: float | None = None,
     energy_scenario: EnergyScenario | None = None,
     assessments: Mapping[str, ScoreResult] | None = None,
@@ -503,6 +530,12 @@ def find_alternative_routes(
     base_disclaimer = _build_route_disclaimer(dataset, profile, mode)
     node_ids = {node.id for node in dataset.nodes}
 
+    if ranking not in ("balanced", "distance") or not 0 <= uncertainty_penalty <= 100:
+        raise ValueError("Invalid ranking policy")
+    if ranking == "distance" and mode == RouteMode.EXPLORATION_UNVERIFIED:
+        base_disclaimer += (" Distance ranking ignores the fallback cost during search."
+                            " The reported baseline cost retains that penalty.")
+    policy = dict(ranking=ranking, uncertainty_penalty=uncertainty_penalty)
     estimate(0, wh_per_km, profile.battery_wh, energy_scenario)  # validate even for disconnected endpoints
     invalid_reason: str | None = None
     if max_candidates < 1:
@@ -516,6 +549,7 @@ def find_alternative_routes(
 
     if invalid_reason is not None:
         return AlternativeRoutesReport(
+            **policy,
             dataset_id=dataset.dataset_id,
             is_synthetic=dataset.is_synthetic,
             start_node=start_node,
@@ -533,7 +567,7 @@ def find_alternative_routes(
         if assessments is not None
         else evaluate_dataset_segments(dataset, profile)
     )
-    routing_graph = _build_eligible_digraph(dataset, score_map, mode)
+    routing_graph = _build_eligible_digraph(dataset, score_map, mode, ranking, uncertainty_penalty)
 
     raw_candidates: list[_RawCandidate] = []
     cutoff_cost: float | None = None
@@ -541,15 +575,15 @@ def find_alternative_routes(
 
     try:
         path_gen = nx.shortest_simple_paths(
-            routing_graph, source=start_node, target=end_node, weight="cost"
+            routing_graph, source=start_node, target=end_node, weight="search_cost"
         )
         for node_path in path_gen:
             candidate = _evaluate_path_metrics(routing_graph, node_path)
-            if cutoff_cost is not None and candidate.cost > cutoff_cost + 1e-6:
+            if cutoff_cost is not None and candidate.search_cost > cutoff_cost + 1e-6:
                 break
             raw_candidates.append(candidate)
             if cutoff_cost is None and len(raw_candidates) >= max_candidates:
-                cutoff_cost = max(c.cost for c in raw_candidates)
+                cutoff_cost = max(c.search_cost for c in raw_candidates)
             if len(raw_candidates) >= max_pull:
                 break
     except nx.NetworkXNoPath:
@@ -557,6 +591,7 @@ def find_alternative_routes(
 
     if not raw_candidates:
         return AlternativeRoutesReport(
+            **policy,
             dataset_id=dataset.dataset_id,
             is_synthetic=dataset.is_synthetic,
             start_node=start_node,
@@ -569,6 +604,8 @@ def find_alternative_routes(
             scope_disclaimer=base_disclaimer,
         )
 
+    shortest = round(nx.shortest_path_length(
+        routing_graph, source=start_node, target=end_node, weight="length_m"), 4)
     ordered = sorted(raw_candidates, key=lambda c: c.sort_key)[:max_candidates]
 
     candidate_options: list[CandidateRouteOption] = []
@@ -579,7 +616,7 @@ def find_alternative_routes(
         dominating_ranks = [
             other_idx + 1
             for other_idx, other in enumerate(ordered)
-            if other_idx != idx and _dominates(other, cand)
+            if other_idx != idx and _dominates(other, cand, uncertainty_penalty > 0)
         ]
         is_pareto = len(dominating_ranks) == 0
         if is_pareto:
@@ -592,6 +629,11 @@ def find_alternative_routes(
             dominating_ranks=dominating_ranks,
             is_pareto=is_pareto,
         )
+        if ranking != "balanced" or uncertainty_penalty:
+            note = (f"Search rank {rank}, {ranking}, exposure penalty {uncertainty_penalty:g}. "
+                    f"Extra distance {cand.length_m-shortest:.1f} m, uncertain {cand.uncertain_m:g} m, "
+                    f"unverified {cand.unverified_m:g} m. "
+                    + ("Pareto among candidates." if is_pareto else f"Dominated by ranks {dominating_ranks}."))
         energy = estimate(cand.length_m, wh_per_km, profile.battery_wh, energy_scenario)
         candidate_options.append(
             CandidateRouteOption(
@@ -602,6 +644,11 @@ def find_alternative_routes(
                 unverified_ids=[i for i in cand.segment_ids if score_map[i].status != AssessmentStatus.COMPATIBLE
                                 or score_map[i].score_0_100 is None],
                 energy=energy,
+                search_cost=cand.search_cost,
+                uncertain_ids=cand.uncertain_ids,
+                uncertain_m=cand.uncertain_m,
+                unverified_m=cand.unverified_m,
+                detour_m=round(max(0, cand.length_m-shortest), 4),
                 estimated_wh=None if energy is None else round(energy.nominal_wh, 4),
                 node_path=cand.node_path,
                 length_m=cand.length_m,
@@ -615,6 +662,8 @@ def find_alternative_routes(
         )
 
     return AlternativeRoutesReport(
+        **policy,
+        shortest_eligible_m=shortest,
         dataset_id=dataset.dataset_id,
         is_synthetic=dataset.is_synthetic,
         start_node=start_node,

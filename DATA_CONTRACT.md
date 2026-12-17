@@ -57,3 +57,9 @@ The JSON transfer format is a single RobotProfile, up to 64 KiB when serialized.
 ## Stored network visibility
 
 Local SQLite dataset summaries are written in the same transaction as the network. Legacy rows are indexed on first catalog access. The API still uses the validated original payload for graph operations. Public-demo endpoints resolve only built-in examples and exact additional IDs listed in ROBOTREADY_PUBLIC_DATASETS. Unlisted networks return 404 even on direct access.
+
+## Alternative route exposure
+
+`ranking` is balanced (default) or distance. `uncertainty_penalty` is a nonnegative scenario parameter up to 100, default 0. For each eligible segment search_cost adds the chosen base (original modelled cost or length in metres) and penalty × uncertain metres. This affects path generation before the candidate limit. The original `cost` remains available. Distance ranking in exploration can prefer an unknown shortcut. Neither setting admits blocked segments or enables exploration implicitly.
+
+`uncertain_m` sums each traversed segment length once if an assessment flags uncertainty, partial coverage, incomplete hard checks, unverified status or uncertain direction. `unverified_m` is the subset admitted only by exploration. These are lengths of affected segments, not a probability or surveyed hazard extent. `detour_m` compares against the shortest path in the same eligible graph, even when it is outside the returned candidates. Positive penalties add minimization of uncertain length to the original Pareto objectives. The Pareto set remains limited to returned candidates.

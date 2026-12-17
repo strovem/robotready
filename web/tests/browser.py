@@ -44,6 +44,16 @@ with sync_playwright() as p:
     page.click("#alternatives")
     find("#scenario-result button").first.click()
     expect(find(".is-route").first).to_be_visible()
+    page.select_option("#ranking", "distance")
+    page.fill("#uncertainty-penalty", "1")
+    page.click("#alternatives")
+    expect(find("#scenario-result")).to_contain_text("Belirsiz kesim")
+    with page.expect_download() as comparison:
+        page.click("#download-comparison")
+    data = json.loads(comparison.value.path().read_bytes())
+    assert data["report"]["ranking"] == "distance"
+    assert data["report"]["uncertainty_penalty"] == 1
+    assert data["report"]["shortest_eligible_m"] > 0
     page.click("#whatif")
     expect(find("#scenario-result")).to_contain_text("Sonra")
     page.click("#audits")

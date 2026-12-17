@@ -142,6 +142,13 @@
           </button>
         </div>
         <details id="scenario"><summary>Alternatifler, iyileştirme ve raporlar</summary>
+          <label>Adayları arama yöntemi
+            <select id="ranking"><option value="balanced">Mesafe ve uygunluk</option><option value="distance">Mesafe</option></select>
+          </label>
+          <label>Belirsiz metre başına ek maliyet (0–100)
+            <input id="uncertainty-penalty" type="number" min="0" max="100" step="any" value="0">
+          </label>
+          <small>0 temel sıralamayı korur. 1 seçerseniz 100 m belirsiz kesim arama maliyetine 100 ekler. Bu bir senaryo tercihidir. Katı modun eleme kuralları değişmez.</small>
           <label>Enerji varsayımı (Wh/km, isteğe bağlı)<input id="energy" type="number" min="0.001" step="any"></label>
           <details id="battery-scenario">
             <summary>Batarya ve tüketim senaryosu</summary>

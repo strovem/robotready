@@ -243,3 +243,9 @@ Sonraki açılışlarda aynı yolu kullanın. Veritabanı profillerle birlikte i
 `ROBOTREADY_PUBLIC_DEMO=1` yalnızca paketle gelen örnekleri gösterir. Varsayılan olarak yerel SQLite dosyası açılmaz. Paylaşma izniniz olan ağlar için ayrıca `ROBOTREADY_PUBLIC_DATASETS` değişkeninde tam veri kümesi kimliklerini virgülle ayırın. Yıldız işareti tüm ağları açmaz. Seçilen ağların geometri, kaynak, not ve diğer kanıt alanları herkesçe okunabilir. Özel profiller ile rota geçmişi yayımlanmaz. Demo kullanıcı doğrulaması sağlamaz.
 
 SQLite veri kataloğu ağları yüklemeden sayı ve lisans bilgilerini sunar. Önceki sürümle yazılmış veritabanlarında her ağ ilk listeleme sırasında bir kez okunur. Bu işlem için yazma erişimi gerekir. Sağlık kontrolü yalnızca ağ kimliklerini sorgular.
+
+### Rota belirsizliği ve ek mesafe
+
+**Alternatifler, iyileştirme ve raporlar** altında mesafeye göre veya mesafe ve uygunluğu birlikte değerlendirerek arama yapın. Belirsiz kesimin her metresi için ek maliyet seçebilirsiniz. Örneğin mesafe modunda 100 m uzunluğunda tamamen belirsiz bir yolun maliyeti katsayı 1 ile 200 olur. Bu durumda 130 m uzunluğunda belirsizlik işareti taşımayan bir alternatif öne çıkabilir. Sonuçta 30 m ek mesafe gösterilir. Bu değerler model varsayımıdır.
+
+Belirsiz kesim uzunluğu tekil engel boyunu göstermez. Keşif modunda salt mesafe sıralaması ölçülmemiş bir kestirmeyi öne çıkarabilir. Katı modun kuralları değişmez. **Adayları ve varsayımları indir** seçeneği JSON karşılaştırmasını verir. Markdown raporu temel rota içindir.

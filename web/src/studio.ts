@@ -26,6 +26,7 @@ function energyNote(e:Energy|null): string {
 }
 interface Candidate {
   energy:Energy|null;
+  detour_m:number; uncertain_m:number; unverified_m:number; uncertain_ids:string[];
   segment_ids: string[]; rank:number; length_m:number; mean_segment_score:number|null;
   has_uncertainty:boolean; estimated_wh:number|null; bottleneck_ids:string[];
   is_pareto_optimal:boolean; unverified_ids:string[];
@@ -79,23 +80,49 @@ export function studio(segment:()=>string|null, highlight:(ids:string[] | null)=
     if (high && Number(high) < Number(wh)) throw new Error("Üst tüketim nominalden küçük olamaz.");
     const energy_scenario = scenario ? {start_pct:Number(start), reserve_pct:Number(reserve),
       high_wh_per_km:high ? Number(high) : null} : null;
-    const r = await requestJson<{candidates:Candidate[];status:string}>("/v1/routes/alternatives",
-      post({...params(), energy_scenario, wh_per_km: wh ? Number(wh) : null}));
-    out.textContent = r.candidates.length ? "Haritada göstermek için bir aday seçin. Pareto karşılaştırması bu adaylarla sınırlıdır. Enerji senaryosu sıralamayı değiştirmez. İndirilen rapor temel rotayı kullanır." : r.status;
+    const penalty = node("uncertainty-penalty") as HTMLInputElement;
+    if (!penalty.value || !penalty.checkValidity()) throw new Error("Ek maliyet 0 ile 100 arasında olmalı.");
+    const inputs = {...params(), energy_scenario, wh_per_km:wh ? Number(wh) : null,
+      ranking:value("ranking"), uncertainty_penalty:Number(penalty.value)};
+    const r = await requestJson<{candidates:Candidate[]; status:string; shortest_eligible_m:number|null}>(
+      "/v1/routes/alternatives", post(inputs));
+    if (!r.candidates.length) {
+      out.textContent = r.status;
+      return;
+    }
+    out.textContent = "Bu modda en kısa güzergâh " + r.shortest_eligible_m + " m. " +
+      "Haritada göstermek için bir aday seçin. Pareto karşılaştırması bu adaylarla sınırlıdır. Enerji senaryosu sıralamayı değiştirmez. Markdown raporu temel rotayı kullanır.";
+    if (inputs.mode !== "strict") out.append("\nKeşif rotaları doğrulanmamış kesimler içerebilir.");
+    const download = document.createElement("button");
+    download.type = "button";
+    download.id = "download-comparison";
+    download.textContent = "Adayları ve varsayımları indir (JSON)";
+    download.onclick = () => {
+      const anchor = document.createElement("a");
+      anchor.download = "robotready-alternatives.json";
+      anchor.href = URL.createObjectURL(new Blob([JSON.stringify({inputs,report:r}, null, 2)],
+        {type:"application/json"}));
+      anchor.click();
+      setTimeout(() => URL.revokeObjectURL(anchor.href), 1000);
+    };
     for (const c of r.candidates) {
       const button = document.createElement("button");
       button.textContent = "#" + c.rank + (c.is_pareto_optimal ? " · Pareto" : "") +
         " · " + c.length_m + " m · Ortalama " + (c.mean_segment_score ?? "—") +
+        " · Ek mesafe " + c.detour_m + " m" +
+        "\nBelirsiz kesim " + c.uncertain_m + " m · Doğrulanmamış " + c.unverified_m + " m" +
         " · Enerji " + (c.estimated_wh ?? "—") + " Wh" + energyNote(c.energy) + "\n" + c.segment_ids.join(" → ") +
         " · Darboğaz " + (c.bottleneck_ids.join(", ") || "—") +
-        (c.has_uncertainty ? " · Belirsizlik var" : "") +
+        (c.has_uncertainty ? " · Belirsiz " + c.uncertain_ids.join(", ") : "") +
         (c.unverified_ids.length ? " · Doğrulanmamış " + c.unverified_ids.join(", ") : "");
+      button.setAttribute("aria-pressed", "false");
       button.onclick = () => {
-        out.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b===button)));
+        out.querySelectorAll("button[aria-pressed]").forEach(b=>b.setAttribute("aria-pressed",String(b===button)));
         highlight(c.segment_ids);
       };
       out.append(button);
     }
+    out.append(download);
   });
   action("whatif", async out => {
     const {dataset_id,profile_id,start_node,end_node} = params();
@@ -140,6 +167,6 @@ export function studio(segment:()=>string|null, highlight:(ids:string[] | null)=
     out.textContent="Başlıkta uyumlu uzunluk oranı, hücrede kapsam. ? belirsizliği gösterir.";
     out.append(table);
   });
-  for (const id of ["energy","charge","reserve","high-rate"]) node(id).oninput=refresh;
+  for (const id of ["energy","charge","reserve","high-rate","ranking","uncertainty-penalty"]) node(id).oninput=refresh;
   return refresh;
 }

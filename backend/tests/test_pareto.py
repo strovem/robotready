@@ -527,3 +527,38 @@ def test_parallel_arc_identity_and_energy():
         assert best.node_path == [a, b] and best.bottleneck_ids == ["X"]
         assert best.estimated_wh == .3
         assert plan_route(ds, a, b, profile).segment_ids == ["X"]
+
+
+def test_exposure_penalty_changes_search_before_truncation():
+    short = _seg("short", "A", "B", length_m=100, rating=95)
+    short.direction_uncertain = True
+    ds = _dataset_from_segments("exposure", ["A", "B"], [
+        short, _seg("detour", "A", "B", length_m=130, rating=95),
+        _seg("blocked", "A", "B", length_m=10, hard_blocked=True)])
+    p = get_profile_by_id("narrow_robot_v1")
+    baseline = find_alternative_routes(ds, "A", "B", p, max_candidates=1)
+    assert baseline.candidates[0].uncertain_m == 100
+    assert baseline.candidates[0].unverified_m == 0
+    conservative = find_alternative_routes(ds, "A", "B", p, max_candidates=1, uncertainty_penalty=1)
+    assert conservative.shortest_eligible_m == 100
+    candidate = conservative.candidates[0]
+    assert candidate.segment_ids == ["detour"]
+    assert candidate.detour_m == 30 and candidate.uncertain_m == 0
+    both = find_alternative_routes(ds, "A", "B", p, uncertainty_penalty=1)
+    assert both.pareto_front_ranks == [1, 2]
+    assert both.candidates[1].uncertain_ids == ["short"]
+
+
+def test_distance_ranking_respects_hard_gates_and_counts_exposure_once():
+    ds = _dataset_from_segments("exposure", ["A", "B"], [
+        _seg("unknown", "A", "B", length_m=55, width_m=None),
+        _seg("eligible", "A", "B", length_m=100, rating=95)])
+    p = get_profile_by_id("narrow_robot_v1")
+    strict = find_alternative_routes(ds, "A", "B", p, ranking="distance")
+    assert strict.shortest_eligible_m == 100
+    exploration = find_alternative_routes(ds, "A", "B", p, ranking="distance",
+                                          mode=RouteMode.EXPLORATION_UNVERIFIED)
+    first = exploration.candidates[0]
+    assert first.uncertain_m == first.unverified_m == first.search_cost == 55
+    assert first.cost == 165
+    assert first.unverified_ids == ["unknown"]

@@ -69,3 +69,5 @@ This file tracks runtime, tooling, network, or test issues encountered during au
 - **2026-12-17 · feat: preserve hypothetical robot profiles across upgrades and SQLite restarts** Custom profiles were lost on server restart even with a configured database. Old sessions cannot be recovered without a prior export.
 
 - **2026-12-17 · perf: index SQLite graph summaries and isolate private networks from public demos** Listing graphs decoded all stored networks. Public read-only access could still expose imported datasets. New catalog and access checks fix both.
+
+- **2026-12-17 · feat: rank alternative corridors by exposure and export distance trade-offs** Boolean uncertainty obscured length of affected corridor. A single ambiguous metre now contributes at most once. Exploration by distance can prioritize a shortcut with missing data and is explicitly marked.

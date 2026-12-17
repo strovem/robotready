@@ -369,3 +369,5 @@ summary {cursor:pointer; font-weight:650; color:#115e59}
 #evaluation table {font-variant-numeric:tabular-nums; white-space:nowrap}
 #evaluation thead {background:#e2e8f0}
 #evaluation small {color:var(--muted)}
+
+#ranking {display:block; max-width:100%}
