@@ -29,3 +29,5 @@ This file tracks runtime, tooling, network, or test issues encountered during au
 - **2026-12-17 · feat: edit bounded hypothetical robot profiles across routing and assessments** Profiles expire on process restart. No manufacturer verification.
 
 - **2026-12-17 · feat: connect Studio comparison, sensitivity, simulation and report controls** Removed language implying strict mode verifies physical conditions.
+
+- **2026-12-17 · test: separate offline and research CI and measure a 10000-edge graph** Two deprecation warnings in FastAPI telemetry and Starlette TestClient. Chain is not a city workload.

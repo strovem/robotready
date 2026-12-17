@@ -132,3 +132,5 @@ Append dated entries with milestone, files changed, commands executed, outcomes,
 - **2026-12-17 · feat: edit bounded hypothetical robot profiles across routing and assessments** 17 backend tests and three web tests passed. Build succeeded.
 
 - **2026-12-17 · feat: connect Studio comparison, sensitivity, simulation and report controls** Build, 3 web tests and Chromium browser.py passed including both models, mobile overflow, editor, exports and no-path.
+
+- **2026-12-17 · test: separate offline and research CI and measure a 10000-edge graph** REAL_VISION=1 pytest 89 passed. Clean archive 87 passed, 2 optional tests skipped. Synthetic route 527 ms.

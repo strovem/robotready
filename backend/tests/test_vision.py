@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 from io import BytesIO
 from pathlib import Path
 
@@ -37,6 +38,7 @@ def _make_png_bytes(width: int = 128, height: int = 128, color=(120, 140, 160)) 
     return buf.getvalue()
 
 
+@pytest.mark.skipif(not os.getenv("REAL_VISION") and not (SAMPLES_DIR / "picsum_17_footpath.jpg").exists(), reason="Install research fixtures with setup_model --fixtures")
 def test_real_segformer_onnx_inference_on_authorized_sample() -> None:
     provider = SegFormerONNXProvider()
     assert provider.is_available() is True
@@ -142,6 +144,7 @@ def test_image_upload_validation_rejects_bad_inputs() -> None:
     assert resp_big.status_code == 413
 
 
+@pytest.mark.skipif(not os.getenv("REAL_VISION") and not (SAMPLES_DIR / "car_street.png").exists(), reason="Install research fixtures with setup_model --fixtures")
 def test_vision_api_status_and_real_analyze_endpoints() -> None:
     status_resp = client.get("/v1/vision/status")
     assert status_resp.status_code == 200
@@ -206,7 +209,7 @@ def test_mask_metrics_ignore_void():
 def test_depth_contract():
     from robotready.providers.vision.depth import PATH
     response = client.post("/v1/vision/analyze?mode=depth", files={"file": ("x.png", _make_png_bytes())})
-    if not PATH.exists():
+    if not PATH.exists() and not os.getenv("REAL_VISION"):
         assert response.status_code == 503
         return
     result = response.json()

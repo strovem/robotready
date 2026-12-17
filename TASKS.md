@@ -72,3 +72,5 @@ Check off only when acceptance tests have actually run. If a gate cannot pass, m
 - **2026-12-17 · feat: edit bounded hypothetical robot profiles across routing and assessments** Local profile editor and schema integrated.
 
 - **2026-12-17 · feat: connect Studio comparison, sensitivity, simulation and report controls** M6 history and sensitivity and M7 planning, matrix and downloads available.
+
+- **2026-12-17 · test: separate offline and research CI and measure a 10000-edge graph** Local benchmark and Chromium checks passed. Remote CI not run.

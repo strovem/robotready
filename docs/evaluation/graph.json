@@ -1,0 +1,8 @@
+{
+  "synthetic_chain_edges": 10000,
+  "matches": 126,
+  "index_s": 0.0955099610000616,
+  "query_s": 0.00034666099998048594,
+  "score_and_route_s": 0.5272387850000086,
+  "peak_process_kib": 107188
+}

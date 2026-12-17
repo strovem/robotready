@@ -49,3 +49,5 @@ This file records autonomous architectural, data-governance, and implementation 
 - **2026-12-17 · feat: edit bounded hypothetical robot profiles across routing and assessments** Session-only additions, deny documented claims, no invented turning, payload or clearance constraints.
 
 - **2026-12-17 · feat: connect Studio comparison, sensitivity, simulation and report controls** Use local SVG and on-demand panels. Alternative preview is separate from baseline export.
+
+- **2026-12-17 · test: separate offline and research CI and measure a 10000-edge graph** Explicit research workflow requests both models. Separate cold index time from query and route.

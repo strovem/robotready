@@ -1,0 +1,43 @@
+name: Verify RobotReady
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      research:
+        description: Download noncommercial research checkpoints and test fixtures
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      REAL_VISION: ${{ inputs.research && '1' || '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - run: pip install -r backend/requirements.lock.txt
+      - run: npm ci && npm run typecheck && npm run build && npm test
+        working-directory: web
+      - if: inputs.research
+        working-directory: backend
+        run: |
+          python -m robotready.providers.vision.setup_model --fixtures
+          python -m robotready.providers.vision.setup_model --depth
+          python -m robotready.providers.vision.benchmark
+      - run: pytest -q
+        working-directory: backend
+      - run: pip install playwright==1.62.0 && playwright install --with-deps chromium
+      - run: |
+          python -m uvicorn robotready.api.app:app --app-dir backend --port 8765 &
+          trap 'kill "$!"' EXIT
+          curl --retry 10 --retry-connrefused --fail http://127.0.0.1:8765/health
+          python web/tests/browser.py
