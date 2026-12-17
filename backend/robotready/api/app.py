@@ -15,7 +15,7 @@ from typing import Any, Literal
 from fastapi import FastAPI, File, HTTPException, Query, UploadFile
 from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from .limits import RequestLimits
 from robotready.core.pareto import (
@@ -24,6 +24,7 @@ from robotready.core.pareto import (
     compute_profile_readiness_matrix,
     find_alternative_routes,
 )
+from robotready.core.energy import EnergyScenario, estimate
 from robotready.core.profiles import get_default_profiles
 from robotready.core.route import evaluate_dataset_segments, plan_route
 from robotready.core.score import RULE_VERSION, evaluate_segment
@@ -142,9 +143,15 @@ class AlternativeRoutesRequest(BaseModel):
     end_node: str = Field(min_length=1)
     profile_id: str = Field(min_length=1)
     dataset_id: str = Field(default="synthetic_urban_grid_v0_1", min_length=1)
+    energy_scenario: EnergyScenario | None = None
     wh_per_km: float | None = Field(default=None, gt=0, le=1e6)
     max_candidates: int = Field(default=5, ge=1, le=50)
     mode: RouteMode = RouteMode.STRICT
+
+    @model_validator(mode="after")
+    def check_energy(self):
+        estimate(0, self.wh_per_km, None, self.energy_scenario)
+        return self
 
 
 class GeoJSONImportRequest(BaseModel):
@@ -511,6 +518,7 @@ def create_app(
             profile=profile,
             max_candidates=request.max_candidates,
             wh_per_km=request.wh_per_km,
+            energy_scenario=request.energy_scenario,
             mode=request.mode,
         )
 

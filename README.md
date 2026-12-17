@@ -29,7 +29,7 @@ python -m uvicorn robotready.api.app:app --app-dir backend --host 127.0.0.1 --po
 - Profil seçimiyle erişim haritası, matris ve raporlar değişir. Özel profiller işlem belleğindedir. Tek sunucu süreci kullanın. SQLite veri ve rota geçmişi için ortamda ROBOTREADY_DB_PATH ayarlayın.
 - `GET /v1/area?west=-1&south=-1&east=1&north=1` WGS84 çevreleyen dikdörtgenleri sorgular. `truncated` doğruysa alanı küçültün. Güncel veri için dışarıdan dosya değişikliğinde yeniden başlatın.
 - `POST /v1/segments/S01/review` boş JSON ile temel analizi ve ±%20 duyarlılığı verir. Ek ölçümleri observations dizisinde feature, measurement ve evidence alanlarıyla gönderin. Çelişkilerde decision alanını kullanın. İnceleme geçicidir. Ağırlıkların tamamı weights ile değiştirilebilir. Görüntüden metrik ölçüm kabul edilmez.
-- Alternatiflerde Wh/km girilirse düz mesafe çarpımı gösterilir. Batarya menzili, yük veya eğim etkisi tahmin edilmez. Pareto yalnızca üretilen adaylar arasındadır.
+- Alternatiflerde Wh/km girilirse düz mesafe çarpımı gösterilir. Şarj ve rezerv girilirse profildeki batarya kapasitesiyle karşılaştırılır. Yük, sıcaklık ve eğim etkisi tahmin edilmez. Pareto yalnızca üretilen adaylar arasındadır.
 
 ### Kısıtlı demo
 
@@ -220,3 +220,7 @@ Studio içinde **Görüntü analizi → Kaldırım ve yol algılaması ne kadar 
 ### Zorunlu yüzey eşiği
 
 Profil düzenleyicisinde **Yüzey puanı eşiğini zorunlu tut** seçeneğiyle 0–100 aralığındaki asgari puanı katı rota koşuluna dönüştürün. Örneğin 80 sınırında 79 engellenir, 80 kabul edilir, 78–82 belirsizlik aralığı ölçüm gerektirir. Eski profillerde bu seçenek kapalıdır. Yüzey malzemesi yasakları ve diğer fiziksel sınırlar ayrıca uygulanır.
+
+### Batarya bütçesi
+
+Alternatif rotalar bölümünde nominal tüketimi ve isteğe bağlı batarya senaryosunu girin. Başlangıç şarjı ve rezerv, tam kapasitenin yüzdesidir. Yüksek tüketim değeri ikinci bir varsayımdır. Örneğin 10 Wh kapasiteli varsayımsal bir profil, %80 başlangıç ve %20 rezervle 6 Wh kullanabilir. 454 m uzunluğundaki tek yönlü aday 10 Wh/km ile 4,54 Wh, 15 Wh/km ile 6,81 Wh gerektirir. Panel ikinci durumda bütçenin aşıldığını bildirir. Bu değerlendirme rota sıralamasını değiştirmez. Geri dönüş enerjisi dahil değildir.

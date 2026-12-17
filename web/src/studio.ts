@@ -1,7 +1,31 @@
 import { requestJson } from "./api.js";
 import type { AssessmentStatus, RouteResult } from "./types.js";
 
+const energyLabels = {
+  unknown: "Enerji bütçesi bilinmiyor",
+  exceeds: "Nominal tüketim bütçeyi aşıyor",
+  nominal_only: "Nominal tüketim bütçe içinde · üst sınır yok",
+  sensitive: "Yüksek tüketimde bütçe aşılır",
+  within_range: "İki tüketim varsayımı da bütçe içinde",
+};
+interface Energy {
+  status: keyof typeof energyLabels;
+  usable_wh: number | null;
+  nominal_margin_wh: number | null;
+  high_margin_wh: number | null;
+  high_wh: number | null;
+}
+function energyNote(e:Energy|null): string {
+  if (!e) return "";
+  const wh = (n:number) => n.toLocaleString("tr-TR", {maximumFractionDigits:4}) + " Wh";
+  return "\n" + energyLabels[e.status] +
+    (e.usable_wh === null ? "" : " · Bütçe " + wh(e.usable_wh)) +
+    (e.nominal_margin_wh === null ? "" : " · Kalan " + wh(e.nominal_margin_wh)) +
+    (e.high_wh === null ? "" : " · Yüksek tüketim " + wh(e.high_wh)) +
+    (e.high_margin_wh === null ? "" : " · Kalan " + wh(e.high_margin_wh));
+}
 interface Candidate {
+  energy:Energy|null;
   segment_ids: string[]; rank:number; length_m:number; mean_segment_score:number|null;
   has_uncertainty:boolean; estimated_wh:number|null; bottleneck_ids:string[];
   is_pareto_optimal:boolean; unverified_ids:string[];
@@ -48,14 +72,21 @@ export function studio(segment:()=>string|null, highlight:(ids:string[] | null)=
   }
   action("alternatives", async out => {
     const wh = value("energy");
+    const start = value("charge"), reserve = value("reserve"), high = value("high-rate");
+    const scenario = start || reserve || high;
+    if (scenario && (!wh || !start || !reserve)) throw new Error("Tüketim, başlangıç ve rezervi birlikte girin.");
+    if (Number(reserve) > Number(start)) throw new Error("Rezerv başlangıç şarjını aşamaz.");
+    if (high && Number(high) < Number(wh)) throw new Error("Üst tüketim nominalden küçük olamaz.");
+    const energy_scenario = scenario ? {start_pct:Number(start), reserve_pct:Number(reserve),
+      high_wh_per_km:high ? Number(high) : null} : null;
     const r = await requestJson<{candidates:Candidate[];status:string}>("/v1/routes/alternatives",
-      post({...params(), wh_per_km: wh ? Number(wh) : null}));
-    out.textContent = r.candidates.length ? "Haritada göstermek için bir aday seçin. Pareto karşılaştırması bu adaylarla sınırlıdır. İndirilen rapor temel rotayı kullanır." : r.status;
+      post({...params(), energy_scenario, wh_per_km: wh ? Number(wh) : null}));
+    out.textContent = r.candidates.length ? "Haritada göstermek için bir aday seçin. Pareto karşılaştırması bu adaylarla sınırlıdır. Enerji senaryosu sıralamayı değiştirmez. İndirilen rapor temel rotayı kullanır." : r.status;
     for (const c of r.candidates) {
       const button = document.createElement("button");
       button.textContent = "#" + c.rank + (c.is_pareto_optimal ? " · Pareto" : "") +
         " · " + c.length_m + " m · Ortalama " + (c.mean_segment_score ?? "—") +
-        " · Enerji " + (c.estimated_wh ?? "—") + " Wh\n" + c.segment_ids.join(" → ") +
+        " · Enerji " + (c.estimated_wh ?? "—") + " Wh" + energyNote(c.energy) + "\n" + c.segment_ids.join(" → ") +
         " · Darboğaz " + (c.bottleneck_ids.join(", ") || "—") +
         (c.has_uncertainty ? " · Belirsizlik var" : "") +
         (c.unverified_ids.length ? " · Doğrulanmamış " + c.unverified_ids.join(", ") : "");
@@ -109,6 +140,6 @@ export function studio(segment:()=>string|null, highlight:(ids:string[] | null)=
     out.textContent="Başlıkta uyumlu uzunluk oranı, hücrede kapsam. ? belirsizliği gösterir.";
     out.append(table);
   });
-  node("energy").onchange=refresh;
+  for (const id of ["energy","charge","reserve","high-rate"]) node(id).oninput=refresh;
   return refresh;
 }

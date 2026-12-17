@@ -345,7 +345,7 @@ summary {cursor:pointer; font-weight:650; color:#115e59}
 .actions {display:flex; flex-wrap:wrap; align-items:center; gap:.55rem; margin:.75rem 0}
 .actions a {color:#075985; font-weight:600}
 #profile-editor label, #scenario label {display:block; margin:.6rem 0}
-#profile-editor input, #energy {display:block; max-width:100%; padding:.45rem; border:1px solid #94a3b8; border-radius:.35rem}
+#profile-editor input, #scenario input {display:block; max-width:100%; padding:.45rem; border:1px solid #94a3b8; border-radius:.35rem}
 .study {overflow:auto; max-height:22rem; font-size:.88rem; margin:.6rem 0; white-space:pre-line}
 .study button {display:block; margin:.6rem 0; text-align:left}
 .study table {width:100%; border-collapse:collapse}

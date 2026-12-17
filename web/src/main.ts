@@ -137,6 +137,7 @@ function renderProfileSummary(): void {
       <li><strong>Azami Eğim:</strong> %${profile.max_abs_slope_pct}</li>
       <li><strong>Azami Basamak:</strong> ${profile.max_step_m} m</li>
       <li><strong>Ağ Zorunluluğu:</strong> ${profile.require_network ? `Evet (min ${profile.minimum_network_rating ?? "null"})` : "Hayır"}</li>
+      <li><strong>Batarya kapasitesi</strong> ${profile.battery_wh === null ? "Bilinmiyor" : profile.battery_wh + " Wh"}</li>
       <li><strong>Yüzey eşiği</strong> ${profile.require_surface_rating ? "Zorunlu · en az " + profile.minimum_surface_rating + "/100" : "Yalnızca iyileştirme hedefi"}</li>
       <li><strong>Uyumsuz Yüzeyler:</strong> ${escapeHtml(profile.incompatible_surfaces.join(", ") || "-")}</li>
     </ul>

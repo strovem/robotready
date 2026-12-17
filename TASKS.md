@@ -106,3 +106,5 @@ Check off only when acceptance tests have actually run. If a gate cannot pass, m
 - **2026-12-17 · feat: compare sidewalk segmentation on 470 paired ADE frames and publish reproducible Studio results** Completed 940 CPU inferences. Counts, sample support and uncertainty are accessible without weights. An independent local pedestrian dataset remains open.
 
 - **2026-12-17 · fix: honor optional surface rating gates across assessments and route simulations** Surface threshold now participates in strict and alternative routing when explicitly enabled. Missing and uncertain inputs remain unresolved.
+
+- **2026-12-17 · feat: compare one-way route energy with explicit charge and reserve scenarios** Linked battery Wh and nominal or high consumption scenarios. No manufacturer assumptions or terrain model.

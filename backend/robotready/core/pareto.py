@@ -13,6 +13,7 @@ from dataclasses import dataclass
 import networkx as nx
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from robotready.core.energy import EnergyEstimate, EnergyScenario, estimate
 from robotready.core.profiles import get_default_profiles
 from robotready.core.route import compute_edge_cost, evaluate_dataset_segments
 from robotready.core.score import RULE_VERSION
@@ -49,6 +50,7 @@ class CandidateRouteOption(BaseModel):
 
     bottleneck_ids: list[str] = Field(default_factory=list)
     unverified_ids: list[str] = Field(default_factory=list)
+    energy: EnergyEstimate | None = None
     estimated_wh: float | None = Field(default=None, ge=0)
     rank: int = Field(ge=1)
     segment_ids: list[str] = Field(min_length=1)
@@ -494,12 +496,14 @@ def find_alternative_routes(
     mode: RouteMode = RouteMode.STRICT,
     *,
     wh_per_km: float | None = None,
+    energy_scenario: EnergyScenario | None = None,
     assessments: Mapping[str, ScoreResult] | None = None,
 ) -> AlternativeRoutesReport:
     """Enumerate up to `max_candidates` loop-free alternative routes and compute Pareto front."""
     base_disclaimer = _build_route_disclaimer(dataset, profile, mode)
     node_ids = {node.id for node in dataset.nodes}
 
+    estimate(0, wh_per_km, profile.battery_wh, energy_scenario)  # validate even for disconnected endpoints
     invalid_reason: str | None = None
     if max_candidates < 1:
         invalid_reason = f"max_candidates must be >= 1 (received {max_candidates})."
@@ -588,6 +592,7 @@ def find_alternative_routes(
             dominating_ranks=dominating_ranks,
             is_pareto=is_pareto,
         )
+        energy = estimate(cand.length_m, wh_per_km, profile.battery_wh, energy_scenario)
         candidate_options.append(
             CandidateRouteOption(
                 rank=rank,
@@ -596,7 +601,8 @@ def find_alternative_routes(
                                 and score_map[i].score_0_100 == cand.min_segment_score],
                 unverified_ids=[i for i in cand.segment_ids if score_map[i].status != AssessmentStatus.COMPATIBLE
                                 or score_map[i].score_0_100 is None],
-                estimated_wh=None if wh_per_km is None else round(cand.length_m * wh_per_km / 1000, 4),
+                energy=energy,
+                estimated_wh=None if energy is None else round(energy.nominal_wh, 4),
                 node_path=cand.node_path,
                 length_m=cand.length_m,
                 cost=cand.cost,

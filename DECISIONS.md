@@ -83,3 +83,5 @@ This file records autonomous architectural, data-governance, and implementation 
 - **2026-12-17 · feat: compare sidewalk segmentation on 470 paired ADE frames and publish reproducible Studio results** Retain ADE as the research default. Pin both exports and reference data by digest. No commercial license or cross-city claim. See docs/evaluation/urban.md.
 
 - **2026-12-17 · fix: honor optional surface rating gates across assessments and route simulations** Preserve old profiles with opt-in require_surface_rating. Keep the independent material exclusion and deterministic soft baseline.
+
+- **2026-12-17 · feat: compare one-way route energy with explicit charge and reserve scenarios** Compare Decimal energy values before display rounding, preserve existing candidate order, Pareto front and nominal estimated_wh. Missing capacity or charge means budget unknown.

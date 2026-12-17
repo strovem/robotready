@@ -63,3 +63,5 @@ This file tracks runtime, tooling, network, or test issues encountered during au
 - **2026-12-17 · feat: compare sidewalk segmentation on 470 paired ADE frames and publish reproducible Studio results** The original single positive image could not characterize sidewalk performance. Larger sample changes the estimate, not the weights. Results apply only to the selected ADE domain.
 
 - **2026-12-17 · fix: honor optional surface rating gates across assessments and route simulations** The profile minimum previously only informed hypothetical resurfacing. Added below-bound, equality, missing, interval and route regressions.
+
+- **2026-12-17 · feat: compare one-way route energy with explicit charge and reserve scenarios** Battery capacity previously had no effect on the alternatives panel. Added missing data, exact boundary, over-budget and invalid request tests.

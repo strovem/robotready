@@ -43,3 +43,9 @@ GET `/v1/vision/evaluation` returns the pinned offline experiment summary in `da
 ## Surface rating gate, rule 0.2.0-exp
 
 RobotProfile.require_surface_rating defaults to false for backward compatibility. When true, apply the existing inclusive lower-bound check to surface_rating_0_100 against minimum_surface_rating. Missing or threshold-straddling evidence yields unknown. An upper bound below the threshold blocks. Surface material exclusions remain independent. Weighting and soft-score coverage stay unchanged. Hypothetical repairs can improve a known failing rating. Missing ratings require measurements and remain unknown. A user-defined rating is a policy input, not a sensor observation.
+
+## Alternative route energy scenarios
+
+POST `/v1/routes/alternatives` retains optional `wh_per_km` and candidate `estimated_wh`. Optional `energy_scenario` requires a positive nominal rate, `start_pct` and `reserve_pct` with 0 ≤ reserve ≤ start ≤ 100. Optional `high_wh_per_km` must be at least nominal. Usable energy in Wh equals profile capacity times the difference of start and reserve percentages divided by 100. One-way route demand equals candidate distance in km times the supplied rate. Margins subtract demand from usable energy. Positive margins exclude the reserve.
+
+Without a rate the energy object is null. Without capacity or an explicit scenario the budget is unknown. The five status values are unknown, exceeds (nominal demand above budget), nominal_only (fits, high rate absent), sensitive (nominal fits but high exceeds), and within_range (both fit). Compare before rounding the displayed energy. Conditioning on a fixed rate makes energy proportional to distance. This scenario does not re-rank alternatives, modify strict compatibility or certify return range. No battery derating, grade, temperature, payload, idle or charging model is assumed.

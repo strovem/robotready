@@ -137,6 +137,13 @@
         </div>
         <details id="scenario"><summary>Alternatifler, iyileştirme ve raporlar</summary>
           <label>Enerji varsayımı (Wh/km, isteğe bağlı)<input id="energy" type="number" min="0.001" step="any"></label>
+          <details id="battery-scenario">
+            <summary>Batarya ve tüketim senaryosu</summary>
+            <p>Başlangıç ve rezervi batarya kapasitesinin yüzdesi olarak girin. Profilde kapasite yoksa enerji bütçesi bilinmez. Bu hesap tek yönlüdür.</p>
+            <label>Başlangıç şarjı (%)<input id="charge" type="number" min="0" max="100" step="any"></label>
+            <label>Ayrılan rezerv (%)<input id="reserve" type="number" min="0" max="100" step="any"></label>
+            <label>Yüksek tüketim (Wh/km, isteğe bağlı)<input id="high-rate" type="number" min="0" max="1000000" step="any"></label>
+          </details>
           <div class="actions"><button id="alternatives">Alternatifleri karşılaştır</button><button id="whatif">Koridoru iyileştir (simülasyon)</button><button id="audits">Rota geçmişi</button>
           <a id="report" download="robotready.md">Rapor (.md)</a><a id="geojson" download="robotready.geojson">GeoJSON</a></div>
           <div id="scenario-result" class="study" aria-live="polite"></div>

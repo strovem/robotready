@@ -170,3 +170,5 @@ Append dated entries with milestone, files changed, commands executed, outcomes,
 - **2026-12-17 · feat: compare sidewalk segmentation on 470 paired ADE frames and publish reproducible Studio results** 122 backend tests, 3 web tests, typecheck, build and both Chromium runs passed. Pooled sidewalk IoU 57.14% ADE and 34.35% Cityscapes. 311 positive images. Same 512 square processor size.
 
 - **2026-12-17 · fix: honor optional surface rating gates across assessments and route simulations** Rule 0.2.0-exp. 129 backend tests, three web tests, typecheck, build and Chromium with and without models passed, including custom profile editing.
+
+- **2026-12-17 · feat: compare one-way route energy with explicit charge and reserve scenarios** 135 backend tests and 3 web tests passed, plus typecheck, build and two Chromium runs with invalid input and a capacity-sensitive 454 m route.
