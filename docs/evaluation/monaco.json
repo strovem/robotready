@@ -1,0 +1,50 @@
+{
+  "source": "https://download.geofabrik.de/europe/monaco/monaco-261216.osm.pbf",
+  "sha256": "79e6e80756e28d2b4a04764adafa77312e3a24268bceeea991412bf4ba1d5d57",
+  "attribution": "© OpenStreetMap contributors (ODbL-1.0)",
+  "dataset": "osm_79e6e80756e28d2b",
+  "nodes": 8106,
+  "edges": 8500,
+  "omitted_ways": {
+    "area": 18
+  },
+  "assessment_counts": {
+    "unknown": 7709,
+    "blocked": 791
+  },
+  "missing": {
+    "width_m": 8448,
+    "slope_pct": 8499,
+    "step_m": 8500,
+    "hard_blocked_obstruction": 8500
+  },
+  "tagged_edges": {
+    "kerb": 131,
+    "crossing": 884,
+    "smoothness": 659
+  },
+  "largest_exploratory_scc": 6103,
+  "start": "OSM_N_10025656374",
+  "end": "OSM_N_12642567685",
+  "routes": {
+    "strict": {
+      "status": "no_path",
+      "edges": 0,
+      "length_m": null,
+      "seconds": 0.06560617000013735
+    },
+    "exploration_unverified": {
+      "status": "found",
+      "edges": 211,
+      "length_m": 2591.96,
+      "seconds": 0.14001405300018632
+    }
+  },
+  "import_s": 0.6371188759999313,
+  "index_s": 0.059738930000094115,
+  "query_s": 0.0002460890000293148,
+  "first_node_window_hits_capped_at_500": 133,
+  "score_s": 1.6270957349997843,
+  "peak_process_kib": 273668,
+  "scope": "OSM tag estimates only. Exploratory connectivity is unverified."
+}

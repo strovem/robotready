@@ -61,3 +61,5 @@ This file records autonomous architectural, data-governance, and implementation 
 - **2026-12-17 · feat: add keyboard map navigation and attributed GeoJSON import to Studio** Keep import hidden in read-only demo. Require attribution and license.
 
 - **2026-12-17 · docs: record clean checkout, CPU, browser and container verification** Provide Git history locally, keep remote and main unchanged.
+
+- **2026-12-17 · feat: benchmark a real Monaco pedestrian extract and preserve OSM junctions** Use PBF offline. Retain node metadata and foot-specific direction. Split city ways into adjacent pairs.

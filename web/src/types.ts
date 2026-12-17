@@ -41,6 +41,7 @@ export interface GeoJSONLineString {
 }
 
 export interface Segment {
+  infrastructure_tags?: Record<string, string>;
   id: string;
   name: string | null;
   from_node: string;

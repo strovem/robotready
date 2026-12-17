@@ -152,6 +152,7 @@ def _osm_hard_obstruction(tags: Mapping[str, Any]) -> bool | None:
 def import_osm_json_elements(
     osm_payload: Mapping[str, Any],
     *,
+    split_edges: bool = False,
     dataset_id: str = "osm_sultanahmet_pedestrian_v1",
     name: str = "Imported OSM Pedestrian Micro-Area (Sultanahmet)",
     source_reference: str = "https://api.openstreetmap.org/api/0.6/map.json?bbox=28.9775,41.0078,28.9785,41.0086",
@@ -216,6 +217,8 @@ def import_osm_json_elements(
             nodes_used[nid] = GraphNode(id=nid, coordinates=raw_nodes[osm_node_id])
         return nid
 
+    node_tags = {int(e["id"]): e["tags"] for e in elements if isinstance(e, Mapping)
+                 and e.get("type") == "node" and "id" in e and isinstance(e.get("tags"), Mapping)}
     for way in raw_ways:
         tags = way.get("tags") or {}
         if not isinstance(tags, Mapping) or "highway" not in tags:
@@ -224,7 +227,10 @@ def import_osm_json_elements(
         if highway in MOTOR_ONLY_HIGHWAYS:
             continue
 
-        way_node_ids = [int(nid) for nid in way.get("nodes", []) if int(nid) in raw_nodes]
+        way_node_ids = [int(nid) for nid in way.get("nodes", [])]
+        if any(nid not in raw_nodes for nid in way_node_ids):
+            # Do not invent a straight connection across an incomplete extract.
+            continue
         if len(way_node_ids) < 2:
             continue
 
@@ -245,7 +251,9 @@ def import_osm_json_elements(
             tags.get("kerb:height") or tags.get("step:height")
         )
 
-        oneway = str(tags.get("oneway", "")).strip().lower()
+        oneway = str(tags.get("oneway:foot", "")).strip().lower()
+        if oneway == "-1":
+            way_node_ids.reverse()
         directed = oneway in ("yes", "1", "true", "-1")
 
         # Split closed rings at midpoint so segments never form invalid self-loops
@@ -260,6 +268,9 @@ def import_osm_json_elements(
         else:
             chunks = [(f"OSM_W_{way_id}", way_node_ids)]
 
+        if split_edges:
+            chunks = [(f"OSM_W_{way_id}_{i}", [a, b])
+                      for i, (a, b) in enumerate(zip(way_node_ids, way_node_ids[1:]))]
         for seg_id, chunk_nids in chunks:
             if chunk_nids[0] == chunk_nids[-1]:
                 continue
@@ -271,6 +282,10 @@ def import_osm_json_elements(
             to_id = _register_node(chunk_nids[-1])
             seg_ev_refs = [ev_tag_id, ev_unmeasured_id]
             notes_parts = [f"OSM highway={highway}"]
+            for nid in chunk_nids:
+                for key in ("crossing", "kerb", "barrier", "tactile_paving"):
+                    if key in node_tags.get(nid, {}):
+                        notes_parts.append(f"node {nid} {key}={node_tags[nid][key]}")
             if road_note:
                 notes_parts.append(road_note)
 
@@ -283,7 +298,11 @@ def import_osm_json_elements(
                     geometry=GeoJSONLineString(coordinates=coords),
                     length_m=length_m,
                     directed=directed,
-                    direction_uncertain=not directed,
+                    direction_uncertain=oneway not in ("yes", "1", "true", "-1", "no", "0", "false"),
+                    infrastructure_tags={k: str(tags[k]) for k in (
+                        "highway", "footway", "crossing", "kerb", "surface", "smoothness",
+                        "step_count", "barrier", "oneway:foot", "lit", "tactile_paving"
+                    ) if k in tags},
                     pedestrian_allowed=ped_allowed,
                     hard_blocked_obstruction=hard_obs,
                     surface_type=surface_type,
@@ -337,7 +356,7 @@ def import_osm_json_elements(
         dataset_id=dataset_id,
         name=name,
         description=(
-            "Imported from OpenStreetMap API v0.6 micro-area. Missing width, slope, "
+            "Imported from OpenStreetMap. Missing width, slope, "
             "step, obstruction, and unmapped road sidewalk fields remain explicitly null (unknown)."
         ),
         dataset_mode=DatasetMode.IMPORTED,

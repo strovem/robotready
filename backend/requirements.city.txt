@@ -1,0 +1,5 @@
+-r requirements.lock.txt
+osmium==4.4.0
+requests==2.34.2
+charset-normalizer==3.5.3
+urllib3==2.8.1

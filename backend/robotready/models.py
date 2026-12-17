@@ -251,6 +251,7 @@ class Segment(BaseModel):
     pedestrian_allowed: bool | None = None
     hard_blocked_obstruction: bool | None = None
     surface_type: str | None = None
+    infrastructure_tags: dict[str, str] = Field(default_factory=dict)
     width_m: Measurement | None = None
     slope_pct: Measurement | None = None
     step_m: Measurement | None = None

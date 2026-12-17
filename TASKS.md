@@ -84,3 +84,5 @@ Check off only when acceptance tests have actually run. If a gate cannot pass, m
 - **2026-12-17 · feat: add keyboard map navigation and attributed GeoJSON import to Studio** Local import and keyboard viewport controls ready.
 
 - **2026-12-17 · docs: record clean checkout, CPU, browser and container verification** See docs/ROADMAP.md verification and remaining research gates.
+
+- **2026-12-17 · feat: benchmark a real Monaco pedestrian extract and preserve OSM junctions** Reproducible city extract CLI and benchmark. No physical field claims.

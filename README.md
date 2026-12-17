@@ -155,3 +155,17 @@ robotready/
 5. **P2 — Erişilebilirlik & Yönetişim Denetimi:** Yaya önceliği, gizlilik (yüz/plaka anonimleştirme) ve belediye/regülasyon onay iş akışları.
 
 İçe aktarılan bir segmenti seçip yalnızca o segmente ait, kullanım izni olan bir görüntü yükleyin. Sonuçtaki eşleştirme düğmesi geçici bir katı rota incelemesi çalıştırır. Konum kullanıcı beyanına dayanır. Kadrajın herhangi bir yerinde olası engel veya basamak tespiti inceleme gerektirebilir. Temel harita ve raporlar değişmez. [Kanıt kuralları](DATA_CONTRACT.md).
+
+### Yerel şehir kesiti
+
+Python 3.12 ve Linux ile backend dizininde çalıştırın. Örnek kaynak [Geofabrik Monako](https://download.geofabrik.de/europe/monaco.html), © OpenStreetMap contributors, ODbL 1.0. Günlük dosyalar zamanla kaldırılabilir. Eşdeğer bir kesitle yeni ölçüm yaparsanız SHA256 değerini karşılaştırın.
+
+```bash
+pip install -r requirements.city.txt
+source_url=https://download.geofabrik.de/europe/monaco/monaco-261216.osm.pbf
+curl -fL "$source_url" -o monaco.osm.pbf
+python -m robotready.providers.geo.city monaco.osm.pbf --source "$source_url" --database city.sqlite
+ROBOTREADY_DB_PATH=city.sqlite uvicorn robotready.api.app:app --port 8765
+```
+
+[Ölçüm raporu](docs/evaluation/monaco.json) aynı OSM düğüm kimliklerini kullanan yolları bağlar. Alan poligonları dışarıda kalır. Her ardışık düğüm çifti bir segmenttir. Etiket sayıları benzersiz nesne sayısı değildir. Erişim kısıtlarından sonra en büyük güçlü bağlı bileşendeki ilk kimlikten, kenar sayısına göre en uzak düğüme rota aranır. Süreler tek çalıştırmaya aittir. PBF okuma, indeks, skor ve rota süreleri ayrıdır. Ağ belleğe sığmalıdır. Ulusal kesit yüklemeyin.

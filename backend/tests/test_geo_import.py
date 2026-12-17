@@ -168,3 +168,20 @@ def test_explicit_zero_and_direction_provenance():
     props["directed_verified"] = "false"
     with pytest.raises(ValueError, match="JSON boolean"):
         import_geojson_pedestrian_network(data)
+
+
+def test_city_edges_keep_junctions_and_no_invented_connections():
+    nodes = [dict(type="node", id=i, lon=i*.0001, lat=0, tags={"kerb":"lowered"} if i == 2 else {})
+             for i in range(1, 5)]
+    ways = [
+        dict(type="way", id=10, nodes=[1,2,3], tags={"highway":"footway","oneway:foot":"-1"}),
+        dict(type="way", id=11, nodes=[2,4], tags={"highway":"path","oneway":"yes"}),
+        dict(type="way", id=12, nodes=[1,999,4], tags={"highway":"steps"})]
+    ds = import_osm_json_elements(dict(elements=nodes+ways), split_edges=True)
+    assert len(ds.segments) == 3
+    first, second, branch = ds.segments
+    assert first.directed and first.from_node == "OSM_N_3"
+    assert first.to_node == second.from_node == branch.from_node
+    assert "kerb=lowered" in first.notes and first.step_m is None
+    assert branch.direction_uncertain and not branch.directed
+    assert first.infrastructure_tags["highway"] == "footway"

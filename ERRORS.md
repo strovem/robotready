@@ -41,3 +41,5 @@ This file tracks runtime, tooling, network, or test issues encountered during au
 - **2026-12-17 · feat: add keyboard map navigation and attributed GeoJSON import to Studio** Browser selector originally opened first disclosure after import panel was added. Scoped test to profile editor.
 
 - **2026-12-17 · docs: record clean checkout, CPU, browser and container verification** Docker VFS exhausted disk during rebuild. Cleared task build cache, then verified final image.
+
+- **2026-12-17 · feat: benchmark a real Monaco pedestrian extract and preserve OSM junctions** Skipped incomplete ways instead of bridging missing nodes. No strict path, only unverified exploration.

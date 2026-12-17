@@ -285,6 +285,8 @@ async function selectSegment(segmentId: string): Promise<void> {
         <li><strong>Kural Sürümü:</strong> ${escapeHtml(res.rule_version)}</li>
         <li><strong>Yaya İzni:</strong> ${seg.pedestrian_allowed === null ? "Bilinmiyor (null)" : seg.pedestrian_allowed ? "Evet" : "Hayır (yasak)"}</li>
         <li><strong>Yüzey Türü:</strong> ${seg.surface_type ? escapeHtml(seg.surface_type) : "Bilinmiyor (null)"}</li>
+        ${seg.notes ? `<li><strong>Kaynak notları</strong> ${escapeHtml(seg.notes)}</li>` : ""}
+        ${Object.entries(seg.infrastructure_tags ?? {}).map(([k,v]) => `<li>${escapeHtml(k)} · ${escapeHtml(String(v))}</li>`).join("")}
       </ul>
       <h4>Ölçümler</h4>
       <ul class="kv-list">
