@@ -136,3 +136,5 @@ This file records autonomous architectural, data-governance, and implementation 
 - **2026-12-18 · feat(lake): audit filename coordinates offline and reconcile opted-in camera positions** Restrict order inference to aggregate diagnostics. Require an explicit order for ingestion and keep position sources separate.
 
 - **2026-12-18 · feat(atlas): add northern Eskişehir OSM pilot and test regional switching** Reuse the verified ODbL crop for a third independent regional pack. No private camera coordinates or images in the repository.
+
+- **2026-12-18 · docs: audit the intelligence pipeline and compare seven navigation projects** No dependency expansion. Use existing CPU providers and separate advisory risk review.
