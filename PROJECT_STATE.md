@@ -233,3 +233,5 @@ Append dated entries with milestone, files changed, commands executed, outcomes,
 - **2026-12-18 · feat(lake): inspect full-sphere panoramas as six independent perspective views** 207 backend and four web tests passed. Chromium map and Studio passed with and without models. Synthetic panorama selector passed at 1440 and 390 px.
 
 - **2026-12-18 · feat(lake): audit filename coordinates offline and reconcile opted-in camera positions** 221 backend and 4 web tests passed. Chromium map review exercised a filename-only synthetic panorama at 1440 and 390 px. Generated 179686 synthetic paths with the same coordinate pair and counted them in 3.67 s including catalog lookup, excluding disk traversal and image decoding.
+
+- **2026-12-18 · feat(atlas): add northern Eskişehir OSM pilot and test regional switching** 214 network edges, 8825 context features. 222 backend and 4 frontend tests passed. Map and Studio passed Chromium with and without model weights.

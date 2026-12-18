@@ -80,3 +80,14 @@ def test_sazova_is_a_distinct_region():
     assert len(index.edges) == 1494
     assert index.junctions
     assert not list(index.index.select(30.50, 39.754, 30.547, 39.795, 1))
+
+
+def test_northern_pilot_context_is_not_pedestrian_evidence():
+    key = "osm_city_eskisehir_kuzey"
+    with TestClient(create_app()) as c:
+        params = dict(dataset_id=key)
+        context = c.get("/v1/map/context", params=params).json()
+        edges = c.get("/v1/map/network", params=dict(**params, profile_id="narrow_robot_v1")).json()["segments"]
+        assert len(edges) == 214
+        assert len(context["lines"]) > len(edges)
+        assert all(e["layer"] != "compatible" for e in edges)

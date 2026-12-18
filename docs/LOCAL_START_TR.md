@@ -85,3 +85,9 @@ Tamamlanmış ve izinli beş örneği ayrı klasöre kopyalayın. Yukarıdaki 36
     python -m robotready.lake preflight @ayar
 
 Boylam önceyse lon-lat kullanın. Tüm işlemlerde aynı ayarı ve yeni bir sonuç klasörünü kullanın. filename_rejected veya location_conflicts görüldüğünde kaynağı doğrulayın. Konum araca aittir. Kaldırım tarafı, pusula yönü ve GPS doğruluğu ad içindeki ondalık basamaklardan öğrenilemez.
+
+Eskişehir → Kuzey pilotu için yeni bir sonuç dizininde tüm adımlara `--region osm_city_eskisehir_kuzey` ekleyin. Örneğin enlemle başlayan tam küresel görüntülerde ön kontrol için
+
+    python -m robotready.lake preflight --source "D:/Ornek360" --metadata "D:/Belge360" --region osm_city_eskisehir_kuzey --panorama --filename-order lat-lon --limit 5
+
+Merkez ve Kuzey alanları kısmen örtüşür. Sayıları toplamayın. no_nearby_edge yakın çevrede uygun yaya ağı kaydı bulunamadığını gösterir. Fotoğrafta görünen kaldırım haritada kayıtlı olmayabilir.

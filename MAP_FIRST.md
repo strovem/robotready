@@ -39,3 +39,11 @@ For a second local region run from repo root using the same licensed Geofabrik e
     PYTHONPATH=backend python scripts/map_city.py esk.osm.pbf osm_city_eskisehir_sazova Eskişehir https://download.geofabrik.de/europe/turkey/turkey-261216.osm.pbf 30.465 39.758 30.487 39.776 --region Sazova
 
 The legacy whole-way rule applies to unnamed builds. Named packs keep original adjacency and indices of interior pairs on partially covered ways. Missing nodes are never joined, boundary arcs with only one endpoint in the region remain excluded. The context backdrop only draws whole features. Use node-before-way sorted PBF. Spatial memory is bounded by the selected region and the current way. Each pack must fit the existing 5000-edge cap. The regional selector switches one pack at a time and preserves the selection on profile changes. The two Eskişehir windows are disjoint. Routing and analytics do not span them. Sazova contains 1494 edges and 151 graph junctions. With narrow_robot_v1 this snapshot has 1492 unknown and 2 blocked, zero confirmed passes. Data © OpenStreetMap contributors, ODbL 1.0 as above.
+
+### Eskişehir northern pilot
+
+Reuse the same hashed crop and ODbL attribution above.
+
+    PYTHONPATH=backend python scripts/map_city.py esk.osm.pbf osm_city_eskisehir_kuzey Eskişehir https://download.geofabrik.de/europe/turkey/turkey-261216.osm.pbf 30.49 39.793 30.515 39.806 --region "Kuzey pilotu"
+
+This third pack overlaps the central pilot slightly. Never sum pack counts as independent coverage. It has 214 network segments and 8,825 context features. Streets in the background remain separate from pedestrian geometry. A camera inside the bbox may have no eligible nearby edge. Keep unmatched observations for review. Names report counts may include the same camera in multiple pack windows.

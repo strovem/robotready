@@ -134,3 +134,5 @@ This file records autonomous architectural, data-governance, and implementation 
 - **2026-12-18 · feat(lake): inspect full-sphere panoramas as six independent perspective views** Opt-in equirectangular mode, six overlapping horizon views with relative yaw. Keep automatic geographic assignment off for panoramas.
 
 - **2026-12-18 · feat(lake): audit filename coordinates offline and reconcile opted-in camera positions** Restrict order inference to aggregate diagnostics. Require an explicit order for ingestion and keep position sources separate.
+
+- **2026-12-18 · feat(atlas): add northern Eskişehir OSM pilot and test regional switching** Reuse the verified ODbL crop for a third independent regional pack. No private camera coordinates or images in the repository.

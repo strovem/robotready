@@ -158,3 +158,5 @@ Check off only when acceptance tests have actually run. If a gate cannot pass, m
 - **2026-12-18 · feat(lake): inspect full-sphere panoramas as six independent perspective views** Verify projection, source terms and original metadata before importing third-party panoramas.
 
 - **2026-12-18 · feat(lake): audit filename coordinates offline and reconcile opted-in camera positions** Confirm actual basename syntax, WGS84, capture permissions and coverage before a small completed snapshot. No archive processing yet.
+
+- **2026-12-18 · feat(atlas): add northern Eskişehir OSM pilot and test regional switching** Evaluate street context associations for unmatched cameras separately from routing edges. Preserve unknown sidewalk geometry.

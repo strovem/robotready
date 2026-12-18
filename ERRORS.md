@@ -107,3 +107,5 @@ This file tracks runtime, tooling, network, or test issues encountered during au
 - **2026-12-18 · feat(lake): inspect full-sphere panoramas as six independent perspective views** Synthetic seam test corrected for interpolation. No verified third-party rights or original sample files in workspace. No private imagery ingested.
 
 - **2026-12-18 · feat(lake): audit filename coordinates offline and reconcile opted-in camera positions** Inline previews lacked original filenames. Reject incompatible pairs and suppress disputed camera locations pending review.
+
+- **2026-12-18 · feat(atlas): add northern Eskişehir OSM pilot and test regional switching** The central pack omits northern streets. Even inside the new window, streets can lack eligible pedestrian edges.
