@@ -65,6 +65,14 @@ export function editProfile(base: RobotProfile, saved: (profile: RobotProfile) =
   const requireSurface = input("require_surface_rating", "Yüzey puanı eşiğini zorunlu tut", "");
   requireSurface.type = "checkbox";
   requireSurface.checked = base.require_surface_rating;
+  const label = document.createElement("label");
+  label.textContent = "Hareket türü · sınırları ayrıca girin";
+  const mobility = document.createElement("select");
+  for (const [key, text] of Object.entries({"": "Bilinmiyor", wheeled: "Tekerlekli", tracked: "Paletli",
+      quadruped: "Dört ayaklı", custom: "Özel"})) mobility.add(new Option(text, key));
+  mobility.value = base.mobility ?? "";
+  label.append(mobility);
+  form.append(label);
   input("payload", "Yük sınıfı", base.payload_category ?? "");
   input("surfaces", "Uyumsuz yüzeyler (virgülle)", base.incompatible_surfaces.join(", "));
   const button = document.createElement("button");
@@ -77,7 +85,7 @@ export function editProfile(base: RobotProfile, saved: (profile: RobotProfile) =
     const numbers = Object.fromEntries(Object.keys(fields).map(k => [k, data.get(k) ? Number(data.get(k)) : null]));
     const profile = { ...base, ...numbers, require_surface_rating: requireSurface.checked, name: data.get("name"), id: "local_" + Date.now(),
       source_type: "hypothetical", provenance: "Yerel senaryo · " + base.id, description: null,
-      payload_category: data.get("payload") || null, require_network: numbers.minimum_network_rating !== null,
+      mobility: mobility.value || null, payload_category: data.get("payload") || null, require_network: numbers.minimum_network_rating !== null,
       incompatible_surfaces: String(data.get("surfaces")).split(",").map(x => x.trim()).filter(Boolean) };
     try {
       saved(await create(profile));

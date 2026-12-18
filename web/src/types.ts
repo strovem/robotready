@@ -103,6 +103,7 @@ export interface RobotProfile {
   turning_radius_m: number | null;
   ground_clearance_m: number | null;
   battery_wh: number | null;
+  mobility?: "wheeled" | "quadruped" | "tracked" | "custom" | null;
   payload_category: string | null;
   id: string;
   name: string;

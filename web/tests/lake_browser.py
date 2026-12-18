@@ -39,10 +39,10 @@ def check(tmp):
 
     cli("scan")
     assert json.loads(cli("run")[-1])["states"] == {"done": count}
-    if not real:
-        first = json.loads(cli("candidates")[0])
-        seg = json.loads(first["candidates"])[0]["segment_id"]
-        cli("review", "--image", str(first["image"]), "--segment", seg, "--cue", "obstacle")
+    # Exercise a candidate selection in a disposable lake. This is not ground truth.
+    first = next(row for row in map(json.loads, cli("candidates")[:-1]) if json.loads(row["candidates"]))
+    seg = json.loads(first["candidates"])[0]["segment_id"]
+    cli("review", "--image", str(first["image"]), "--segment", seg, "--cue", "obstacle")
     proc = subprocess.Popen([PYTHON, "-m", "robotready.local"], cwd=ROOT / "backend", env=env,
                             stdout=subprocess.PIPE, text=True)
     try:
@@ -64,7 +64,7 @@ def check(tmp):
                 page.check("#lake-on")
                 page.click("#lake-list")
                 buttons = page.locator("#report button")
-                (buttons.first if real else buttons.filter(has_text="Elle eşleştirildi").first).click()
+                buttons.filter(has_text="Elle eşleştirildi").first.click()
                 page.wait_for_function('document.querySelector("#report img")?.naturalWidth > 0')
                 if pano:
                     page.select_option("#panorama-angle", "180")
@@ -80,8 +80,12 @@ def check(tmp):
                         "GPS hata payı bilinmiyor" if pano else "Birden fazla kesim")
                 buttons.first.click()
                 expect(page.locator("#report")).to_contain_text("Veri güveni")
-                if not real:
-                    expect(page.locator("#report")).to_contain_text("Yerel gözlemler")
+                expect(page.locator("#report")).to_contain_text("Yerel gözlemler")
+                expect(page.locator("#review-limits")).to_contain_text("0.75 m")
+                if width == 1440:
+                    page.select_option("#profile", "wider_robot_v1")
+                    expect(page.locator("#review-limits")).to_contain_text("1.1 m")
+                    expect(page.locator("#report")).to_contain_text("Engel çevresindeki açıklığı ölçün")
                 assert not errors, errors
                 page.close()
             browser.close()

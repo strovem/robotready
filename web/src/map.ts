@@ -1414,7 +1414,7 @@ type View = {
   preview: string | null;
   candidates: {segment_id: string; distance_m: number}[];
   pose: {captured: string | null; accuracy_m: number | null};
-  models: {id: string; note: string}[];
+  models: {id: string; note: string; inferred_at?: string}[];
   obstacles: string[];
   surfaces: string[];
   status: string;
@@ -1465,7 +1465,7 @@ async function cameraView(id: number, yaw?: number) {
     if (!view.angles?.length || view.yaw != null) table(out, {
       "Yüzey ipuçları": view.surfaces.join(", ") || null,
       "Olası engeller": view.obstacles.join(", ") || null});
-    for (const m of view.models) add(out, "small", m.id + " · " + m.note);
+    for (const m of view.models) add(out, "small", m.id + " · " + m.note + (m.inferred_at ? " · Analiz " + new Date(m.inferred_at).toLocaleString("tr-TR") : ""));
     add(out, "h3", "Yakındaki kesimler");
     for (const c of view.candidates) {
       const edge = edges.find(e => e.id === c.segment_id);
@@ -1479,14 +1479,27 @@ async function cameraView(id: number, yaw?: number) {
 }
 async function segmentImages(out: HTMLElement, segment: string, token: number) {
   try {
-    const data = await lake<{conflict: boolean; truncated: boolean; items:
-      {id: number; association: string; stale: boolean | null}[]}>({segment});
+    const data = await lake<{conflict: boolean; truncated: boolean;
+      profile_review: {required_width_m: number; max_step_m: number};
+      items: {id: number; association: string; stale: boolean | null; checks: string[];
+        terrain_flags: string[]; obstacles: string[]; surfaces: string[]}[]}>({segment, profile_id: profile().id});
     if (token !== inspection || !data.items.length) return;
     add(out, "h3", "Yerel gözlemler");
     add(out, "small", "Puanı ve rotayı değiştirmez." +
       (data.truncated ? " Son 20 kayıt incelendi." : "") +
       (data.conflict ? " Gözlemler çelişiyor." : ""));
+    const review = data.profile_review;
+    const limits = add(out, "p", profile().name + " · Gerekli açıklık " + review.required_width_m +
+      " m · Azami basamak " + review.max_step_m + " m");
+    limits.id = "review-limits";
+    add(out, "small", "Görüntüden fiziksel uygunluk bilinmiyor. Aşağıdakiler kontrol önerileridir.");
     for (const item of data.items) {
+      const checks: Record<string, string> = {width: "Engel çevresindeki açıklığı ölçün",
+        step: "Basamak yüksekliğini ölçün", terrain: "Profil ile çelişebilen yüzey · " + item.terrain_flags.join(", "),
+        alignment: "Kesimi ve bakış yönünü doğrulayın", date: "Çekim tarihini doğrulayın"};
+      const cues = [...item.surfaces, ...item.obstacles];
+      if (cues.length) add(out, "p", "Olası sınıflar · " + cues.join(", "));
+      for (const key of item.checks) add(out, "small", checks[key]);
       const age = item.stale === null ? "Tarih yok" : item.stale ? "Tarihi kontrol edin" : "Son bir yıl";
       add(out, "button", association(item.association) + " · " + age).onclick =
         () => void cameraView(item.id);

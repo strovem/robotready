@@ -19,6 +19,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 
 import robotready.providers.geo.osm_importer as osm_importer
 from robotready.models import (
+    Mobility,
     PedestrianNetworkDataset,
     ProfileSourceType,
     RobotProfile,
@@ -80,6 +81,7 @@ class CustomProfileCreateRequest(BaseModel):
     turning_radius_m: float | None = Field(default=None, ge=0.0, allow_inf_nan=False)
     ground_clearance_m: float | None = Field(default=None, ge=0.0, allow_inf_nan=False)
     battery_wh: float | None = Field(default=None, gt=0.0, allow_inf_nan=False)
+    mobility: Mobility | None = None
     payload_category: str | None = Field(default=None, min_length=1, max_length=100)
     clearance_margin_m: float = Field(ge=0.0)
     max_abs_slope_pct: float = Field(ge=0.0)
@@ -154,7 +156,7 @@ class CustomProfileCreateRequest(BaseModel):
             turning_radius_m=self.turning_radius_m,
             ground_clearance_m=self.ground_clearance_m,
             battery_wh=self.battery_wh,
-            payload_category=self.payload_category,
+            mobility=self.mobility, payload_category=self.payload_category,
             clearance_margin_m=self.clearance_margin_m,
             max_abs_slope_pct=self.max_abs_slope_pct,
             max_step_m=self.max_step_m,

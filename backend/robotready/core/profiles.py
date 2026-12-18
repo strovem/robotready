@@ -16,6 +16,7 @@ NARROW_ROBOT_PROFILE = RobotProfile(
         "Hypothetical compact wheeled delivery profile for M0/M1 evaluation. "
         "Demo parameters only; not a verified manufacturer specification."
     ),
+    mobility="wheeled",
     width_m=0.55,
     clearance_margin_m=0.10,
     max_abs_slope_pct=8.0,
@@ -37,6 +38,7 @@ WIDER_ROBOT_PROFILE = RobotProfile(
         "gentler slopes, lower step height, and minimum modelled network connectivity. "
         "Demo parameters only; not a verified manufacturer specification."
     ),
+    mobility="wheeled",
     width_m=0.80,
     clearance_margin_m=0.15,
     max_abs_slope_pct=5.0,

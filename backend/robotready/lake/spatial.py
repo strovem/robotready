@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 from math import atan2, cos, degrees, radians
 
 from .pose import Pose
+from .replay import scene
 from robotready.providers.geo import atlas, photo
 from robotready.providers.geo.area import AreaIndex
 from robotready.providers.geo.geometry import EARTH_RADIUS_M
@@ -145,7 +146,6 @@ def summary(db, segment):
         obs = json.loads(row["observation"])
         items.append(dict(id=row["id"], association=row["status"], cue=row["reviewed"],
                           age_days=age, stale=None if age is None else age > 365 or age < 0,
-                          models=[m["model_id"] for m in obs["models"]],
-                          surfaces=obs["surfaces"], obstacles=obs["obstacles"]))
+                          **scene(obs)))
     return dict(items=items, truncated=len(rows)>20, conflict={"obstacle", "clear_view"} <= notes,
                 routing_evidence=False)

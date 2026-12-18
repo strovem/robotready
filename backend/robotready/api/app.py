@@ -269,7 +269,7 @@ def create_app(
     local_layer = bool(not public and os.getenv("ROBOTREADY_LAKE") and os.getenv("ROBOTREADY_LOCAL_PREVIEW") == "1")
     if local_layer:
         from .lake import register
-        register(app, Path(os.environ["ROBOTREADY_LAKE"]).resolve())
+        register(app, Path(os.environ["ROBOTREADY_LAKE"]).resolve(), lambda key: _get_profile_or_404(key))
     builtins = load_available_datasets()
 
     builtin_catalog = {key: DatasetSummary.from_dataset(ds) for key, ds in builtins.items()}

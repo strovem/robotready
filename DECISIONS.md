@@ -138,3 +138,5 @@ This file records autonomous architectural, data-governance, and implementation 
 - **2026-12-18 · feat(atlas): add northern Eskişehir OSM pilot and test regional switching** Reuse the verified ODbL crop for a third independent regional pack. No private camera coordinates or images in the repository.
 
 - **2026-12-18 · docs: audit the intelligence pipeline and compare seven navigation projects** No dependency expansion. Use existing CPU providers and separate advisory risk review.
+
+- **2026-12-18 · feat(map): replay stored observations and panorama cues against robot constraints** Pool labels across yaw only as review cues, separate capture from inference time. Mobility labels grant no capability.

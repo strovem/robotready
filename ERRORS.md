@@ -111,3 +111,5 @@ This file tracks runtime, tooling, network, or test issues encountered during au
 - **2026-12-18 · feat(atlas): add northern Eskişehir OSM pilot and test regional switching** The central pack omits northern streets. Even inside the new window, streets can lack eligible pedestrian edges.
 
 - **2026-12-18 · docs: audit the intelligence pipeline and compare seven navigation projects** No verified CATNAV implementation link. No private archive or surveyed truth.
+
+- **2026-12-18 · feat(map): replay stored observations and panorama cues against robot constraints** Per-view cues were omitted from segment summaries. Temporary manual links in tests exercise UI, not surveyed correspondence.

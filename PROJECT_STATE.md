@@ -237,3 +237,5 @@ Append dated entries with milestone, files changed, commands executed, outcomes,
 - **2026-12-18 · feat(atlas): add northern Eskişehir OSM pilot and test regional switching** 214 network edges, 8825 context features. 222 backend and 4 frontend tests passed. Map and Studio passed Chromium with and without model weights.
 
 - **2026-12-18 · docs: audit the intelligence pipeline and compare seven navigation projects** Baseline eff5ba8 passed 222 backend and 4 web tests plus both browser configurations.
+
+- **2026-12-18 · feat(map): replay stored observations and panorama cues against robot constraints** 26 targeted tests and TS check passed. Chromium at 1440 and 390 px exercised nine Commons images with three CPU models and separately one synthetic panorama. Desktop switched profiles and showed 0.75 then 1.1 m.

@@ -91,3 +91,6 @@ The pipeline fingerprint includes panorama projection, field of view, output siz
 The private inventory can retain filename_pose (Pose, EPSG:4326), filename_status (axis order or rejection reason) and filename_gap_m (review distance). The original name itself can contain sensitive location information. Keep paths and inventories private. Only the aggregate names report is intended for sharing. Filename coordinates are imported camera metadata. They do not establish accuracy, heading, side, capture time or passability.
 
 The explicit filename_order is part of the pipeline hash. With this option a rejected pair suppresses positioning even if other metadata exists. Accepted pairs fill missing positions only. EXIF and manifest conflicts remain unresolved. A difference from either known position exceeding the larger of 10 m and its reported accuracy triggers review and clears the effective pose. Original evidence is retained.
+
+### Private profile replay
+GET /v1/lake with region, segment and optional profile_id retains the existing loopback and permission guards. profile_review contains the selected profile thresholds and physical_status unknown. Each sampled item includes distinct labels across its views, most recent inferred_at, checks and terrain_flags. See docs/TRAVERSABILITY_MODEL.md. RobotProfile.mobility is optional metadata.

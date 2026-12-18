@@ -333,8 +333,11 @@ class Segment(BaseModel):
         return ids
 
 
+Mobility = Literal["wheeled", "quadruped", "tracked", "custom"]
+
+
 class RobotProfile(BaseModel):
-    """Wheeled robot physical and connectivity profile for modelled evaluation."""
+    """Ground robot physical and connectivity profile for modelled evaluation."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -347,6 +350,7 @@ class RobotProfile(BaseModel):
     turning_radius_m: float | None = Field(default=None, ge=0, allow_inf_nan=False)
     ground_clearance_m: float | None = Field(default=None, ge=0, allow_inf_nan=False)
     battery_wh: float | None = Field(default=None, gt=0, allow_inf_nan=False)
+    mobility: Mobility | None = None
     payload_category: str | None = Field(default=None, min_length=1, max_length=100)
     clearance_margin_m: float = Field(ge=0.0)
     max_abs_slope_pct: float = Field(ge=0.0)

@@ -9,11 +9,12 @@ from pathlib import Path
 from fastapi import HTTPException, Request
 from robotready.lake.inventory import digest, permissions
 from robotready.lake.pose import Pose
+from robotready.lake.replay import replay
 from robotready.lake.spatial import reasons, summary
 from robotready.providers.geo import atlas
 
 
-def register(app, home: Path):
+def register(app, home: Path, get_profile):
     def guard(request):
         if (not request.client or request.client.host not in ("127.0.0.1", "::1")
                 or request.url.hostname not in ("localhost", "127.0.0.1", "::1")
@@ -24,7 +25,7 @@ def register(app, home: Path):
 
     @app.get("/v1/lake")
     def read(request: Request, region: str, segment: str | None = None, image: int | None = None,
-             yaw: int | None = None, west: float = 25, east: float = 46, south: float = 35, north: float = 43):
+             profile_id: str | None = None, yaw: int | None = None, west: float = 25, east: float = 46, south: float = 35, north: float = 43):
         guard(request)
         if region not in atlas.catalog() or not -180 <= west < east <= 180 or not -90 <= south < north <= 90:
             raise HTTPException(422)
@@ -40,7 +41,8 @@ def register(app, home: Path):
                         or permissions(Path(cfg["source"]), Path(cfg["metadata"])).model_dump() != cfg["rights"]):
                     raise HTTPException(409)
                 if segment:
-                    return summary(db, segment)
+                    data = summary(db, segment)
+                    return replay(data, get_profile(profile_id)) if profile_id is not None else data
                 if image is not None:
                     row = db.execute("""SELECT sha,pose,candidates,segment,status,observation FROM images
                         JOIN matches ON image=id JOIN results USING(sha) WHERE id=? AND state='done'""",
@@ -67,7 +69,7 @@ def register(app, home: Path):
                     return dict(id=image, angles=angles, yaw=yaw, preview=preview, status=row["status"], segment=row["segment"],
                                 candidates=candidates, pose=pose.model_dump(mode="json"), review_reasons=flags,
                                 obstacles=obs["obstacles"], surfaces=obs["surfaces"],
-                                models=[dict(id=m["model_id"], revision=m["model_revision"],
+                                models=[dict(id=m["model_id"], revision=m["model_revision"], inferred_at=m.get("inferred_at"),
                                              classes=m["detected_classes"], boxes=m["boxes"],
                                              note=m["uncertainty_note"]) for m in obs["models"]],
                                 routing_evidence=False)
