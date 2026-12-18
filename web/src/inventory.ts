@@ -1,0 +1,146 @@
+import type * as Leaflet from "leaflet";
+import { ApiError, requestJson } from "./api.js";
+
+declare const L: typeof Leaflet;
+type Position = { id: number | null; lon: number; lat: number; files: number };
+type Point = Position & { locations: number };
+type Snapshot = {
+  version: number; failed: boolean; interval: number; scanned_at: string;
+  counts: {images: number; accepted: number}; unique: number; repeated: number;
+  bounds: [number, number, number, number] | null; points: Point[];
+};
+type Nearby = {
+  candidates: (Position & {distance_m: number; bearing_deg: number | null})[];
+  dense: boolean; more: boolean;
+};
+type Controls = {
+  fit: (bounds: Leaflet.LatLngBoundsExpression) => void;
+  focus: (pt: [number, number], z: number) => void;
+  hideFilters: () => void;
+  show: (title: string) => () => boolean;
+  dismiss: () => void;
+};
+
+const el = (id: string) => document.getElementById(id)!;
+const fmt = (v: number) => v.toLocaleString("tr-TR");
+const location = (p: Position) => p.lat.toFixed(6) + ", " + p.lon.toFixed(6);
+function read<T>(query: Record<string, string>) {
+  return requestJson<T>("/v1/local/coverage?" + new URLSearchParams(query), {
+    headers: {"X-RobotReady-Local": "1"}, cache: "no-store",
+  });
+}
+
+export function setupInventory(map: Leaflet.Map, controls: Controls) {
+  const pins = L.layerGroup().addTo(map);
+  const toggle = el("inventory-on") as HTMLInputElement;
+  const stats = el("inventory-stats"), list = el("inventory-list"), out = el("report");
+  let generation = 0, version = 0, timer = 0, poll = 0;
+  el("inventory").hidden = false;
+
+  function line(text: string, action?: () => void) {
+    const item = document.createElement(action ? "button" : "p");
+    item.textContent = text;
+    if (action) item.onclick = action;
+    out.append(item);
+  }
+
+  async function inspect(p: Position, snapshot: number, radius = 35) {
+    if (!p.id) {
+      controls.dismiss();
+      controls.hideFilters();
+      controls.focus([p.lat, p.lon], Math.min(19, map.getZoom() + 2));
+      return;
+    }
+    const current = controls.show("Yakın çekim adayları");
+    line(location(p) + " · " + fmt(p.files) + " dosya");
+    line("Mesafe ve açı iki konum arasındadır. Kamera yönü, konum doğruluğu ve çekim sırası bilinmiyor.");
+    const select = document.createElement("select");
+    select.setAttribute("aria-label", "Arama yarıçapı");
+    for (const r of [15, 35, 75, 150]) select.add(new Option(r + " m içinde", String(r), false, r === radius));
+    select.onchange = () => void inspect(p, snapshot, Number(select.value));
+    out.append(select);
+    try {
+      const data = await read<Nearby>({point: String(p.id), version: String(snapshot), radius: String(radius)});
+      if (!current()) return;
+      if (data.dense) line("Yoğun alan. Yalnızca 512 konum tarandı. En yakın adaylar eksik olabilir.");
+      else if (data.more) line("En yakın 8 konum gösteriliyor.");
+      if (!data.candidates.length) line("Bu aralıkta başka konum bulunamadı.");
+      for (const q of data.candidates) {
+        const bearing = q.bearing_deg === null ? "" : " · " + fmt(q.bearing_deg) + "°";
+        line(fmt(q.distance_m) + " m" + bearing + " · " + location(q), () => {
+          controls.focus([q.lat, q.lon], 18);
+          void inspect(q, snapshot, radius);
+        });
+      }
+    } catch (err) {
+      if (current()) line(err instanceof ApiError && err.status === 409 ?
+        "Dizin yenilendi. Noktayı haritadan tekrar seçin." : "Komşu konumlar okunamadı.");
+    }
+  }
+
+  async function refresh(fit = false) {
+    const token = ++generation;
+    if (!toggle.checked) return;
+    const [west, south, east, north] = map.getBounds().toBBoxString().split(",");
+    try {
+      const data = await read<Snapshot>({west, south, east, north});
+      if (token !== generation) return;
+      if (data.interval && !poll) poll = window.setInterval(() => {
+        if (toggle.checked && !document.hidden) void refresh();
+      }, 30000);
+      if (data.version !== version) controls.dismiss();
+      version = data.version;
+      const {images, accepted} = data.counts;
+      stats.textContent = (data.failed ? "Son tarama başarısız. Önceki sonuçlar · " : "") +
+        new Date(data.scanned_at).toLocaleTimeString("tr-TR") + " · " +
+        fmt(images) + " dosya · " + fmt(data.unique) + " konum · " +
+        fmt(data.repeated) + " tekrarlı koordinat · " + fmt(images - accepted) + " okunamayan ad";
+      pins.clearLayers();
+      list.hidden = !data.points.length;
+      list.onclick = () => {
+        controls.show("Görünen dosya konumları");
+        if (data.points.length > 40) line("İlk 40 kayıt gösteriliyor. Alanı daraltmak için yakınlaşın.");
+        for (const p of data.points.slice(0, 40))
+          line((p.id ? location(p) : fmt(p.locations) + " konuma yaklaş") + " · " + fmt(p.files) + " dosya",
+            () => {
+              if (p.id) controls.focus([p.lat, p.lon], 18);
+              void inspect(p, data.version);
+            });
+      };
+      for (const p of data.points) {
+        const label = (p.id ? location(p) : fmt(p.locations) + " konum") + " · " + fmt(p.files) + " dosya";
+        L.circleMarker([p.lat, p.lon], {radius: p.id ? 6 : 13, weight: 2, color: "#fff",
+          fillColor: "#bd3488", fillOpacity: 0.9, bubblingMouseEvents: false})
+          .bindTooltip(label).on("click", () => void inspect(p, data.version)).addTo(pins);
+      }
+      if (fit && data.bounds) {
+        const [w, s, e, n] = data.bounds;
+        controls.dismiss();
+        controls.hideFilters();
+        controls.fit([[s, w], [n, e]]);
+      }
+    } catch {
+      if (token !== generation) return;
+      stats.textContent = "Konum dizinine erişilemedi. Tekrar deneyin.";
+      pins.clearLayers();
+      list.hidden = true;
+    }
+  }
+  el("inventory-fit").onclick = () => {
+    toggle.checked = true;
+    void refresh(true);
+  };
+  toggle.onchange = () => {
+    if (toggle.checked) return void refresh();
+    generation++;
+    pins.clearLayers();
+    controls.dismiss();
+    list.hidden = true;
+    stats.textContent = "";
+  };
+  map.on("moveend", () => {
+    generation++;
+    window.clearTimeout(timer);
+    if (toggle.checked) timer = window.setTimeout(() => void refresh(), 100);
+  });
+}

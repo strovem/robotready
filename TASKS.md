@@ -172,3 +172,5 @@ Check off only when acceptance tests have actually run. If a gate cannot pass, m
 - **2026-12-18 · feat(map): inspect cached detection and segmentation layers with coverage emphasis** Confirm local rights and operate a bounded 100-image pilot with independent association labels. See docs/ROADMAP.md.
 
 - **2026-12-18 · feat(map): review unlinked sidewalk cues by camera and panorama angle** Validate relative camera bearings, overlapping views and independent sidewalk references before producing geometry.
+
+- **2026-12-18 · feat(map): preview local filename coverage and nearby camera candidates** Validate a small rights-cleared set for overlap, wrong-street matches, camera metadata and geographic alignment before archive processing.

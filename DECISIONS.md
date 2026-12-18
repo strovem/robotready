@@ -148,3 +148,5 @@ This file records autonomous architectural, data-governance, and implementation 
 - **2026-12-18 · feat(map): inspect cached detection and segmentation layers with coverage emphasis** Overlays opt in at creation, only under preview and inference authorization. Keep blocked edges visible under coverage styling.
 
 - **2026-12-18 · feat(map): review unlinked sidewalk cues by camera and panorama angle** Only pinned SegFormer class summaries and explicit human observations populate the private index. Preserve view review history, check SHA and filter unlinked cameras before the viewport cap.
+
+- **2026-12-18 · feat(map): preview local filename coverage and nearby camera candidates** Scope versioned coordinate IDs to a completed snapshot. Group only identical positions. Keep candidate bearings and temporal order separate. No image reads or external data services for filename coverage.

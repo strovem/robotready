@@ -7,6 +7,8 @@
 
 ## Yerel sokak görüntüleri
 
+**İndirme sırasında** · Windows'ta `Kapsama-Baslat.cmd` dosyasını açın, panorama klasörünü seçin ve terminaldeki yerel adrese gidin. **Harita filtreleri → Tüm konumlara git** seçeneği, enlem_boylam biçimindeki dosya adlarını görüntüleri açmadan haritada gösterir. [Klasör izleme ve yakın çekim adayları](docs/LOCAL_START_TR.md#dosya-konumları).
+
 **Kaldırım incelemesi** · Yerel kamera noktalarındaki “Eşleşmemiş kaldırım ipuçları” filtresiyle yaya ağına bağlanmamış görüntüleri bulun. [Eski arşivi yeniden analiz etmeden açma ve düzeltme adımları](docs/LOCAL_START_TR.md#kesime-bağlanmamış-kaldırım-ipuçları).
 
 [Profil değişiminde kayıtlı gözlemler](docs/TRAVERSABILITY_MODEL.md) · [Yerel işleme ve inceleme](docs/DATA_PIPELINE.md) · [Benzerlik araması](docs/AI_PIPELINE.md) · [Test sonuçları](docs/EVALUATION.md) · [Araştırma](docs/RESEARCH.md). Yerel arşivdeki kesimi açıp robotu değiştirin. Kontrol önerileri kayıtlı gözlemlerden hesaplanır.

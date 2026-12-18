@@ -226,6 +226,7 @@ WEB_DIST = Path(__file__).resolve().parents[3] / "web" / "dist"
 def create_app(
     vision_provider: VisionProvider | None = None,
     store: RobotReadySQLiteStore | None = None,
+    *, inventory=None,
 ) -> FastAPI:
     """Construct the RobotReady FastAPI application."""
     real_vision: VisionProvider = (
@@ -265,6 +266,10 @@ def create_app(
                     weight_license="disabled", reason="read_only_demo" if public else "research_disabled")
 
     app.add_middleware(RequestLimits, public=public)
+    show_inventory = inventory is not None and not public
+    if show_inventory:
+        from .lake import register_inventory
+        register_inventory(app, inventory)
     cities = atlas.catalog()
     local_layer = bool(not public and os.getenv("ROBOTREADY_LAKE") and os.getenv("ROBOTREADY_LOCAL_PREVIEW") == "1")
     if local_layer:
@@ -404,7 +409,8 @@ def create_app(
 
     @app.get("/v1/profiles")
     def list_profiles() -> dict[str, object]:
-        return {"profiles": list(profiles_by_id.values()), "profile_storage": profile_storage}
+        return {"profiles": list(profiles_by_id.values()), "profile_storage": profile_storage,
+                **({"filename_inventory": True} if show_inventory else {})}
 
     @app.get("/v1/datasets")
     def list_datasets() -> dict[str, list[DatasetSummary]]:

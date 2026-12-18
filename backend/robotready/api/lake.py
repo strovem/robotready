@@ -16,15 +16,16 @@ from robotready.lake.spatial import reasons, summary
 from robotready.providers.geo import atlas
 
 
-def register(app, home: Path, get_profile):
-    def guard(request):
-        if (not request.client or request.client.host not in ("127.0.0.1", "::1")
-                or request.url.hostname not in ("localhost", "127.0.0.1", "::1")
-                or request.headers.get("x-robotready-local") != "1"
-                or request.headers.get("sec-fetch-site", "same-origin") != "same-origin"
-                or any(k in request.headers for k in ("forwarded", "x-forwarded-for", "cf-connecting-ip"))):
-            raise HTTPException(404)
+def guard(request):
+    if (not request.client or request.client.host not in ("127.0.0.1", "::1")
+            or request.url.hostname not in ("localhost", "127.0.0.1", "::1")
+            or request.headers.get("x-robotready-local") != "1"
+            or request.headers.get("sec-fetch-site", "same-origin") != "same-origin"
+            or any(k in request.headers for k in ("forwarded", "x-forwarded-for", "cf-connecting-ip"))):
+        raise HTTPException(404)
 
+
+def register(app, home: Path, get_profile):
     @app.get("/v1/lake")
     def read(request: Request, region: str, segment: str | None = None, image: int | None = None,
              layer: Literal["cameras", "sidewalks"] = "cameras",
@@ -128,3 +129,27 @@ def register(app, home: Path, get_profile):
                 return result
         except (sqlite3.Error, OSError, ValueError, KeyError, TypeError, OverflowError):
             raise HTTPException(503, "Local index unavailable") from None
+
+
+def register_inventory(app, inventory):
+    from fastapi import Response, Query
+    from robotready.lake.coverage import neighbors, viewport
+
+    @app.get("/v1/local/coverage", include_in_schema=False)
+    def coverage(request: Request, response: Response, west: float = -180, south: float = -90,
+                 east: float = 180, north: float = 90, point: int | None = Query(None, ge=1, le=2**63-1),
+                 version: int | None = None, radius: int = Query(35, ge=1, le=150)):
+        guard(request)
+        response.headers["Cache-Control"] = "private, no-store"
+        if not -180 <= west < east <= 180 or not -90 <= south < north <= 90:
+            raise HTTPException(422)
+        with inventory.lock:
+            if point is not None:
+                if version != inventory.version:
+                    raise HTTPException(409, "Snapshot changed")
+                try:
+                    return neighbors(inventory.db, point, radius)
+                except KeyError:
+                    raise HTTPException(404) from None
+            return dict(**inventory.info, version=inventory.version, failed=inventory.failed,
+                        interval=inventory.interval, points=viewport(inventory.db, west, south, east, north))

@@ -30,6 +30,13 @@
 <select id="region" hidden aria-label="Yaya ağı bölgesi"></select>
 <button id="pilot" class="primary"><i data-icon="locate-fixed"></i>Eskişehir pilotunu aç<i data-icon="arrow-right"></i></button>
 <small id="scope" role="status"></small>
+<div id="inventory" hidden>
+<label class="legend"><i style="background:#bd3488"></i>Dosya konumları<input type="checkbox" id="inventory-on"></label>
+<button class="link" id="inventory-fit">Tüm konumlara git</button>
+<small id="inventory-stats" role="status"></small>
+<button class="link" id="inventory-list" hidden>Görünen noktaları incele</button>
+<small>Yalnızca dosya adları okunur. Konumlar geçiş kanıtı sayılmaz.</small>
+</div>
 <div id="extra" hidden>
 <button id="archive" class="link"><i data-icon="camera"></i>Fotoğraf arşivi</button>
 <div id="lake" hidden><label class="legend">Yerel kamera noktaları<input type="checkbox" id="lake-on"></label><label id="lake-kind" hidden>Görüntü katmanı<select id="lake-layer">

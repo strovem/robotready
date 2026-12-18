@@ -118,3 +118,28 @@ Bu katman bir fotoğrafı incelemek için kameranın konumunu gösterir. Yolun h
    visible görüntüde kaldırım görüldüğünü kaydeder. not_visible ve uncertain o açıyı ipucu listesinden çıkarır. reset insan kararını kaldırıp mevcut model bulgusuna döner. Her kararın geçmişi saklanır. İncelemeyi değiştirdikten sonra katmanı tekrar açın. Bir kamera listeden çıkmışsa **Tüm kameralar** seçeneğinden erişebilirsiniz.
 
 camera_records içindeki completed tamamlanmış kamera kayıtları, indexed dizine girenler, with_cues etkin ipucu olanlar, in_layer ise seçili paket içinde kesime bağlanmamış ve konumu bulunan ipuçlarıdır. Aynı içeriği taşıyan farklı kamera kayıtları ayrı sayılır. Birden fazla çekim açısı aynı kamerayı çoğaltmaz. Bu sayılar benzersiz kaldırım veya sokak sayısı değildir.
+
+## Dosya konumları
+
+İndirme sürerken konumlarına erişim izniniz olan klasörü kullanın. Fotoğrafları Git dizini dışında tutun. ZIP paketini yeni bir klasöre çıkarın. Önceden kurulmuş Python ortamı varsa `Kapsama-Baslat.cmd` önce paketin içindeki `.venv`, sonra kullanıcı klasörünüzdeki `robotready\.venv` dizinine bakar. İkisi de yoksa paketin kökünde PowerShell ile kurun.
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r backend\requirements.lock.txt
+.\Kapsama-Baslat.cmd
+```
+
+1. İndirme klasörünü seçin. Başlatıcı enlem_boylam düzenini kullanır. Örneğin `39.800000_30.530000_202605.jpg` için son alan yorumlanmaz. Başlatıcı ilk taramada bekler. Model kurulumu gerekmez.
+2. Terminalde yazan 127.0.0.1 adresini açın. 8765 doluysa yeni portu kullanın. Sayfayı tünelle paylaşmayın. Harita filtresindeki **Tüm konumlara git** düğmesine basın. Mobil görünümde önce filtreleri açın. İsterseniz Eskişehir pilotunu açıp tekrar tüm konumlara gidin. Yol verisi yalnızca yüklü bölgede çizilir.
+3. Pembe kümeye basarak yakınlaşın. Tekil noktayı seçin veya **Görünen noktaları incele** listesini açın. Arama yarıçapını 15, 35, 75 veya 150 metreye ayarlayın. Açı, seçili noktadan komşuya kuzeyden saat yönünde hesaplanır. Çekim yönü ve sırası bilinmiyor. Yakındaki bir kamera farklı sokakta olabilir.
+4. Başlatıcı her tamamlanan taramadan 120 saniye sonra yeniden tarar. Görünür sekmede açık katman 30 saniyede bir güncellenir. Yeni dizin eski nokta seçimini kapatır. İlk tarama boşsa dosyalar geldikten sonra **Tüm konumlara git** düğmesine tekrar basın. Kapatmak için terminalde Ctrl+C kullanın.
+
+Özet, tüm klasör ve alt klasörlerdeki desteklenen uzantıları sayar. `.part` gibi geçici uzantılar atlanır. Son uzantısı şimdiden `.jpg` olan eksik veya bozuk dosyalar sayılabilir. Sayaç indirme ilerlemesini veya görüntü bütünlüğünü doğrulamaz. Tekrarlı koordinat, aynı noktadaki ilk dosyadan sonraki ek dosya sayısıdır. İçerik özdeşliği kontrol edilmez. Eski sonuç uyarısı görürseniz diskin bağlantısını kontrol edin.
+
+Komut satırı alternatifi için ortamı etkinleştirin ve derlenmiş paketin `backend` dizininde çalıştırın. Boylam önce geliyorsa `lon-lat` seçin. Tek tarama için `--watch 0` kullanın.
+
+```sh
+python -m robotready.coverage --source "D:/Panorama" --filename-order lat-lon --watch 120
+```
+
+Bu aşamada fotoğraflar açılmaz, analiz kuyruğuna iş eklenmez. İndirme bitince kaynak ve izin bilgileriyle küçük bir örnek üzerinde ön kontrol yapın. Bütün arşivi doğrudan analize vermeyin.

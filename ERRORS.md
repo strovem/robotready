@@ -121,3 +121,5 @@ This file tracks runtime, tooling, network, or test issues encountered during au
 - **2026-12-18 · feat(map): inspect cached detection and segmentation layers with coverage emphasis** No verified private archive, live VLM benchmark or physical ground truth. Do not project tiny synthetic timings to full-resolution panoramas.
 
 - **2026-12-18 · feat(map): review unlinked sidewalk cues by camera and panorama angle** Legacy lakes need a bounded sidewalks backfill. No private images processed. Unlinked cues do not establish a missing sidewalk, clearance or traversability.
+
+- **2026-12-18 · feat(map): preview local filename coverage and nearby camera candidates** The first direct pin test timed out on exact RGB comparison. Allow small canvas rounding differences and assert the inspector opens. Native Windows picker and actual archive traversal remain untested. Dense windows can omit neighbors.

@@ -24,11 +24,12 @@ def bind_local(preferred: int = 8765) -> socket.socket:
         raise
 
 
-def main():
+def main(app="robotready.api.app:app", *, access_log=True):
     with bind_local() as sock:
         port = sock.getsockname()[1]
-        config = uvicorn.Config("robotready.api.app:app", host="127.0.0.1",
-                                port=port, use_colors=False)
+        config = uvicorn.Config(app, host="127.0.0.1",
+                                port=port, use_colors=False, access_log=access_log,
+                                proxy_headers=False)
         server = uvicorn.Server(config)
         print(f"RobotReady - http://127.0.0.1:{port}/ - Durdurmak icin Ctrl+C", flush=True)
         server.run(sockets=[sock])

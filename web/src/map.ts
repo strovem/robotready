@@ -1,3 +1,4 @@
+import { setupInventory } from "./inventory.js";
 import type * as Leaflet from "leaflet";
 import {
   backdrop,
@@ -1299,6 +1300,16 @@ async function init() {
   atlas = tr;
   cities = packs;
   profiles = robots.profiles;
+  if (robots.filename_inventory) setupInventory(map, {
+    fit, focus,
+    hideFilters: () => { if (mobile()) filters(false); },
+    show: title => {
+      open("inventory", title);
+      const token = inspection;
+      return () => inspection === token && panel === "inventory";
+    },
+    dismiss: () => { if (panel === "inventory") close(); },
+  });
   draw = backdrop(map, atlas, (n) => void load(n));
   for (const [n] of sorted(atlas.places)) select("city").add(new Option(n, n));
   profiles.forEach(addProfile);

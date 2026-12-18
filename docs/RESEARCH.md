@@ -24,3 +24,18 @@ Hugging Face registry model metadata, snapshot prefixes and parameter counts (ro
 - [CLIP B/32](https://huggingface.co/openai/clip-vit-base-patch32) 3d74acf9a2 lacked license metadata in the API response. Defer.
 
 No new checkpoints downloaded. Retain installed CPU ONNX models. Compare a bounded SQLite + NumPy window against labeled scenes before adopting [FAISS](https://github.com/facebookresearch/faiss) (native index lifecycle) or [Qdrant](https://github.com/qdrant/qdrant) (extra persistence and service operations). Neither is needed for a small window. See [geospatial trade-offs](TECHNOLOGY_RESEARCH.md) for R-tree, H3, OSMnx and PostGIS.
+
+## Camera pairing before imagery arrives
+
+An unordered set of capture positions can reduce the number of candidate pairs for visual matching. It does not identify an adjacent frame, direction of travel, panorama seam orientation, GPS error or road side. Several routes through a junction can pass close to one point. The filename layer therefore only proposes neighbors on demand. It never writes an observation.
+
+| Source reviewed | Potential use and decision |
+|---|---|
+| [OpenSfM pair selection](https://github.com/OpenSfM/OpenSfM/blob/master/opensfm/pairs_selection.py) · BSD-2-Clause per repository metadata | The [archived Mapillary version](https://github.com/mapillary/OpenSfM) directs users to this successor. Its distance matcher queries a SciPy cKDTree with a distance upper bound and a neighbor cap. Independent implementation here uses the existing SQLite R-tree, rectangular prefilter and spherical distance. No need for a second array of every position or SciPy. |
+| [COLMAP](https://github.com/colmap/colmap#license) · new BSD with separate dependency licenses | Candidate for small, overlapping, calibrated perspective views. Native build and feature matching increase cost. A reconstructed model needs an independent scale reference and validation before metric use. |
+| [LightGlue](https://github.com/cvg/LightGlue#license) · Apache-2.0 matcher and matcher weights | Consider only after measuring overlap and a simpler baseline. Torch and feature extraction add cost. The SuperPoint implementation and weights have separate restrictive terms. Check the extractor and checkpoint independently. |
+| [VGGT](https://github.com/facebookresearch/vggt#license) · custom terms | Deferred. The README distinguishes the commercial checkpoint and excludes military applications. A large transformer needs a memory and accuracy benchmark on appropriate perspectives. |
+| [DUSt3R](https://github.com/naver/dust3r#license) · CC BY-NC-SA 4.0 | Exclude from a commercial path. Additional training data and base weight terms apply. |
+| [Open3D](https://github.com/isl-org/Open3D/blob/main/LICENSE) · MIT | Defer registration and inspection tools until reliable point clouds exist. |
+
+No code or weights from these projects ship with the inventory. These source and README checks do not establish performance. Next, on explicitly authorized samples, compare candidate pairs with manually identified overlaps and known negatives from parallel streets. Record retrieval recall at eight, ambiguous matches, incomplete dense queries and false matches. For a subsequent geometric check, mask the car and blurred nadir, compare overlapping perspective views, and verify matches across multiple static structures. Reject low parallax, repeated facades and inconsistent pose solutions. Require independent camera calibration, north alignment and scale checks before any geographic projection of pixels.

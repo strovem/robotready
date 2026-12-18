@@ -247,3 +247,5 @@ Append dated entries with milestone, files changed, commands executed, outcomes,
 - **2026-12-18 · feat(map): inspect cached detection and segmentation layers with coverage emphasis** 231 backend tests with real providers (two upstream deprecations), four web tests and both Chromium configurations passed. Verified the private nine-image overlay flow and synthetic recovery after 32 of 1000 and 10000 jobs.
 
 - **2026-12-18 · feat(map): review unlinked sidewalk cues by camera and panorama angle** 233 backend tests with real providers (two dependency warnings), 4 web tests and both Chromium configurations passed. Private browser tests covered a synthetic panorama review and nine Commons photos, five unlinked sidewalk cues before the test association.
+
+- **2026-12-18 · feat(map): preview local filename coverage and nearby camera candidates** Private filename map, Windows picker and temporary R-tree. REAL_VISION=1 pytest 239 passed, two dependency warnings. Typecheck, build, 4 web tests, Chromium with and without models and dedicated inventory checks at 1440 and 390 passed. Synthetic 179686 and 1000000 name benchmarks in docs/EVALUATION.md.

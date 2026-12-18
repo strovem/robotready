@@ -47,3 +47,16 @@ With REAL_VISION=1 the private Chromium test creates a temporary authorized lake
 The same REAL_VISION=1 private browser test indexed 9 of 9 licensed Commons photographs. Before the disposable test association, 5 camera records contained a SegFormer sidewalk cue and all 5 appeared in the unlinked pilot layer. These were ordinary photographs, not the user's panoramas. The images have no verified sidewalk annotations. Neither the count nor the uncalibrated scores measure accuracy, geographic coverage or missing OSM geometry. At widths 1440 and 390 the browser opened the filtered list, inspected a model cue, returned to the full list and compared the stored overlays.
 
 The synthetic panorama test separately added a visible cue at relative yaw 180° with inference disabled. Tests in backend/tests/test_sidewalks.py exercise a 105-camera fixture with repeated SHA values, missing and partially populated indexes, cross-boundary data, later candidates beyond the normal 100-point cap, corrections on individual views, SHA changes and revocation of the rights file. Review leaves matches and inference results unchanged.
+
+### Filename inventory benchmark
+
+From the repository root with the backend environment active, run `python scripts/benchmark_inventory.py --count 179686` and repeat with `--count 1000000`. Single runs in Linux, Python 3.12.14, SQLite 3.53.1. Generated paths form a regular grid of distinct positions, 500 columns. Build includes generating paths, parsing names, temporary SQLite storage and index creation. No directory walking, actual images, model inference, HTTP or browser rendering is timed.
+
+| Synthetic names | Build s | Overview ms | 99-point window ms | Mean neighbor lookup ms | Process peak RSS KiB |
+|---:|---:|---:|---:|---:|---:|
+| 179686 | 4.508 | 215.97 | 0.21 | 0.107 | 45452 |
+| 1000000 | 27.521 | 1377.15 | 0.24 | 0.256 | 45524 |
+
+The neighbor average uses the first 100 IDs and 35 metres. RSS includes the Python process and excludes system filesystem cache. Watch mode may hold two temporary indexes during a rebuild. Full-area grouping cost increases with visible positions. Test real directory traversal and drive latency on the target device before choosing the refresh interval.
+
+Run `pytest -q tests/test_coverage.py` from backend for privacy, invalid names, clipping, dense results, repeated coordinates, version checks, drive loss and retry. After building web, run `python web/tests/coverage_browser.py` from the root with Playwright and Chromium. Set BACKEND_PYTHON and CHROMIUM to override executable paths. The browser test used empty synthetic files at widths 1440 and 390. It checks counts, clicking rendered map pins, list navigation, radius changes, selecting another candidate and hiding the layer. It does not exercise a native Windows folder picker.
