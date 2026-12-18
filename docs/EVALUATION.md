@@ -26,3 +26,18 @@ Nine licensed Eskişehir Commons thumbnails (see web/src/atlas/commons/CREDITS.m
 Re-entry tests durable job skipping, not throughput of new images. No evidence of an inference speedup from visual similarity on this sample. A test double on three similar synthetic images made one request versus three without sharing. This verifies control flow only. The browser test uses one provisional candidate link and simulated obstruction cue in a temporary database to exercise profile replay. No camera position or cue is ground truth.
 
 No actual VLM reduction, GPU metrics, detection precision/recall, IoU, false passable rate, street matching accuracy or city readiness inferred here. Before deployment, stratify by street, sequence, lighting, damaged surfaces, ramps, steps, occlusions and parked vehicles. Hold out entire corridors and independently annotate obstacle masks, sidewalk sides, dates and measured clearances. Report abstentions and false passable counts separately by profile. Require the same hard vetoes with and without retrieval and compare VLM calls on the same sample order. Validate at 100, 1000 and 10000 licensed frames before considering a larger job.
+
+## Interruption exercise
+
+Run python scripts/benchmark_lake.py --count 1000 and repeat with --count 10000. Generated 80×60 images, local CPU, no inference. Each subprocess exited deliberately after committing 32 images and claiming the next batch. The parent verified exactly 32 completed before recovery, then 968 and 9968 remaining jobs respectively. No real archive was used.
+
+| Files | Scan s | Worker and recovery s | Parent peak MiB | Derived bytes | Segment sample query mean ms |
+|---|---:|---:|---:|---:|---:|
+| 1000 | 0.80 | 3.15 | 68.29 | 3122412 | 0.47 |
+| 10000 | 6.29 | 22.35 | 71.94 | 30798168 | 0.34 |
+
+These were separate runs under concurrent test load, not a controlled scaling curve. The query benchmark temporarily sets a fixture segment and rolls back. Every generated pose was ambiguous. These times exclude semantic retrieval and do not estimate panorama throughput. No Windows or macOS performance claims.
+
+## Display exercise
+
+With REAL_VISION=1 the private Chromium test creates a temporary authorized lake with --overlays. It uses the same nine Commons pictures, opens a stored mask and a detection preview at 1440 and 390 px, checks each differs from the original preview and exercises a desktop profile change. The segmentation colors and detector scores are estimates. A separate generated spherical chart test checks six pairs of cached overlays and byte-for-byte source preservation.

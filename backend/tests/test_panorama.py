@@ -51,7 +51,7 @@ def test_panorama_lake(tmp_path, previews):
     assert "check_projection" in preflight(root, root, region, 1)["issues"]
     assert preflight(root, root, region, 1, True)["review_reasons"]["panorama"] == 1
     mode = "research" if real else "off"
-    config = configuration(root, region, mode, panorama=True)
+    config = configuration(root, region, mode, panorama=True, overlays=real)
     assert config["hash"] != configuration(root, region, mode)["hash"]
     with writer(home, config) as db:
         scan(db, root, 1, 1)
@@ -64,5 +64,13 @@ def test_panorama_lake(tmp_path, previews):
         for view in result["views"]:
             assert len(view["models"]) == (3 if real else 0)
             assert view["metric"] is None
-    assert len(list((home / "thumbnails").rglob("*.jpg"))) == (7 if previews else 0)
+    assert len(list((home / "thumbnails").rglob("*.jpg"))) == (19 if real else 7 if previews else 0)
     assert original == path.read_bytes()
+
+def test_overlay_rights_gate(tmp_path):
+    root = tmp_path/"raw"
+    root.mkdir()
+    (root/"rights.json").write_text(json.dumps(dict(source="fixture", license="owned",
+        authorization="test", local_processing=True, inference=True, previews=False)))
+    with pytest.raises(ValueError, match="preview rights"):
+        configuration(root, "osm_city_eskisehir", "apache", overlays=True)

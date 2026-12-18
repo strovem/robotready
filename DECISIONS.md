@@ -144,3 +144,5 @@ This file records autonomous architectural, data-governance, and implementation 
 - **2026-12-18 · feat(lake): add bounded visual retrieval and opt-in local semantic review** Windowed NumPy kNN, conservative class gate, direct anchors and generic checks only. No CLIP download or external service. Empty queues skip provider startup.
 
 - **2026-12-18 · feat(routes): rank eligible alternatives by evidence deficit or modeled risk** Preserve graph gates, baseline cost and exposure metrics. Minimize cumulative deficits with positive length tie term.
+
+- **2026-12-18 · feat(map): inspect cached detection and segmentation layers with coverage emphasis** Overlays opt in at creation, only under preview and inference authorization. Keep blocked edges visible under coverage styling.

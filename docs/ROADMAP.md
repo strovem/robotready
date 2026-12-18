@@ -35,3 +35,9 @@ Clean Python 3.12.14 lock install (two unpinned transitives), Node 24.22.3 npm c
 
 ## Intelligence branch
 Follow the [audit and acceptance order](ARCHITECTURE.md). Validate single-analysis profile replay first, then bounded semantic review, then compare against labeled local imagery. Preserve independent evidence before changing graph costs.
+
+### Next acceptance gates after the prototype
+
+1. Verify actual permissions, filename order, projection, duplicate fraction, timestamps and region coverage on an authorized 100-image snapshot. Audit unmatched streets against independently annotated sidewalk sides. Do not substitute a vehicle centerline.
+2. Measure precision/recall, false passable and abstention by terrain, corridor and profile against independent labels. Compare the current descriptor with a licensed frozen encoder on identical held-out sequences. No default VLM or similarity threshold change without benefit.
+3. Separate visual result identity from region-specific indexing before multi-pack ingestion. Benchmark incremental resume and cache maintenance at 1000 and 10000 panoramas. Check memory budgets per worker and storage amplification before 100000. Current synthetic recovery is a software test only.

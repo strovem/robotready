@@ -34,7 +34,7 @@ def check(tmp):
 
     def cli(action, *args):
         return subprocess.check_output([PYTHON, "-m", "robotready.lake", action,
-            "--source", str(root), "--mode", "research" if real else "off", *(["--panorama", "--filename-order", "lat-lon"] if pano else []), *args],
+            "--source", str(root), "--mode", "research" if real else "off", *(["--overlays"] if real else []), *(["--panorama", "--filename-order", "lat-lon"] if pano else []), *args],
             cwd=ROOT / "backend", env=env, text=True).splitlines()
 
     cli("scan")
@@ -77,6 +77,12 @@ def check(tmp):
                 if real:
                     expect(page.locator("#report")).to_contain_text("Xenova/yolos-tiny")
                     expect(page.locator("#report")).to_contain_text("Yeni inceleme")
+                    original = page.locator("#report img").get_attribute("src")
+                    for layer in ["real", "detector"]:
+                        page.select_option("#camera-layer", layer)
+                        page.wait_for_function("""key => document.querySelector('#camera-layer')?.value === key &&
+                            document.querySelector('#report img')?.naturalWidth > 0""", arg=layer)
+                        assert page.locator("#report img").get_attribute("src") != original
                     expect(page.locator("#location-reasons")).to_contain_text("GPS hata payı bilinmiyor")
                 else:
                     expect(page.locator("#report")).to_contain_text("İlişkili kesim")

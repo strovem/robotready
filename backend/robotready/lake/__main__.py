@@ -16,6 +16,7 @@ def main():
     p.add_argument("--metadata", type=Path, help="Private sidecar directory bound by source_root")
     p.add_argument("--filename-order", choices=["lat-lon", "lon-lat"],
                    help="Opt in to filename coordinates with an explicit axis order")
+    p.add_argument("--overlays", action="store_true", help="Save permitted model overlay thumbnails")
     p.add_argument("--panorama", action="store_true", help="Full 2:1 equirectangular source only")
     p.add_argument("--device", choices=["cpu", "cuda"], default="cpu")
     p.add_argument("--region", default="osm_city_eskisehir")
@@ -70,7 +71,7 @@ def main():
     from .worker import scan, configuration, run
     from .spatial import Region, rematch, review
     home = a.home.resolve()
-    config = configuration(root, a.region, a.mode, metadata, a.device, a.panorama, a.filename_order)
+    config = configuration(root, a.region, a.mode, metadata, a.device, a.panorama, a.filename_order, a.overlays)
     if home == metadata or home in metadata.parents or metadata in home.parents:
         p.error("Metadata and output must be separate directories")
     setup(root, home)

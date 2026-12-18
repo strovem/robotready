@@ -5,6 +5,7 @@ import re
 import sqlite3
 from contextlib import closing
 from pathlib import Path
+from typing import Literal
 
 from fastapi import HTTPException, Request
 from robotready.lake.inventory import digest, permissions
@@ -25,6 +26,7 @@ def register(app, home: Path, get_profile):
 
     @app.get("/v1/lake")
     def read(request: Request, region: str, segment: str | None = None, image: int | None = None,
+             overlay: Literal["real", "detector"] | None = None,
              profile_id: str | None = None, yaw: int | None = None, west: float = 25, east: float = 46, south: float = 35, north: float = 43):
         guard(request)
         if region not in atlas.catalog() or not -180 <= west < east <= 180 or not -90 <= south < north <= 90:
@@ -65,6 +67,15 @@ def register(app, home: Path, get_profile):
                             raise HTTPException(422, "Unknown panorama angle")
                         obs = obs["views"][angles.index(yaw)]
                         suffix = f"-{yaw}"
+                    layers = []
+                    if pipeline.get("overlays") and cfg["rights"]["previews"] and (not angles or yaw is not None):
+                        layers = ["detector"]
+                        if pipeline["mode"] == "research":
+                            layers.append("real")
+                    if overlay:
+                        if overlay not in layers:
+                            raise HTTPException(404)
+                        suffix += "-" + overlay
                     preview = None
                     if cfg["rights"]["previews"] and re.fullmatch("[0-9a-f]{64}", sha):
                         file = home / "thumbnails" / sha[:2] / (sha+suffix+".jpg")
@@ -73,7 +84,7 @@ def register(app, home: Path, get_profile):
                     candidates = json.loads(row["candidates"])
                     pose = Pose.model_validate_json(row["pose"])
                     flags = reasons(pose, candidates, atlas.catalog()[region]["bbox"], bool(angles))
-                    return dict(id=image, advisory=advisory, angles=angles, yaw=yaw, preview=preview, status=row["status"], segment=row["segment"],
+                    return dict(id=image, layers=layers, advisory=advisory, angles=angles, yaw=yaw, preview=preview, status=row["status"], segment=row["segment"],
                                 candidates=candidates, pose=pose.model_dump(mode="json"), review_reasons=flags,
                                 obstacles=obs["obstacles"], surfaces=obs["surfaces"],
                                 models=[dict(id=m["model_id"], revision=m["model_revision"], inferred_at=m.get("inferred_at"),

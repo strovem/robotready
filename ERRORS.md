@@ -117,3 +117,5 @@ This file tracks runtime, tooling, network, or test issues encountered during au
 - **2026-12-18 · feat(lake): add bounded visual retrieval and opt-in local semantic review** Do not extrapolate the synthetic stub savings. Corpus had no reuse hits. Live VLM inference and million-scale retrieval remain unverified.
 
 - **2026-12-18 · feat(routes): rank eligible alternatives by evidence deficit or modeled risk** When all arcs are unverified both rankings can reduce to distance. Never imply a validated safer route.
+
+- **2026-12-18 · feat(map): inspect cached detection and segmentation layers with coverage emphasis** No verified private archive, live VLM benchmark or physical ground truth. Do not project tiny synthetic timings to full-resolution panoramas.

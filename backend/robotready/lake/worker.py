@@ -1,4 +1,5 @@
 """One writer with bounded threads for independent content hashes."""
+from base64 import b64decode
 from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
 from io import BytesIO
@@ -19,7 +20,7 @@ from robotready.providers.vision.detector import Detector
 from robotready.providers.vision.segformer_onnx import MODEL_REVISION, SegFormerONNXProvider
 
 
-def configuration(source, region, mode, metadata=None, device="cpu", panorama=False, filename_order=None):
+def configuration(source, region, mode, metadata=None, device="cpu", panorama=False, filename_order=None, overlays=False):
     rights = permissions(source, metadata)
     if device == "cuda" and mode == "off":
         raise ValueError("Select an inference mode for CUDA")
@@ -30,6 +31,10 @@ def configuration(source, region, mode, metadata=None, device="cpu", panorama=Fa
     pipeline = dict(version=1, mode=mode, device=device, weights=SHA256 if mode != "off" else {},
                     revisions=[MODEL_REVISION, Detector.revision, DepthProvider.revision],
                     region=region, network=digest(atlas.ROOT / (region+".json")))
+    if overlays:
+        if not rights.previews or mode == "off":
+            raise ValueError("Model overlays require preview rights and active inference")
+        pipeline["overlays"] = "jpeg320-v1"
     if filename_order:
         pipeline["filename_order"] = filename_order
     if panorama:
@@ -68,12 +73,20 @@ def encoded(image):
     return output.getvalue()
 
 
-def observe(raw, providers):
+def observe(raw, providers, overlay_target=None):
     result = dict(models=[], surfaces=[], obstacles=[], metric=None)
     if providers:
         result_set = combine(raw, providers, providers.__contains__)
         if set(result_set.results) != set(providers):
             raise RuntimeError("Incomplete model run")
+        if overlay_target:
+            home, stem = overlay_target
+            for key in ("real", "detector"):
+                prediction = result_set.results.get(key)
+                if prediction and prediction.overlay_png:
+                    with Image.open(BytesIO(b64decode(prediction.overlay_png)), formats=["PNG"]) as layer:
+                        layer.thumbnail((320, 320))
+                        save(home, "thumbnails", stem + "-" + key, encoded(layer.convert("RGB")))
         result.update(surfaces=result_set.surface_cues, obstacles=result_set.obstacle_cues,
                       models=[m.model_dump(mode="json", exclude={"overlay_png", "derived_evidence"})
                               for m in result_set.results.values()])
@@ -94,15 +107,21 @@ def process(home, config, row, providers):
         image = ImageOps.exif_transpose(im).convert("RGB")
     image.info.clear()
     raw = encoded(image)
+
+    def target(suffix=""):
+        if config["rights"]["previews"] and config["pipeline"].get("overlays"):
+            return home, row["sha"] + suffix
+        return None
+
     if "panorama" in config["pipeline"]:
         result = dict(models=[], surfaces=[], obstacles=[], metric=None, views=[])
         for yaw, view in perspectives(image):
-            result["views"].append(dict(yaw=yaw, **observe(encoded(view), providers)))
+            result["views"].append(dict(yaw=yaw, **observe(encoded(view), providers, target(f"-{yaw}"))))
             if config["rights"]["previews"]:
                 view.thumbnail((240, 240))
                 save(home, "thumbnails", row["sha"] + "-" + str(yaw), encoded(view))
     else:
-        result = observe(raw, providers)
+        result = observe(raw, providers, target())
     if config["rights"]["previews"]:
         save(home, "optimized", row["sha"], raw)
         image.thumbnail((320, 320))

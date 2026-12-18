@@ -168,3 +168,5 @@ Check off only when acceptance tests have actually run. If a gate cannot pass, m
 - **2026-12-18 · feat(lake): add bounded visual retrieval and opt-in local semantic review** Compare route ranking policies, then collect labeled camera associations before changing routing permissions.
 
 - **2026-12-18 · feat(routes): rank eligible alternatives by evidence deficit or modeled risk** Provide opt-in compact model overlays in private camera inspector.
+
+- **2026-12-18 · feat(map): inspect cached detection and segmentation layers with coverage emphasis** Confirm local rights and operate a bounded 100-image pilot with independent association labels. See docs/ROADMAP.md.

@@ -91,3 +91,11 @@ Eskişehir → Kuzey pilotu için yeni bir sonuç dizininde tüm adımlara `--re
     python -m robotready.lake preflight --source "D:/Ornek360" --metadata "D:/Belge360" --region osm_city_eskisehir_kuzey --panorama --filename-order lat-lon --limit 5
 
 Merkez ve Kuzey alanları kısmen örtüşür. Sayıları toplamayın. no_nearby_edge yakın çevrede uygun yaya ağı kaydı bulunamadığını gösterir. Fotoğrafta görünen kaldırım haritada kayıtlı olmayabilir.
+
+## Kayıtlı görüntüyü farklı robotlarla inceleme
+
+İzinlerde hem previews hem inference açık olmalı. Yeni bir sonuç dizininde, seçtiğiniz model ve bölgeyle tüm komutlara aynı --overlays ayarını ekleyin. Apache modunda nesne kutuları, ticari olmayan araştırma modunda ayrıca SegFormer yüzeyleri saklanır. Dosya başına daha çok alan gerektirir. Önce birkaç örnekle sınayın. Panorama için önce bakış açısını seçin.
+
+Haritada yerel kamera noktalarını açın. Kameraya basıp görüntü katmanını değiştirin. Kesim eşleştirmesi varsa ilgili kesimde Yerel gözlemler bölümünü açın. Robot profilini değiştirince kontrol önerileri kayıtlı sonuçlar üzerinden yenilenir. Kamera ile kesim eşleşmediyse görüntüden geçiş kararı verilmez. Puan kapsamını vurgula seçeneği eksik puan verisi olan çizgileri soluk gösterir.
+
+İsteğe bağlı yerel benzerlik taraması için [işlem kılavuzunu](DATA_PIPELINE.md) izleyin. Bir görüntüye benzeyen başka bir sokaktan engel veya ölçüm taşınmaz.

@@ -255,6 +255,7 @@ function updateElevation() {
 // a gap, a vetoed node or a split between different source ways.
 function leads() {
   open("leads", "İnceleme adayları");
+  if (field("coverage-on").checked) field("coverage-on").click();
   field("leads-on").checked = true;
   field("unknown").checked = true;
   paint();
@@ -320,12 +321,13 @@ function paint() {
     (a, b) => Number(b.layer === "unknown") - Number(a.layer === "unknown"),
   )) {
     if (!field(e.layer).checked) continue;
-    const candidate = e.candidate && field("leads-on").checked;
+    const coverage = field("coverage-on").checked;
+    const candidate = !coverage && e.candidate && field("leads-on").checked;
     const line = L.polyline(e.path, {
       color: candidate ? "#8749c8" : layers[e.layer][1],
       dashArray: candidate ? "7 4" : undefined,
       weight: e.layer === "unknown" ? 4 : 6,
-      opacity: 0.92,
+      opacity: coverage && e.layer !== "blocked" ? 0.32 + 0.68 * e.coverage : 0.92,
       bubblingMouseEvents: false,
     });
     line.on("click", (evt) => clicked(evt.latlng, e));
@@ -1281,6 +1283,12 @@ async function init() {
   country();
   buildLegend();
   $("leads").onclick = leads;
+  $("coverage-on").onchange = () => {
+    const on = field("coverage-on").checked;
+    field("leads-on").disabled = on;
+    $("coverage-note").hidden = !on;
+    paint();
+  };
   $("leads-on").onchange = paint;
   $("dsm").onchange = updateElevation;
   const [tr, packs, robots] = await Promise.all([
@@ -1416,6 +1424,7 @@ const reviewLabels: Record<string, string> = {
   side_conflict: "Kaldırım tarafı ile görüntü kaydı uyuşmuyor.",
 };
 type View = {
+  layers: string[];
   advisory?: {status: string; checks: string[]; possible_duplicate: boolean};
   angles: number[];
   yaw: number | null;
@@ -1438,11 +1447,11 @@ function lake<T>(query: Record<string,string>) {
   const params = new URLSearchParams({region: dataset, ...query});
   return requestJson<T>("/v1/lake?" + params, {headers: {"X-RobotReady-Local": "1"}});
 }
-async function cameraView(id: number, yaw?: number) {
+async function cameraView(id: number, yaw?: number, overlay?: string) {
   open("lake", "Yerel görüntü · " + id);
   const token = inspection, out = $("report");
   try {
-    const view = await lake<View>({image: String(id), ...(yaw == null ? {} : {yaw: String(yaw)})});
+    const view = await lake<View>({image: String(id), ...(overlay ? {overlay} : {}), ...(yaw == null ? {} : {yaw: String(yaw)})});
     if (token !== inspection) return;
     if (view.angles?.length) {
       const label = add(out, "label", "360° bakış açısı");
@@ -1456,9 +1465,22 @@ async function cameraView(id: number, yaw?: number) {
       add(out, "small", "0° görüntünün ortasıdır. Açılar sağa doğru artar. Kuzey yönü bilinmiyor.");
       if (view.yaw == null) add(out, "p", "Yön bazındaki bulguları görmek için bir açı seçin.");
     }
+    if (view.layers?.length) {
+      const label = add(out, "label", "Görüntü katmanı");
+      const layer = add(label, "select", "") as HTMLSelectElement;
+      layer.id = "camera-layer";
+      layer.add(new Option("Önizleme", ""));
+      for (const key of view.layers)
+        layer.add(new Option(key === "real" ? "Yüzey sınıfları" : "Nesne kutuları", key));
+      layer.value = overlay ?? "";
+      layer.onchange = () => void cameraView(id, yaw, layer.value);
+      if (overlay != null) layer.focus();
+      if (overlay === "real") add(out, "small", "Mavi kaldırım · Mor yol · Sarı basamak · Turuncu olası engel");
+      if (overlay && !view.preview) add(out, "small", "Katman dosyası kullanılamıyor.");
+    }
     if (view.preview) {
       const img = add(out, "img", "") as HTMLImageElement;
-      img.alt = "Yerel kamera önizlemesi";
+      img.alt = overlay === "real" ? "Yüzey sınıfları" : overlay ? "Nesne kutuları" : "Yerel kamera önizlemesi";
       img.style.maxWidth = "100%";
       img.src = "data:image/jpeg;base64," + view.preview;
     }
