@@ -78,3 +78,12 @@ strovem/
 !web/src/atlas/terrain.webp
 !web/src/atlas/eskisehir-dsm.png
 !web/src/atlas/commons/*.jpg
+
+# Private local lake and SQLite journals
+*.sqlite*
+*.db-wal
+*.db-shm
+*.tiff
+*.heic
+*.avif
+.robotready/

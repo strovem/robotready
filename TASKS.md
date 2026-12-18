@@ -140,3 +140,5 @@ Check off only when acceptance tests have actually run. If a gate cannot pass, m
 - **2026-12-17 · feat(map): link segment endpoints and midpoint to manual Street View review** Implemented optional external panorama inspection with endpoint and midpoint URL checks. Corridor clearance remains unverified.
 
 - **2026-12-18 · docs(foundation): audit map runtime and compare spatial storage and rendering stacks** Next gate is permission-aware inventory and resumable jobs.
+
+- **2026-12-18 · feat(lake): inventory authorized snapshots and migrate a private indexed SQLite catalog** Inventory and backup foundation in docs/FOUNDATION.md. Next process bounded batches.

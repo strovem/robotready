@@ -89,3 +89,5 @@ This file tracks runtime, tooling, network, or test issues encountered during au
 - **2026-12-17 · feat(map): link segment endpoints and midpoint to manual Street View review** Nearest panorama can be indoors or on another street. Check capture date and location before interpreting the scene. No coverage inferred from link availability.
 
 - **2026-12-18 · docs(foundation): audit map runtime and compare spatial storage and rendering stacks** No mounted authorized user archive identified. Test only with controlled fixtures.
+
+- **2026-12-18 · feat(lake): inventory authorized snapshots and migrate a private indexed SQLite catalog** Unsupported formats recorded as failures. No original files written.
