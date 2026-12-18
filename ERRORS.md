@@ -95,3 +95,5 @@ This file tracks runtime, tooling, network, or test issues encountered during au
 - **2026-12-18 · feat(lake): checkpoint CPU vision batches and review uncertain regional associations** Nine real photos lacked sufficient pose information for automatic association. No routing claims.
 
 - **2026-12-18 · feat(studio): browse bounded private camera points and inspect associated observations** Phone test exposed hidden filters after opening. Close the old panel before showing filters.
+
+- **2026-12-18 · feat(geo): load named regional partitions and preserve Sazova interior OSM edges** Corrected test to check absent width as null. Edges across partitions are still excluded.

@@ -221,3 +221,5 @@ Append dated entries with milestone, files changed, commands executed, outcomes,
 - **2026-12-18 · feat(lake): checkpoint CPU vision batches and review uncertain regional associations** 5 lake tests passed. Measured 9 licensed real, 100/1000/10000 synthetic inputs including two process kills.
 
 - **2026-12-18 · feat(studio): browse bounded private camera points and inspect associated observations** Six lake tests, typecheck/build and Chromium at 1440 and 390 px passed with 100 synthetic and nine real three-model photos.
+
+- **2026-12-18 · feat(geo): load named regional partitions and preserve Sazova interior OSM edges** Verified 1494 Sazova edges, 151 junctions. 178 backend and four web tests passed plus both Chromium runs.

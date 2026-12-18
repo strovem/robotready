@@ -26,3 +26,9 @@ Clean Python 3.12.14 lock install (two unpinned transitives), Node 24.22.3 npm c
 - **[ ] v0.8 — Urban Intelligence:** City-scale sidewalk & evidence-gap analytics, batch OSM/PBF + survey reconciliation workflows, and automated quality/calibration reporting.
 - **[ ] v0.9 — RobotReady Studio:** Interactive MapLibre GL / high-scale vector Studio frontend for city networks without browser SVG bottlenecks.
 - **[ ] v1.0 — Validated Platform:** Multi-user persistence, role-based auth/governance, real field ground-truth validation campaign, and production SLAs.
+
+## Foundation follow-up in priority order
+1. Review a redacted metadata sample and permissions. Repeat the 100-image gate on a representative authorized snapshot before larger runs. Label ambiguous, junction, parallel and unmatched cases independently. Report false-association rate and abstention by region.
+2. Run a dedicated 100k stress test on a sufficiently large private disk. Measure disk write amplification, memory under large camera decodes, restart cost and viewport latency. Do not extrapolate from generated PNGs.
+3. Add cross-partition node stitching, validate turn and curb restrictions and pedestrian polygon connectivity before inter-region routes. Benchmark MVT + PMTiles against existing canvas response budgets.
+4. Evaluate regional observations with survey references before changing compatibility policy. Require calibrated metric evidence for clearance. Benchmark CUDA only on a compatible host.

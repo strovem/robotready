@@ -13,17 +13,19 @@ FIELDS = set("name highway bicycle segregated footway foot access crossing kerb 
              "smoothness step_count oneway:foot lit width incline step:height kerb:height construction".split())
 
 
-def build(path, key, name, source, bbox):
+def build(path, key, name, source, bbox, region=None):
     if not re.fullmatch("osm_city_[a-z0-9_]+", key):
         raise ValueError("Use an osm_city_ slug")
     west, south, east, north = bbox
+    if not (25 <= west < east <= 46 and 35 <= south < north <= 43):
+        raise ValueError("Expected a valid Türkiye WGS84 region")
     nodes, ways, places, lines, used = {}, [], {}, [], set()
 
     def address(tags, point):
         if 'addr:street' in tags and 'addr:housenumber' in tags:
             places[tags['addr:street']+' '+tags['addr:housenumber']] = point
 
-    for o in osmium.FileProcessor(path).with_locations():
+    for o in osmium.FileProcessor(path):
         tags = o.tags
         if o.is_node():
             x, y = o.location.lon, o.location.lat
@@ -36,6 +38,12 @@ def build(path, key, name, source, bbox):
             continue
         ids = [n.ref for n in o.nodes]
         if not all(i in nodes for i in ids):
+            # Preserve the original adjacency and edge numbering. Never bridge gaps.
+            if (region and candidate(tags) and tags.get("area") != "yes"
+                    and any(a in nodes and b in nodes for a, b in zip(ids, ids[1:]))):
+                used.update(i for i in ids if i in nodes)
+                ways.append(dict(type="way", id=o.id, nodes=ids,
+                                 tags={k:v for k,v in tags if k in FIELDS or k.startswith("sidewalk")}))
             continue
         points = [[round(nodes[i]['lat'],6), round(nodes[i]['lon'],6)] for i in ids]
         middle = points[len(ids)//2]
@@ -65,7 +73,10 @@ def build(path, key, name, source, bbox):
         raise ValueError("Choose an extract with 1–5000 edges")
     print(len(ds.segments),len(places),len(lines))
     ROOT.mkdir(exist_ok=True)
-    for suffix, obj in [('.meta',dict(name=name,source=source,bbox=bbox)),
+    meta = dict(name=name, source=source, bbox=bbox)
+    if region:
+        meta["region"] = region
+    for suffix, obj in [('.meta',meta),
                         ('.json',payload),('.context.json',dict(lines=lines,places=places))]:
         (ROOT/(key+suffix)).write_text(json.dumps(obj, ensure_ascii=False, separators=(',',':')), encoding='utf8')
 
@@ -75,4 +86,5 @@ if __name__ == '__main__':
     for arg in ('path','key','name','source'):
         p.add_argument(arg)
     p.add_argument('bbox', type=float, nargs=4)
+    p.add_argument("--region", help="Named subregion, preserve interior adjacent pairs of partial ways")
     build(**vars(p.parse_args()))

@@ -262,7 +262,7 @@ def import_osm_json_elements(
             continue
 
         way_node_ids = [int(nid) for nid in way.get("nodes", [])]
-        if any(nid not in raw_nodes for nid in way_node_ids):
+        if not split_edges and any(nid not in raw_nodes for nid in way_node_ids):
             # Do not invent a straight connection across an incomplete extract.
             continue
         if len(way_node_ids) < 2:
@@ -320,7 +320,8 @@ def import_osm_json_elements(
 
         if split_edges:
             chunks = [(f"OSM_W_{way_id}_{i}", [a, b])
-                      for i, (a, b) in enumerate(zip(way_node_ids, way_node_ids[1:]))]
+                      for i, (a, b) in enumerate(zip(way_node_ids, way_node_ids[1:]))
+                      if a in raw_nodes and b in raw_nodes]
         for seg_id, chunk_nids in chunks:
             if chunk_nids[0] == chunk_nids[-1]:
                 continue

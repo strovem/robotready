@@ -146,3 +146,5 @@ Check off only when acceptance tests have actually run. If a gate cannot pass, m
 - **2026-12-18 · feat(lake): checkpoint CPU vision batches and review uncertain regional associations** Next show limited private previews and unresolved observations in Studio.
 
 - **2026-12-18 · feat(studio): browse bounded private camera points and inspect associated observations** CLI-to-map checks added to CI. Next improve geographic pack boundaries.
+
+- **2026-12-18 · feat(geo): load named regional partitions and preserve Sazova interior OSM edges** Keep regional boundary nodes and select Sazova independently. Cross-pack routing remains open.

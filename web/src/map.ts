@@ -77,6 +77,7 @@ type Edge = {
   blocked: string[];
 };
 type Pack = {
+  region?: string;
   name: string;
   source: string;
   bbox: [number, number, number, number];
@@ -678,7 +679,7 @@ function addProfile(p: RobotProfile) {
         : p.name;
   select("profile").add(new Option(name + " · Hipotetik", p.id));
 }
-async function load(name: string, keep = false) {
+async function load(name: string, keep = false, requested = "") {
   if (panel === "ai" || panel === "archive") close();
   const token = ++generation;
   cameras.clearLayers();
@@ -708,7 +709,14 @@ async function load(name: string, keep = false) {
     menu.disabled = menu.length === 1;
     if (mobile()) filters(false);
   }
-  dataset = Object.keys(cities).find((k) => cities[k].name === name) ?? "";
+  const choices = Object.keys(cities).filter(k => cities[k].name === name).sort();
+  const regions = select("region");
+  const preferred = keep ? dataset : requested;
+  dataset = choices.includes(preferred) ? preferred : (choices[0] ?? "");
+  regions.replaceChildren(...choices.map(k => new Option(cities[k].region ?? "Merkez pilotu", k)));
+  regions.hidden = choices.length < 2;
+  regions.value = dataset;
+  $("archive").hidden = dataset !== pilot;
   $("pilot").hidden = !!dataset;
   $("scope").textContent = name ? "Bu ilde yaya ağı paketi yok." : "";
   stats();
@@ -1299,6 +1307,7 @@ async function init() {
   $("search").onkeydown = (e) => {
     if (e.key === "Enter") $("matches").querySelector("button")?.click();
   };
+  $("region").onchange = () => void load(field("city").value, false, field("region").value);
   $("city").onchange = () => void load(field("city").value);
   $("district").onchange = () => district(field("district").value);
   $("pilot").onclick = () => void load("Eskişehir");

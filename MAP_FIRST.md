@@ -31,3 +31,11 @@ Viewport and box summaries count whole edges by envelope centre, including hidde
 ## Additional pilot layers
 
 See [source comparison and candidate examples](MAP_SOURCES_TR.md). The current extract adds six cycleways with explicit pedestrian access, 128 edges and 4.350 km. Total mapped length is now 45.239 km, including 7.652 km of survey leads for the narrow profile. These lengths overlap. The candidate flag never changes status. Shared-path traffic remains unverified. The Copernicus DSM overlay is independent of route eligibility and sourced separately in data/manifests/eskisehir_dsm.json.
+
+## Named partitions
+
+For a second local region run from repo root using the same licensed Geofabrik extract described above (cropped esk.osm.pbf SHA-256 e5df4c7b89a912ecc6bed05f857e141f38ef5745636ff04c77ca5d076a0db8a2):
+
+    PYTHONPATH=backend python scripts/map_city.py esk.osm.pbf osm_city_eskisehir_sazova Eskişehir https://download.geofabrik.de/europe/turkey/turkey-261216.osm.pbf 30.465 39.758 30.487 39.776 --region Sazova
+
+The legacy whole-way rule applies to unnamed builds. Named packs keep original adjacency and indices of interior pairs on partially covered ways. Missing nodes are never joined, boundary arcs with only one endpoint in the region remain excluded. The context backdrop only draws whole features. Use node-before-way sorted PBF. Spatial memory is bounded by the selected region and the current way. Each pack must fit the existing 5000-edge cap. The regional selector switches one pack at a time and preserves the selection on profile changes. The two Eskişehir windows are disjoint. Routing and analytics do not span them. Sazova contains 1494 edges and 151 graph junctions. With narrow_robot_v1 this snapshot has 1492 unknown and 2 blocked, zero confirmed passes. Data © OpenStreetMap contributors, ODbL 1.0 as above.

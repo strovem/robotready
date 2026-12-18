@@ -62,3 +62,21 @@ def test_cycleway_needs_explicit_pedestrian_permission():
     assert not eligible(dict(highway='cycleway'))
     assert not eligible(dict(highway='cycleway', foot='no'))
     assert not eligible(dict(highway='cycleway', foot='yes', access='private'))
+
+
+def test_partition_keeps_interior_pairs_without_bridging_or_renumbering():
+    from robotready.providers.geo.osm_importer import import_osm_json_elements
+    nodes = [dict(type="node", id=i, lon=30.5+i/10000, lat=39.77)
+             for i in (1, 2, 4, 5)]
+    way = dict(type="way", id=9, nodes=[0, 1, 2, 3, 4, 5], tags={"highway": "footway"})
+    ds = import_osm_json_elements(dict(elements=nodes+[way]), split_edges=True)
+    assert [s.id for s in ds.segments] == ["OSM_W_9_1", "OSM_W_9_4"]
+    assert all(s.width_m is None for s in ds.segments)
+
+
+def test_sazova_is_a_distinct_region():
+    from robotready.lake.spatial import Region
+    index = Region("osm_city_eskisehir_sazova")
+    assert len(index.edges) == 1494
+    assert index.junctions
+    assert not list(index.index.select(30.50, 39.754, 30.547, 39.795, 1))
