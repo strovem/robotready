@@ -5,6 +5,10 @@
 > [!IMPORTANT]
 > Bu prototip **yalnızca teknik karar destek amaçlıdır**. İçerilen robot profilleri (`narrow_robot_v1`, `wider_robot_v1`) ve skor ağırlıkları hipotetiktir; saha ölçümü, yasal onay, operasyonel izin veya güvenlik garantisi sağlamaz. Fiziksel robot sürüşü/kontrolü kapsam dışıdır.
 
+## Yerel sokak görüntüleri
+
+[İzinler, envanter, kesintiden devam ve özel harita katmanı](docs/FOUNDATION.md) · [Teknoloji araştırması](docs/TECHNOLOGY_RESEARCH.md). Görüntü arşivi Git dışında kalır. Haritadaki kamera noktaları robot geçiş onayı vermez.
+
 ## Türkiye haritası
 
 **Street View ile ön inceleme** — Haritada bir yaya kesimine tıklayın. **Google Street View ile incele** bölümünde iki uçtan birini veya orta noktayı açın. Yalnızca bağlantıya tıkladığınızda o noktanın koordinatları Google’a iletilir. [Maps URLs](https://developers.google.com/maps/documentation/urls/get-started) için API anahtarı gerekmez.

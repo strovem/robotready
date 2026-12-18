@@ -146,9 +146,9 @@ let points: [string, XY][] = [],
 let lines = new Map<string, Leaflet.Polyline>();
 const profile = () => profiles.find((p) => p.id === field("profile").value)!;
 function filters(open: boolean) {
+  if (open && mobile()) close();
   $("filters").hidden = !open;
   $("show").hidden = open;
-  if (open && mobile()) close();
 }
 function fit(bounds: Leaflet.LatLngBoundsExpression) {
   const left = mobile() || $("filters").hidden ? 12 : 350;
@@ -573,6 +573,7 @@ async function inspect(e: Edge) {
     link.href = "https://www.openstreetmap.org/way/" + e.id.split("_")[2];
     link.target = "_blank";
     link.rel = "noopener";
+    if (!$("lake").hidden) void segmentImages(out, e.id, id);
     add(out, "button", "Başlangıç olarak seç").onclick = () => {
       planner();
       pick(L.latLng(e.path[0]));
@@ -680,6 +681,9 @@ function addProfile(p: RobotProfile) {
 async function load(name: string, keep = false) {
   if (panel === "ai" || panel === "archive") close();
   const token = ++generation;
+  cameras.clearLayers();
+  cameraVersion++;
+  if (panel === "lake") close();
   const old = current,
     was = panel;
   $("matches").replaceChildren();
@@ -727,7 +731,7 @@ async function load(name: string, keep = false) {
       profile_id: profile().id,
     });
     const [data, ctx] = await Promise.all([
-      requestJson<{ segments: Edge[] }>("/v1/map/network?" + q),
+      requestJson<{ segments: Edge[]; local_layer?: boolean }>("/v1/map/network?" + q),
       context ??
         requestJson<Context>(
           "/v1/map/context?dataset_id=" + encodeURIComponent(dataset),
@@ -735,6 +739,8 @@ async function load(name: string, keep = false) {
     ]);
     if (token !== generation) return;
     edges = data.segments;
+    $("lake").hidden = !data.local_layer;
+    void loadCameras();
     context = ctx;
     ready = true;
     $("extra").hidden = false;
@@ -1372,4 +1378,101 @@ async function init() {
     }
   });
 }
+
+type Camera = { id: number; lat: number; lon: number; status: string };
+type View = {
+  preview: string | null;
+  candidates: {segment_id: string; distance_m: number}[];
+  pose: {captured: string | null; accuracy_m: number | null};
+  models: {id: string; note: string}[];
+  obstacles: string[];
+  surfaces: string[];
+  status: string;
+};
+const cameras = L.layerGroup().addTo(map);
+let cameraVersion = 0;
+const association = (status: string) =>
+  ({manual: "Elle eşleştirildi", ambiguous: "Belirsiz", candidate: "Aday"} as Record<string,string>)[status] ?? "Eşleşmedi";
+
+function lake<T>(query: Record<string,string>) {
+  const params = new URLSearchParams({region: dataset, ...query});
+  return requestJson<T>("/v1/lake?" + params, {headers: {"X-RobotReady-Local": "1"}});
+}
+async function cameraView(id: number) {
+  open("lake", "Yerel görüntü · " + id);
+  const token = inspection, out = $("report");
+  try {
+    const view = await lake<View>({image: String(id)});
+    if (token !== inspection) return;
+    if (view.preview) {
+      const img = add(out, "img", "") as HTMLImageElement;
+      img.alt = "Yerel kamera önizlemesi";
+      img.style.maxWidth = "100%";
+      img.src = "data:image/jpeg;base64," + view.preview;
+    }
+    add(out, "p", association(view.status) + " · Kamera konumu geçiş kanıtı değildir.");
+    table(out, {"Çekim": view.pose.captured, "GPS hatası (m)": view.pose.accuracy_m,
+      "Yüzey ipuçları": view.surfaces.join(", ") || null,
+      "Olası engeller": view.obstacles.join(", ") || null});
+    for (const m of view.models) add(out, "small", m.id + " · " + m.note);
+    add(out, "h3", "Yakındaki kesimler");
+    for (const c of view.candidates) {
+      const edge = edges.find(e => e.id === c.segment_id);
+      if (!edge) continue;
+      const button = add(out, "button", edge.id + " · " + dist(c.distance_m));
+      button.onclick = () => { focus(edge.path[0], 18); void inspect(edge); };
+    }
+  } catch {
+    if (token === inspection) add(out, "p", "Yerel önizlemeye erişilemiyor.");
+  }
+}
+async function segmentImages(out: HTMLElement, segment: string, token: number) {
+  try {
+    const data = await lake<{conflict: boolean; truncated: boolean; items:
+      {id: number; association: string; stale: boolean | null}[]}>({segment});
+    if (token !== inspection || !data.items.length) return;
+    add(out, "h3", "Yerel gözlemler");
+    add(out, "small", "Puanı ve rotayı değiştirmez." +
+      (data.truncated ? " Son 20 kayıt incelendi." : "") +
+      (data.conflict ? " Gözlemler çelişiyor." : ""));
+    for (const item of data.items) {
+      const age = item.stale === null ? "Tarih yok" : item.stale ? "Tarihi kontrol edin" : "Son bir yıl";
+      add(out, "button", association(item.association) + " · " + age).onclick =
+        () => void cameraView(item.id);
+    }
+  } catch {
+    if (token === inspection) add(out, "small", "Yerel gözlem dizini kullanılamıyor.");
+  }
+}
+async function loadCameras() {
+  const version = ++cameraVersion;
+  cameras.clearLayers();
+  $("lake-list").hidden = true;
+  $("lake-info").textContent = "";
+  if (!ready || $("lake").hidden || !field("lake-on").checked) return;
+  const [west,south,east,north] = map.getBounds().toBBoxString().split(",");
+  try {
+    const data = await lake<{points: Camera[]; truncated: boolean}>({west,south,east,north});
+    if (version !== cameraVersion) return;
+    $("lake-info").textContent = data.truncated ? "100 nokta gösteriliyor. Daha yakına gelin." :
+      data.points.length + " kamera konumu · Geçiş onayı vermez.";
+    for (const p of data.points) {
+      L.circleMarker([p.lat,p.lon], {radius: 6, weight: 2, color: "#fff", fillColor: "#155ad8",
+        fillOpacity: 1, bubblingMouseEvents: false, className: "lake-pin"})
+        .on("click", () => void cameraView(p.id)).addTo(cameras);
+    }
+    $("lake-list").hidden = !data.points.length;
+    $("lake-list").onclick = () => {
+      open("lake", "Görünür kamera noktaları");
+      for (const p of data.points)
+        add($("report"), "button", "#" + p.id + " · " + association(p.status)).onclick =
+          () => void cameraView(p.id);
+    };
+  } catch {
+    if (version === cameraVersion) $("lake-info").textContent = "Yerel arşiv bu bölge için kullanılamıyor.";
+  }
+}
+field("lake-on").onchange = () => void loadCameras();
+map.on("moveend", () => void loadCameras());
+
 init().catch(error);

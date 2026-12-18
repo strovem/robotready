@@ -1,0 +1,77 @@
+"""Exercise the local CLI and real map via Playwright in a temporary, authorized lake."""
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+import time
+
+from playwright.sync_api import sync_playwright, expect
+
+ROOT = Path(__file__).resolve().parents[2]
+PYTHON = os.getenv("BACKEND_PYTHON", sys.executable)
+
+
+def check(tmp):
+    root = tmp / "source"
+    root.mkdir()
+    env = dict(os.environ, ROBOTREADY_LAKE=str(tmp / "lake"), ROBOTREADY_LOCAL_PREVIEW="1",
+               ROBOTREADY_PUBLIC_DEMO="0")
+    real = os.getenv("REAL_VISION") == "1"
+    count = 9 if real else 100
+    subprocess.run([PYTHON, "-c", "import sys; from pathlib import Path; from benchmark_lake import fixtures; "
+                    "fixtures(Path(sys.argv[1]), int(sys.argv[2]))",
+                    str(root), str(count)], cwd=ROOT / "scripts", check=True)
+
+    def cli(action, *args):
+        return subprocess.check_output([PYTHON, "-m", "robotready.lake", action,
+            "--source", str(root), "--mode", "research" if real else "off", *args],
+            cwd=ROOT / "backend", env=env, text=True).splitlines()
+
+    cli("scan")
+    assert json.loads(cli("run")[-1])["states"] == {"done": count}
+    if not real:
+        first = json.loads(cli("candidates")[0])
+        seg = json.loads(first["candidates"])[0]["segment_id"]
+        cli("review", "--image", str(first["image"]), "--segment", seg, "--cue", "obstacle")
+    proc = subprocess.Popen([PYTHON, "-m", "robotready.local"], cwd=ROOT / "backend", env=env,
+                            stdout=subprocess.PIPE, text=True)
+    try:
+        url = next(m[0] for line in proc.stdout if (m := re.search(r"http://127.0.0.1:\d+/", line)))
+        with sync_playwright() as p:
+            browser = p.chromium.launch(executable_path=os.getenv("CHROMIUM"))
+            for width in [1440, 390]:
+                page = browser.new_page(viewport={"width":width, "height":900})
+                page.set_default_timeout(10000)
+                errors = []
+                page.on("pageerror", lambda e: errors.append(str(e)))
+                page.goto(url)
+                start = time.perf_counter()
+                page.click(".pilot span")
+                expect(page.locator("#scope")).to_contain_text("2.839")
+                print(width, "pilot seconds", round(time.perf_counter()-start, 3), flush=True)
+                if not page.locator("#lake-on").is_visible():
+                    page.click("#show")
+                page.check("#lake-on")
+                page.click("#lake-list")
+                buttons = page.locator("#report button")
+                (buttons.first if real else buttons.filter(has_text="Elle eşleştirildi").first).click()
+                page.wait_for_function('document.querySelector("#report img")?.naturalWidth > 0')
+                if real:
+                    expect(page.locator("#report")).to_contain_text("Xenova/yolos-tiny")
+                buttons.first.click()
+                expect(page.locator("#report")).to_contain_text("Veri güveni")
+                if not real:
+                    expect(page.locator("#report")).to_contain_text("Yerel gözlemler")
+                assert not errors, errors
+                page.close()
+            browser.close()
+    finally:
+        proc.terminate()
+        proc.wait(timeout=15)
+
+
+with tempfile.TemporaryDirectory() as tmp:
+    check(Path(tmp))

@@ -98,3 +98,34 @@ def test_retry(source, tmp_path):
         (source / "x.png").write_bytes(b"changed")
         assert run(db, home, config, 10, 2, 1, 1) == 2
         assert db.execute("SELECT state FROM images").fetchone()[0] == "failed"
+
+
+def test_private_map(source, tmp_path, monkeypatch):
+    from fastapi.testclient import TestClient
+    from robotready.api.app import create_app
+    from robotready.lake.worker import configuration, scan, run
+    home = tmp_path / "lake"
+    setup(source, home)
+    (source / "coordinates.csv").write_text("path,lat,lon\nx.png,39.7841852,30.503238\n")
+    region = "osm_city_eskisehir"
+    cfg = configuration(source, region, "off")
+    with writer(home, cfg) as db:
+        scan(db, source, 10, 1)
+        run(db, home, cfg, 10, 2, 1, 0)
+    monkeypatch.setenv("ROBOTREADY_LAKE", str(home))
+    monkeypatch.setenv("ROBOTREADY_LOCAL_PREVIEW", "1")
+    url = "/v1/lake?region=" + region
+    params = dict(base_url="http://127.0.0.1", client=("127.0.0.1", 4444))
+    headers = {"x-robotready-local": "1"}
+    with TestClient(create_app(), **params) as client:
+        assert client.get(url).status_code == 404
+        assert client.get(url, headers=headers | {"host":"other.local"}).status_code == 404
+        assert client.get(url+"&west=32", headers=headers).json()["points"] == []
+        assert len(client.get(url, headers=headers).json()["points"]) == 1
+        item = client.get(url+"&image=1", headers=headers).json()
+        assert item["preview"] and "path" not in item and not item["routing_evidence"]
+        (source / "rights.json").unlink()
+        assert client.get(url, headers=headers).status_code == 503
+    monkeypatch.setenv("ROBOTREADY_PUBLIC_DEMO", "1")
+    with TestClient(create_app(), **params) as client:
+        assert client.get(url, headers=headers).status_code == 404

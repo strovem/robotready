@@ -3,7 +3,6 @@ import argparse
 import json
 import os
 from pathlib import Path
-import resource
 import shutil
 import subprocess
 import sys
@@ -76,6 +75,7 @@ def main(count):
                 for row in db.execute("SELECT observation FROM results"):
                     for model in json.loads(row[0])["models"]:
                         timings.setdefault(model["provider_name"], []).append(model["inference_time_ms"])
+        import resource
         rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
         print(json.dumps(dict(images=count, mode=mode, scan_s=scanned-start, work_s=end-scanned,
               completed_before_crash=completed, associations=matches, images_min=count*60/(end-start),

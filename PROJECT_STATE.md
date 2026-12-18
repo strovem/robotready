@@ -219,3 +219,5 @@ Append dated entries with milestone, files changed, commands executed, outcomes,
 - **2026-12-18 · feat(lake): inventory authorized snapshots and migrate a private indexed SQLite catalog** Three lake tests passed and CLI discovery refused pixel access without declaration.
 
 - **2026-12-18 · feat(lake): checkpoint CPU vision batches and review uncertain regional associations** 5 lake tests passed. Measured 9 licensed real, 100/1000/10000 synthetic inputs including two process kills.
+
+- **2026-12-18 · feat(studio): browse bounded private camera points and inspect associated observations** Six lake tests, typecheck/build and Chromium at 1440 and 390 px passed with 100 synthetic and nine real three-model photos.

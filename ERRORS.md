@@ -93,3 +93,5 @@ This file tracks runtime, tooling, network, or test issues encountered during au
 - **2026-12-18 · feat(lake): inventory authorized snapshots and migrate a private indexed SQLite catalog** Unsupported formats recorded as failures. No original files written.
 
 - **2026-12-18 · feat(lake): checkpoint CPU vision batches and review uncertain regional associations** Nine real photos lacked sufficient pose information for automatic association. No routing claims.
+
+- **2026-12-18 · feat(studio): browse bounded private camera points and inspect associated observations** Phone test exposed hidden filters after opening. Close the old panel before showing filters.

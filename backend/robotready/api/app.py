@@ -266,6 +266,10 @@ def create_app(
 
     app.add_middleware(RequestLimits, public=public)
     cities = atlas.catalog()
+    local_layer = bool(not public and os.getenv("ROBOTREADY_LAKE") and os.getenv("ROBOTREADY_LOCAL_PREVIEW") == "1")
+    if local_layer:
+        from .lake import register
+        register(app, Path(os.environ["ROBOTREADY_LAKE"]).resolve())
     builtins = load_available_datasets()
 
     builtin_catalog = {key: DatasetSummary.from_dataset(ds) for key, ds in builtins.items()}
@@ -311,7 +315,7 @@ def create_app(
         if len(segments) > 5000:
             raise HTTPException(422, "Daha küçük bir alan seçin (en fazla 5000 kesim).")
         refs = {e.id: e for e in ds.evidence}
-        return dict(dataset_id=dataset_id, profile_id=profile_id, synthetic=ds.is_synthetic,
+        return dict(dataset_id=dataset_id, profile_id=profile_id, synthetic=ds.is_synthetic, local_layer=local_layer,
                     attribution=ds.attribution, license=ds.license_id,
                     segments=[atlas.map_record(s, evaluate_segment(s, profile, evidence_by_id=refs))
                               for s in segments])

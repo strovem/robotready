@@ -1,0 +1,76 @@
+"""Opt-in private camera layer. No raw paths, writes or externally supplied DB paths."""
+import base64
+import json
+import re
+import sqlite3
+from contextlib import closing
+from pathlib import Path
+
+from fastapi import HTTPException, Request
+from robotready.lake.inventory import digest, permissions
+from robotready.lake.spatial import summary
+from robotready.providers.geo import atlas
+
+
+def register(app, home: Path):
+    def guard(request):
+        if (not request.client or request.client.host not in ("127.0.0.1", "::1")
+                or request.url.hostname not in ("localhost", "127.0.0.1", "::1")
+                or request.headers.get("x-robotready-local") != "1"
+                or request.headers.get("sec-fetch-site", "same-origin") != "same-origin"
+                or any(k in request.headers for k in ("forwarded", "x-forwarded-for", "cf-connecting-ip"))):
+            raise HTTPException(404)
+
+    @app.get("/v1/lake")
+    def read(request: Request, region: str, segment: str | None = None, image: int | None = None,
+             west: float = 25, east: float = 46, south: float = 35, north: float = 43):
+        guard(request)
+        if region not in atlas.catalog() or not -180 <= west < east <= 180 or not -90 <= south < north <= 90:
+            raise HTTPException(422)
+        path = home / "index.sqlite"
+        try:
+            with closing(sqlite3.connect(path.as_uri()+"?mode=ro", uri=True, timeout=1)) as db:
+                db.row_factory = sqlite3.Row
+                if db.execute("PRAGMA user_version").fetchone()[0] != 1:
+                    raise HTTPException(409)
+                cfg = json.loads(db.execute("SELECT document FROM config").fetchone()[0])
+                pipeline = cfg["pipeline"]
+                if (region != pipeline["region"] or pipeline["network"] != digest(atlas.ROOT/(region+".json"))
+                        or permissions(Path(cfg["source"])).model_dump() != cfg["rights"]):
+                    raise HTTPException(409)
+                if segment:
+                    return summary(db, segment)
+                if image is not None:
+                    row = db.execute("""SELECT sha,pose,candidates,segment,status,observation FROM images
+                        JOIN matches ON image=id JOIN results USING(sha) WHERE id=? AND state='done'""",
+                        (image,)).fetchone()
+                    if not row:
+                        raise HTTPException(404)
+                    sha = row["sha"]
+                    preview = None
+                    if cfg["rights"]["previews"] and re.fullmatch("[0-9a-f]{64}", sha):
+                        file = home / "thumbnails" / sha[:2] / (sha+".jpg")
+                        if file.resolve() == file and file.is_file() and file.stat().st_size <= 256000:
+                            preview = base64.b64encode(file.read_bytes()).decode()
+                    obs = json.loads(row["observation"])
+                    return dict(id=image, preview=preview, status=row["status"], segment=row["segment"],
+                                candidates=json.loads(row["candidates"]), pose=json.loads(row["pose"]),
+                                obstacles=obs["obstacles"], surfaces=obs["surfaces"],
+                                models=[dict(id=m["model_id"], revision=m["model_revision"],
+                                             classes=m["detected_classes"], boxes=m["boxes"],
+                                             note=m["uncertainty_note"]) for m in obs["models"]],
+                                routing_evidence=False)
+                # Drive the join from R-tree, never sort/materialize the entire viewport.
+                rows = db.execute("""SELECT i.id,i.pose,m.status FROM locations l
+                    CROSS JOIN images i ON i.id=l.id CROSS JOIN matches m ON m.image=i.id
+                    WHERE l.east>=? AND l.west<=? AND l.north>=? AND l.south<=?
+                    AND i.state='done' AND json_extract(i.pose,'$.lat') BETWEEN ? AND ?
+                    AND json_extract(i.pose,'$.lon') BETWEEN ? AND ? LIMIT 101""",
+                    (west, east, south, north, south, north, west, east)).fetchall()
+                points = []
+                for row in rows[:100]:
+                    pose = json.loads(row["pose"])
+                    points.append(dict(id=row["id"], lat=pose["lat"], lon=pose["lon"], status=row["status"]))
+                return dict(points=points, truncated=len(rows)>100)
+        except (sqlite3.Error, OSError, ValueError, KeyError, TypeError, OverflowError):
+            raise HTTPException(503, "Local index unavailable") from None
