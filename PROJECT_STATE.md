@@ -229,3 +229,5 @@ Append dated entries with milestone, files changed, commands executed, outcomes,
 - **2026-12-18 · feat(lake): preflight Turkish image manifests and quarantine conflicting GPS observations** 192 Python tests including real models and 4 web tests passed. Studio and map Chromium with and without weights, plus synthetic lake desktop/mobile-width flows passed.
 
 - **2026-12-18 · feat(geo): explain ambiguous camera matches and guard parallel paths and region boundaries** 204 backend and four web tests passed. Chromium verified model and no-model Studio plus local previews on both screen sizes. See docs/FOUNDATION.md for 100k image restart and million-position viewport results.
+
+- **2026-12-18 · feat(lake): inspect full-sphere panoramas as six independent perspective views** 207 backend and four web tests passed. Chromium map and Studio passed with and without models. Synthetic panorama selector passed at 1440 and 390 px.

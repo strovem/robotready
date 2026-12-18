@@ -130,3 +130,5 @@ This file records autonomous architectural, data-governance, and implementation 
 - **2026-12-18 · feat(lake): preflight Turkish image manifests and quarantine conflicting GPS observations** Allowlisted metadata aliases and bounded anonymous diagnostics. Keep existing review for provenance-only changes. Never auto-swap coordinates.
 
 - **2026-12-18 · feat(geo): explain ambiguous camera matches and guard parallel paths and region boundaries** Expand nearby search to cover the full competing-edge margin. Rematch stored poses in batches and preserve manual choices.
+
+- **2026-12-18 · feat(lake): inspect full-sphere panoramas as six independent perspective views** Opt-in equirectangular mode, six overlapping horizon views with relative yaw. Keep automatic geographic assignment off for panoramas.

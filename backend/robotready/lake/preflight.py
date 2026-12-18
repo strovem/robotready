@@ -7,7 +7,7 @@ from .manifests import ManifestError
 from .spatial import Region, reasons
 
 
-def preflight(root, metadata, region, limit):
+def preflight(root, metadata, region, limit, panorama=False):
     if not 1 <= limit <= 100:
         raise ValueError("Preflight accepts 1–100 images")
     report = dict(version=1, limit=limit, decision="blocked", issues=[])
@@ -21,7 +21,7 @@ def preflight(root, metadata, region, limit):
         report["issues"].append("unknown_region")
         return report
     west, south, east, north = pack["bbox"]
-    area = Region(region)
+    area = Region(region, panorama=panorama)
     stats = Counter()
     flags = Counter()
 
@@ -31,6 +31,10 @@ def preflight(root, metadata, region, limit):
     def check(_key, _sha, meta, pose, error):
         if error:
             return
+        if meta["width"] == 2*meta["height"] and meta["orientation"] not in (5, 6, 7, 8):
+            stats["ratio_2_to_1"] += 1
+        elif panorama:
+            stats["invalid_panorama"] += 1
         if pose.lon is None:
             if not meta.get("location_conflict"):
                 stats["no_position"] += 1
@@ -45,7 +49,7 @@ def preflight(root, metadata, region, limit):
         stats["missing_accuracy"] += int(pose.accuracy_m is None)
         stats["missing_date"] += int(pose.captured is None)
         status, _, candidates = area.associate(pose)
-        flags.update(reasons(pose, candidates, area.bounds))
+        flags.update(reasons(pose, candidates, area.bounds, panorama))
         stats[status] += 1
 
     try:
@@ -68,7 +72,11 @@ def preflight(root, metadata, region, limit):
         report["issues"].append("no_positions_in_pack")
     if counts.get("manifest_rows") and not counts.get("matched_rows"):
         report["issues"].append("no_manifest_paths_matched_sample")
+    if stats["invalid_panorama"]:
+        report["issues"].append("invalid_panorama")
     blocked = bool(report["issues"])
+    if not panorama and stats["ratio_2_to_1"]:
+        report["issues"].append("check_projection")
     for key in ("unreadable", "location_conflicts", "no_position", "outside_pack",
                 "possible_axis_swap", "ambiguous", "unmatched"):
         if counts.get(key) or stats[key]:

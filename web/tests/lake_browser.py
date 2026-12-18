@@ -20,14 +20,19 @@ def check(tmp):
     env = dict(os.environ, ROBOTREADY_LAKE=str(tmp / "lake"), ROBOTREADY_LOCAL_PREVIEW="1",
                ROBOTREADY_PUBLIC_DEMO="0")
     real = os.getenv("REAL_VISION") == "1"
-    count = 9 if real else 100
+    pano = not real and os.getenv("TEST_PANORAMA") == "1"
+    count = 9 if real else (1 if pano else 100)
     subprocess.run([PYTHON, "-c", "import sys; from pathlib import Path; from benchmark_lake import fixtures; "
                     "fixtures(Path(sys.argv[1]), int(sys.argv[2]))",
                     str(root), str(count)], cwd=ROOT / "scripts", check=True)
 
+    if pano:
+        subprocess.run([PYTHON, "-c", "from PIL import Image; Image.new('RGB',(1024,512)).save('0.png')"],
+                       cwd=root, check=True)
+
     def cli(action, *args):
         return subprocess.check_output([PYTHON, "-m", "robotready.lake", action,
-            "--source", str(root), "--mode", "research" if real else "off", *args],
+            "--source", str(root), "--mode", "research" if real else "off", *(["--panorama"] if pano else []), *args],
             cwd=ROOT / "backend", env=env, text=True).splitlines()
 
     cli("scan")
@@ -59,6 +64,11 @@ def check(tmp):
                 buttons = page.locator("#report button")
                 (buttons.first if real else buttons.filter(has_text="Elle eşleştirildi").first).click()
                 page.wait_for_function('document.querySelector("#report img")?.naturalWidth > 0')
+                if pano:
+                    page.select_option("#panorama-angle", "180")
+                    page.wait_for_function('document.querySelector("#report img")?.naturalWidth === 240')
+                    expect(page.locator("#panorama-angle")).to_have_value("180")
+                    expect(page.locator("#location-reasons")).to_contain_text("360°")
                 if real:
                     expect(page.locator("#report")).to_contain_text("Xenova/yolos-tiny")
                     expect(page.locator("#location-reasons")).to_contain_text("GPS hata payı bilinmiyor")

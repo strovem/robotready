@@ -24,7 +24,7 @@ def register(app, home: Path):
 
     @app.get("/v1/lake")
     def read(request: Request, region: str, segment: str | None = None, image: int | None = None,
-             west: float = 25, east: float = 46, south: float = 35, north: float = 43):
+             yaw: int | None = None, west: float = 25, east: float = 46, south: float = 35, north: float = 43):
         guard(request)
         if region not in atlas.catalog() or not -180 <= west < east <= 180 or not -90 <= south < north <= 90:
             raise HTTPException(422)
@@ -48,16 +48,23 @@ def register(app, home: Path):
                     if not row:
                         raise HTTPException(404)
                     sha = row["sha"]
+                    obs = json.loads(row["observation"])
+                    angles = [item["yaw"] for item in obs.get("views", [])]
+                    suffix = ""
+                    if yaw is not None:
+                        if yaw not in angles:
+                            raise HTTPException(422, "Unknown panorama angle")
+                        obs = obs["views"][angles.index(yaw)]
+                        suffix = f"-{yaw}"
                     preview = None
                     if cfg["rights"]["previews"] and re.fullmatch("[0-9a-f]{64}", sha):
-                        file = home / "thumbnails" / sha[:2] / (sha+".jpg")
+                        file = home / "thumbnails" / sha[:2] / (sha+suffix+".jpg")
                         if file.resolve() == file and file.is_file() and file.stat().st_size <= 256000:
                             preview = base64.b64encode(file.read_bytes()).decode()
-                    obs = json.loads(row["observation"])
                     candidates = json.loads(row["candidates"])
                     pose = Pose.model_validate_json(row["pose"])
-                    flags = reasons(pose, candidates, atlas.catalog()[region]["bbox"])
-                    return dict(id=image, preview=preview, status=row["status"], segment=row["segment"],
+                    flags = reasons(pose, candidates, atlas.catalog()[region]["bbox"], bool(angles))
+                    return dict(id=image, angles=angles, yaw=yaw, preview=preview, status=row["status"], segment=row["segment"],
                                 candidates=candidates, pose=pose.model_dump(mode="json"), review_reasons=flags,
                                 obstacles=obs["obstacles"], surfaces=obs["surfaces"],
                                 models=[dict(id=m["model_id"], revision=m["model_revision"],

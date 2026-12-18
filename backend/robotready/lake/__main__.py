@@ -14,6 +14,7 @@ def main():
     p.add_argument("--source", type=Path, required=True)
     p.add_argument("--home", type=Path, default=os.getenv("ROBOTREADY_LAKE"))
     p.add_argument("--metadata", type=Path, help="Private sidecar directory bound by source_root")
+    p.add_argument("--panorama", action="store_true", help="Full 2:1 equirectangular source only")
     p.add_argument("--device", choices=["cpu", "cuda"], default="cpu")
     p.add_argument("--region", default="osm_city_eskisehir")
     p.add_argument("--mode", choices=["off", "apache", "research"], default="off")
@@ -34,7 +35,7 @@ def main():
         try:
             root = a.source.resolve(strict=True)
             metadata = a.metadata.resolve(strict=True) if a.metadata else root
-            report = preflight(root, metadata, a.region, a.limit)
+            report = preflight(root, metadata, a.region, a.limit, a.panorama)
         except OSError:
             report = dict(version=1, decision="blocked", issues=["input_unavailable"])
         print(json.dumps(report))
@@ -50,7 +51,7 @@ def main():
     from .worker import scan, configuration, run
     from .spatial import Region, rematch, review
     home = a.home.resolve()
-    config = configuration(root, a.region, a.mode, metadata, a.device)
+    config = configuration(root, a.region, a.mode, metadata, a.device, a.panorama)
     if home == metadata or home in metadata.parents or metadata in home.parents:
         p.error("Metadata and output must be separate directories")
     setup(root, home)
@@ -68,7 +69,7 @@ def main():
         elif a.action == "backup":
             backup(db, home / "backup.sqlite")
         elif a.action == "rematch":
-            area = Region(a.region)
+            area = Region(a.region, panorama=a.panorama)
             try:
                 report.update(rematch(db, area, a.image or 1, a.limit, a.batch, home / "PAUSE"))
             finally:

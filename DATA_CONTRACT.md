@@ -82,3 +82,6 @@ Aggregate JSON keys version, limit, decision, issues and, for inspected samples,
 
 ### Association review reasons
 The private image response and preflight return review_reasons as a list of codes per camera and aggregate counts per sample respectively. The codes describe the automatic geographic comparison, not model confidence or the validity of a manual selection. No compatibility or routing inputs change.
+
+### Optional panorama observations
+The pipeline fingerprint includes panorama projection, field of view, output size and angular step. Each content result stores six independent views keyed by relative yaw. The overview contains no merged model cues. The private image response adds angles and yaw. Invalid requested angles return 422. Association remains ambiguous or unmatched until human review. Previews require explicit derivative rights.

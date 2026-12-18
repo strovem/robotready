@@ -98,3 +98,11 @@ The 11 generated geometry tests in backend/tests/test_association.py cover paral
 |1,000,000|3.429 / 12.865|2.561 / 3.329|2.491 / 6.720|
 
 These results do not establish throughput for a million photos. Repeat on actual storage with representative sizes after rights and sample review.
+
+## Full 360° images
+
+For a homogeneous sample of verified full-sphere 2:1 equirectangular images add --panorama to preflight, scan, run and all subsequent CLI operations on a fresh lake. The aspect ratio alone triggers a preflight hint, never an automatic projection choice. Preflight blocks non-2:1 images in this mode. The existing single-frame 32 MP decode cap applies. Ordinary photos keep the original configuration hash.
+
+The worker uses six overlapping 448×448 level perspective views with 80° fields of view and relative yaw 0, 60, 120, 180, 240 and 300 degrees clockwise from the image centre. It wraps across the horizontal seam and samples bilinearly. The input is resized to fit 1600 pixels before projection. This is a horizon band. Nadir and zenith are excluded. Obscured ground remains unknown. No world orientation, metric scale, curb clearance or robot access is inferred. A panoramic pose always abstains from automatic edge assignment. Manual links are camera context only. A single heading does not orient all six views.
+
+Per-view results stay separate to avoid summing duplicate detections or attributing opposing sidewalks to a single segment. Expect six provider calls per model per new image. Only save thumbnails when previews are authorized. GET /v1/lake with image returns relative angles and the overview. Passing yaw selects one view. Automatic observations cannot change scoring. Test geometry with pytest tests/test_panorama.py from backend and inspect the synthetic panorama with TEST_PANORAMA=1 python web/tests/lake_browser.py after a web build. REAL_VISION=1 exercises the three providers on a generated colour chart, not a labelled street benchmark.

@@ -9,6 +9,7 @@ from tempfile import NamedTemporaryFile
 from PIL import Image, ImageOps
 from .inventory import Pose, digest, inventory, permissions, FORMATS
 from .spatial import Region
+from .panorama import SPEC, perspectives
 from .store import index
 from robotready.providers.geo import atlas
 from robotready.providers.vision.assets import SHA256
@@ -18,7 +19,7 @@ from robotready.providers.vision.detector import Detector
 from robotready.providers.vision.segformer_onnx import MODEL_REVISION, SegFormerONNXProvider
 
 
-def configuration(source, region, mode, metadata=None, device="cpu"):
+def configuration(source, region, mode, metadata=None, device="cpu", panorama=False):
     rights = permissions(source, metadata)
     if device == "cuda" and mode == "off":
         raise ValueError("Select an inference mode for CUDA")
@@ -29,6 +30,8 @@ def configuration(source, region, mode, metadata=None, device="cpu"):
     pipeline = dict(version=1, mode=mode, device=device, weights=SHA256 if mode != "off" else {},
                     revisions=[MODEL_REVISION, Detector.revision, DepthProvider.revision],
                     region=region, network=digest(atlas.ROOT / (region+".json")))
+    if panorama:
+        pipeline["panorama"] = SPEC
     return dict(source=str(source), metadata=str(metadata or source), rights=rights.model_dump(), pipeline=pipeline,
                 hash=sha256(json.dumps(pipeline, sort_keys=True).encode()).hexdigest())
 
@@ -57,20 +60,13 @@ def save(home, directory, sha, data):
     Path(f.name).replace(folder / (sha + ".jpg"))
 
 
-def process(home, config, row, providers):
-    root = Path(config["source"])
-    path = root / row["path"]
-    if path.resolve() != path or digest(path) != row["sha"]:
-        raise ValueError("Reindex changed input")
-    with Image.open(path, formats=FORMATS) as im:
-        if im.width * im.height > 32_000_000:
-            raise ValueError("Image too large")
-        im.thumbnail((1600, 1600))
-        image = ImageOps.exif_transpose(im).convert("RGB")
-    image.info.clear()
+def encoded(image):
     output = BytesIO()
     image.save(output, format="JPEG", quality=88)
-    raw = output.getvalue()
+    return output.getvalue()
+
+
+def observe(raw, providers):
     result = dict(models=[], surfaces=[], obstacles=[], metric=None)
     if providers:
         result_set = combine(raw, providers, providers.__contains__)
@@ -79,6 +75,32 @@ def process(home, config, row, providers):
         result.update(surfaces=result_set.surface_cues, obstacles=result_set.obstacle_cues,
                       models=[m.model_dump(mode="json", exclude={"overlay_png", "derived_evidence"})
                               for m in result_set.results.values()])
+    return result
+
+
+def process(home, config, row, providers):
+    root = Path(config["source"])
+    path = root / row["path"]
+    if path.resolve() != path or digest(path) != row["sha"]:
+        raise ValueError("Reindex changed input")
+    with Image.open(path, formats=FORMATS) as im:
+        if im.width * im.height > 32_000_000:
+            raise ValueError("Image too large")
+        if "panorama" in config["pipeline"] and im.width != 2*im.height:
+            raise ValueError("Expected full panorama")
+        im.thumbnail((1600, 1600))
+        image = ImageOps.exif_transpose(im).convert("RGB")
+    image.info.clear()
+    raw = encoded(image)
+    if "panorama" in config["pipeline"]:
+        result = dict(models=[], surfaces=[], obstacles=[], metric=None, views=[])
+        for yaw, view in perspectives(image):
+            result["views"].append(dict(yaw=yaw, **observe(encoded(view), providers)))
+            if config["rights"]["previews"]:
+                view.thumbnail((240, 240))
+                save(home, "thumbnails", row["sha"] + "-" + str(yaw), encoded(view))
+    else:
+        result = observe(raw, providers)
     if config["rights"]["previews"]:
         save(home, "optimized", row["sha"], raw)
         image.thumbnail((320, 320))
@@ -96,7 +118,7 @@ def run(db, home, config, limit, batch, workers, retries):
         providers["real"] = SegFormerONNXProvider(device=device)
     if not all(p.is_available() for p in providers.values()):
         raise RuntimeError("Required weights or execution provider unavailable. Queue preserved.")
-    region = Region(config["pipeline"]["region"])
+    region = Region(config["pipeline"]["region"], panorama="panorama" in config["pipeline"])
     done = 0
     with ThreadPoolExecutor(workers) as pool:
         while done < limit and not (home / "PAUSE").exists():

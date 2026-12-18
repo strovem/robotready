@@ -52,3 +52,15 @@ Koordinat dosyası CSV, TSV, JSON veya JSONL olabilir. Başlıkları tanınmayan
     python -m robotready.lake rematch @ayar
 
 İşlem var olan görüntü sonuçlarını kullanır. Elle seçilen ve elle kaldırılan bağlantılar korunur. next_image sayısal bir değerse bir sonraki sayfa için örneğin `python -m robotready.lake rematch @ayar --image 101` kullanın. 101 yerine çıktıda verilen değeri yazın. next_image boş olduğunda tarama tamamlanmıştır. PAUSE dosyası varsa işlem bekler. Fotoğraf veya koordinat dosyası değiştiyse önce scan ve run işlemleriyle güncelleyin.
+
+## 360° sokak fotoğrafları
+
+Görüntüler tam küresel, 2:1 oranlı eşdikdörtgensel panorama ise ayrı bir örnek klasörü ve yeni sonuç dizini kullanın. Örnek ayarlar ve izinler için yukarıdaki adımları uygulayın.
+
+    $env:ROBOTREADY_LAKE = "D:/Sonuc360"
+    $ayar = @("--source", "D:/Ornek360", "--metadata", "D:/Belge360", "--limit", "5", "--panorama")
+    python -m robotready.lake preflight @ayar
+
+İzin ve bölgeyi kontrol ettikten sonra aynı ayarlarla scan ve run adımlarını çalıştırın. İzin dosyasındaki source_root görüntü klasörüyle aynı olmalı. Normal fotoğrafları ayrı işleyin. check_projection uyarısı yalnızca en-boy oranını bildirir. invalid_panorama durumunda dosyanın biçimini ve dönüşünü kontrol edin.
+
+Haritada kamera noktasını açıp **360° bakış açısı** menüsünden bir yön seçin. 0° panoramanın ortası, 180° sağ ve sol kenarların birleştiği yöndür. Açılar pusula yönü değildir. Aynı nesne komşu açılarda tekrar görünebilir. Otomatik kesim ataması yapılmaz. Bulanık veya görünmeyen alanlardan genişlik ve bordür yüksekliği çıkarılmaz.

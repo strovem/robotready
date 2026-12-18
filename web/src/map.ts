@@ -1390,6 +1390,7 @@ async function init() {
 
 type Camera = { id: number; lat: number; lon: number; status: string };
 const reviewLabels: Record<string, string> = {
+  panorama: "360° çekim birden çok yolu kapsayabilir. Tek bir kesime otomatik bağlanmaz.",
   missing_position: "Konum bilgisi eksik.",
   outside_pack: "Kamera seçili bölgenin dışında.",
   no_nearby_edge: "Arama alanında yaya kesimi yok.",
@@ -1406,6 +1407,8 @@ const reviewLabels: Record<string, string> = {
   side_conflict: "Kaldırım tarafı ile görüntü kaydı uyuşmuyor.",
 };
 type View = {
+  angles: number[];
+  yaw: number | null;
   review_reasons: string[];
   segment: string | null;
   preview: string | null;
@@ -1425,12 +1428,24 @@ function lake<T>(query: Record<string,string>) {
   const params = new URLSearchParams({region: dataset, ...query});
   return requestJson<T>("/v1/lake?" + params, {headers: {"X-RobotReady-Local": "1"}});
 }
-async function cameraView(id: number) {
+async function cameraView(id: number, yaw?: number) {
   open("lake", "Yerel görüntü · " + id);
   const token = inspection, out = $("report");
   try {
-    const view = await lake<View>({image: String(id)});
+    const view = await lake<View>({image: String(id), ...(yaw == null ? {} : {yaw: String(yaw)})});
     if (token !== inspection) return;
+    if (view.angles?.length) {
+      const label = add(out, "label", "360° bakış açısı");
+      const angle = add(label, "select", "") as HTMLSelectElement;
+      angle.id = "panorama-angle";
+      angle.add(new Option("Panorama · tüm yönler", ""));
+      for (const a of view.angles) angle.add(new Option(a + "°", String(a)));
+      angle.value = String(view.yaw ?? "");
+      angle.onchange = () => void cameraView(id, angle.value ? Number(angle.value) : undefined);
+      if (yaw != null) angle.focus();
+      add(out, "small", "0° görüntünün ortasıdır. Açılar sağa doğru artar. Kuzey yönü bilinmiyor.");
+      if (view.yaw == null) add(out, "p", "Yön bazındaki bulguları görmek için bir açı seçin.");
+    }
     if (view.preview) {
       const img = add(out, "img", "") as HTMLImageElement;
       img.alt = "Yerel kamera önizlemesi";
@@ -1446,7 +1461,8 @@ async function cameraView(id: number) {
       for (const flag of view.review_reasons)
         add(flags, "li", reviewLabels[flag] ?? "Konumu elle inceleyin.");
     }
-    table(out, {"Çekim": view.pose.captured, "GPS hatası (m)": view.pose.accuracy_m,
+    table(out, {"Çekim": view.pose.captured, "GPS hatası (m)": view.pose.accuracy_m});
+    if (!view.angles?.length || view.yaw != null) table(out, {
       "Yüzey ipuçları": view.surfaces.join(", ") || null,
       "Olası engeller": view.obstacles.join(", ") || null});
     for (const m of view.models) add(out, "small", m.id + " · " + m.note);

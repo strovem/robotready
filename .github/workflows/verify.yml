@@ -45,3 +45,4 @@ jobs:
           curl --retry 10 --retry-connrefused --fail http://127.0.0.1:8765/health
           python web/tests/browser.py
       - run: python web/tests/lake_browser.py
+      - run: TEST_PANORAMA=1 REAL_VISION= python web/tests/lake_browser.py

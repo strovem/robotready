@@ -15,7 +15,7 @@ def inside(pose, bounds):
     return pose.lon is not None and w <= pose.lon <= e and s <= pose.lat <= n
 
 
-def reasons(pose, candidates, bounds):
+def reasons(pose, candidates, bounds, panorama=False):
     """Independent review flags, shared by the worker, preflight and private inspector."""
     if pose.lon is None:
         return ["missing_position"]
@@ -25,7 +25,7 @@ def reasons(pose, candidates, bounds):
         return ["no_nearby_edge"]
     best = candidates[0]
     accuracy = pose.accuracy_m
-    flags = []
+    flags = ["panorama"] if panorama else []
     if accuracy is None:
         flags.append("missing_accuracy")
     else:
@@ -53,7 +53,8 @@ def reasons(pose, candidates, bounds):
 
 
 class Region:
-    def __init__(self, key):
+    def __init__(self, key, panorama=False):
+        self.panorama = panorama
         self.bounds = atlas.catalog()[key]["bbox"]
         dataset = atlas.load_city(key)
         self.index = AreaIndex(dataset)
@@ -87,7 +88,7 @@ class Region:
             item.update(angle_deg=delta, junction=bool({edge.from_node, edge.to_node} & self.junctions),
                         side_conflict=bool(pose.side and side in ("left", "right") and pose.side != side),
                         centerline=tags.get("highway") not in ("footway", "path", "pedestrian", "steps"))
-        if reasons(pose, candidates, self.bounds):
+        if reasons(pose, candidates, self.bounds, self.panorama):
             return "ambiguous", None, candidates
         return "candidate", candidates[0]["segment_id"], candidates
 
