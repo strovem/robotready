@@ -13,3 +13,38 @@ Supported optional sidecars in that same snapshot are coordinates.csv (header), 
     {"path":"day1/001.jpg","lon":30.52,"lat":39.77,"accuracy_m":7,"heading":90,"captured":"2025-01-30T12:00:00+03:00"}
 
 Coordinates in the manifest take precedence over EXIF as a complete pose. Heading is true north clockwise in degrees. Optional pitch in degrees, left/right side relative to directed geometry. EXIF times without offset are retained as metadata only. No raw copies. Unsupported/corrupt inputs remain failed. The limit is a prefix of the directory traversal, not a representative sample. A full inventory streams paths and hashes, but does decode every authorized image within the limit to detect corruption.
+
+## From sample to observations
+
+From backend on any platform substitute absolute paths. On PowerShell set $env:ROBOTREADY_LAKE to the private output path or pass --home explicitly. Example below uses a POSIX shell.
+
+    export ROBOTREADY_LAKE=/private/derived/sample-v1
+    python -m robotready.lake scan --source /private/sample --limit 100
+    python -m robotready.lake run --source /private/sample --limit 100 --workers 1 --batch 16
+    python -m robotready.lake status --source /private/sample
+    python -m robotready.lake candidates --source /private/sample --limit 10
+    python -m robotready.lake review --source /private/sample --image 1 --segment OSM_W_28117036_0 --cue obstacle
+    python -m robotready.lake backup --source /private/sample
+
+Use an actual listed candidate for that image, or clear instead of a segment ID. A reviewer may mark obstacle or clear_view (visible scene only). No clearance assertion. Page candidates with --image as inclusive starting ID. A 20-record per-segment window flags opposing reviewer cues. Repeated SHA values count once in the window. Dates older than 365 days or in the future are flagged for review, missing dates stay unknown. Diagnostic thresholds are experimental, never probabilities.
+
+Choose --region osm_city_eskisehir or another installed pack. --mode off (default) generates thumbnails when authorized, no neural inference. Use --mode apache for detector and relative depth or --mode research for all three including non-commercial SegFormer. Requires inference permission, installed weights and CPU runtime. Supply the same region, mode and source on every command. Pipeline version, weight fingerprints, revisions and regional file hash bind the output directory. Use a fresh directory on incompatible changes. Output is private, strip EXIF before previews, no face or plate blurring. Never redistribute without review.
+
+Run limits count attempts including retries. Set --retries 0–5. Place an empty PAUSE file inside the lake to stop after a batch. Remove PAUSE and rerun run to resume. Interrupted running jobs return to pending under the next exclusive writer. Use retry for exhausted worker jobs after remediation. Rescan to detect repaired source files. Scan rehashes the selected prefix and retains absent records, so use a new lake for removals, permission changes or a different snapshot. Duplicates share model outputs but retain individual poses. Limit workers to available decode memory (up to 32 MP per input plus runtime), use small batches. A backup is an online validated database snapshot named backup.sqlite, never overwritten. For disaster recovery preserve the rights, source, optimized and thumbnail trees separately. With Studio and workers stopped restore backup.sqlite as index.sqlite in a fresh directory with matching derivatives, then run status and resume. Do not reuse old WAL files.
+
+## Association
+
+The existing OSM importer and AreaIndex build one bounded regional graph. A local tangent-plane projection refines WGS84 R-tree hits within 25–100 m. Up to ten nearest candidates are retained. Require known accuracy up to 10 m, distance within accuracy + 2 m, heading within 35° of the undirected edge, no competing line inside an additional 2× error + 1 m, no known side contradiction, steep pitch, junction endpoint or proxy centerline for an automatic candidate. Even that candidate is a camera association, never the object location. Manual review is independent of class scores and never modifies deterministic compatibility. Missing or outside locations remain unmatched. No calibrated match accuracy without ground truth.
+
+## Reproducible gates
+
+Run python scripts/benchmark_lake.py --count N from repo with the backend environment, each in a fresh process. Linux x86-64 Python 3.12.14, two workers, batch 32, local scratch. Measurements include scan, optimization, association and restart where applicable. RSS is process high-water mark (parent only), disk logical derived bytes after close, query mean over 100 warm segment summaries with artificial membership. Fixtures generated outside timing. Model timing includes provider-reported latency under concurrency.
+
+|Sample|Scan + work s|Images/min|RSS MiB|Derived bytes|Mean SQL + summary ms|
+|---|---:|---:|---:|---:|---:|
+|100 synthetic|0.11 + 0.40|11687|67.3|350634|0.132|
+|9 licensed Commons|0.20 + 18.09|29.5|1322.8|2418617|0.564|
+|1000 synthetic|0.35 + 2.12|24300|68.6|2987244|0.109|
+|10000 synthetic|4.22 + 15.97|29712|71.6|29671768|0.125|
+
+Synthetic 80×60 PNG fixtures deliberately cluster near parallel paths, models off. Both larger runs forcibly terminated a child process during a claimed batch after 32 committed completions. Exactly N−32 jobs resumed. Real CPU research sample uses SHA-checked images with attribution in web/src/atlas/commons/CREDITS.md. Mean SegFormer 743 ms, YOLOS 969 ms, relative depth 1092 ms. Every sample association was ambiguous (zero unmatched, zero accepted). No labelled matching accuracy, no throughput extrapolation to real archives. Repeat with representative authorized geographic strata before scaling.

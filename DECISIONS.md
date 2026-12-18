@@ -118,3 +118,5 @@ This file records autonomous architectural, data-governance, and implementation 
 - **2026-12-18 · docs(foundation): audit map runtime and compare spatial storage and rendering stacks** Keep local SQLite and bounded regional indices.
 
 - **2026-12-18 · feat(lake): inventory authorized snapshots and migrate a private indexed SQLite catalog** Temporary on-disk sidecar index and separate immutable input. SQLite user_version 1.
+
+- **2026-12-18 · feat(lake): checkpoint CPU vision batches and review uncertain regional associations** Content hash cache, one writer per immutable pipeline namespace, conservative parallel and intersection policy.

@@ -2,6 +2,7 @@
 import argparse
 import json
 import os
+from time import perf_counter
 from pathlib import Path
 
 from .inventory import inventory
@@ -9,13 +10,62 @@ from .inventory import inventory
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("action", choices=["discover"])
+    p.add_argument("action", choices="discover scan run status review candidates backup retry".split())
     p.add_argument("--source", type=Path, required=True)
+    p.add_argument("--home", type=Path, default=os.getenv("ROBOTREADY_LAKE"))
+    p.add_argument("--region", default="osm_city_eskisehir")
+    p.add_argument("--mode", choices=["off", "apache", "research"], default="off")
     p.add_argument("--limit", type=int, default=100)
-    args = p.parse_args()
-    if args.limit < 1:
-        p.error("Positive sample size required")
-    print(json.dumps(inventory(args.source.resolve(), limit=args.limit), ensure_ascii=False))
+    p.add_argument("--batch", type=int, default=16)
+    p.add_argument("--workers", type=int, default=1)
+    p.add_argument("--retries", type=int, default=1)
+    p.add_argument("--image", type=int)
+    p.add_argument("--segment")
+    p.add_argument("--cue", choices=["clear_view", "obstacle"])
+    a = p.parse_args()
+    if a.limit < 1 or not 1 <= a.workers <= 8 or not 1 <= a.batch <= 128 or not 0 <= a.retries <= 5:
+        p.error("Check limit, workers (1–8), batch (1–128), retries (0–5)")
+    root = a.source.resolve(strict=True)
+    if a.action == "discover":
+        print(json.dumps(inventory(root, limit=a.limit), ensure_ascii=False))
+        return
+    if not a.home:
+        p.error("Supply --home or ROBOTREADY_LAKE")
+    from .store import backup, setup, writer
+    from .worker import scan, configuration, run
+    from .spatial import review
+    home = a.home.resolve()
+    config = configuration(root, a.region, a.mode)
+    setup(root, home)
+    report = {}
+    start = perf_counter()
+    with writer(home, config) as db:
+        if a.action == "scan":
+            report = scan(db, root, a.limit, a.batch)
+        elif a.action == "run":
+            report["attempts"] = run(db, home, config, a.limit, a.batch, a.workers, a.retries)
+        elif a.action == "retry":
+            with db:
+                db.execute("""UPDATE images SET state='pending',attempts=0 WHERE id IN
+                    (SELECT id FROM images WHERE state='failed' AND attempts>0 LIMIT ?)""", (a.limit,))
+        elif a.action == "backup":
+            backup(db, home / "backup.sqlite")
+        elif a.action == "review":
+            if not a.segment or not a.image:
+                p.error("--image ID --segment ID (or clear) required")
+            review(db, a.image, None if a.segment == "clear" else a.segment, a.cue)
+        elif a.action == "candidates":
+            for row in db.execute("""SELECT image,path,status,segment,candidates FROM matches JOIN images
+                ON image=id WHERE image>=? ORDER BY image LIMIT ?""", (a.image or 1, a.limit)):
+                print(json.dumps(dict(row)))
+        report.update(states=dict(db.execute("SELECT state,count(*) FROM images GROUP BY state")),
+                      associations=dict(db.execute("SELECT status,count(*) FROM matches GROUP BY status")),
+                      unique_results=db.execute("SELECT count(*) FROM results").fetchone()[0],
+                      seconds=round(perf_counter()-start, 4))
+        with db:
+            db.execute("INSERT INTO events(action,detail) VALUES (?,?)",
+                       (a.action, json.dumps(report["states"])))
+    print(json.dumps(report, ensure_ascii=False))
 
 
 if __name__ == "__main__":

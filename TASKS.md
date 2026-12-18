@@ -142,3 +142,5 @@ Check off only when acceptance tests have actually run. If a gate cannot pass, m
 - **2026-12-18 · docs(foundation): audit map runtime and compare spatial storage and rendering stacks** Next gate is permission-aware inventory and resumable jobs.
 
 - **2026-12-18 · feat(lake): inventory authorized snapshots and migrate a private indexed SQLite catalog** Inventory and backup foundation in docs/FOUNDATION.md. Next process bounded batches.
+
+- **2026-12-18 · feat(lake): checkpoint CPU vision batches and review uncertain regional associations** Next show limited private previews and unresolved observations in Studio.

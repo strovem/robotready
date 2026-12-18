@@ -91,3 +91,5 @@ This file tracks runtime, tooling, network, or test issues encountered during au
 - **2026-12-18 · docs(foundation): audit map runtime and compare spatial storage and rendering stacks** No mounted authorized user archive identified. Test only with controlled fixtures.
 
 - **2026-12-18 · feat(lake): inventory authorized snapshots and migrate a private indexed SQLite catalog** Unsupported formats recorded as failures. No original files written.
+
+- **2026-12-18 · feat(lake): checkpoint CPU vision batches and review uncertain regional associations** Nine real photos lacked sufficient pose information for automatic association. No routing claims.

@@ -52,3 +52,49 @@ def test_invalid_coordinates(source):
     (source / "coordinates.json").write_text('[{"path":"x.png","lat":91,"lon":30}]')
     with pytest.raises(ValueError):
         inventory(source)
+
+
+def test_pipeline(source, tmp_path):
+    from robotready.lake.worker import configuration, scan, run
+    from robotready.lake.spatial import review, summary
+    home = tmp_path / "lake"
+    setup(source, home)
+    (source / "y.png").write_bytes((source / "x.png").read_bytes())
+    (source / "coordinates.jsonl").write_text(
+        '{"path":"x.png","lat":39.7841852,"lon":30.503238,"captured":"2010-01-01T00:00:00Z"}\n')
+    region = "osm_city_eskisehir"
+    with pytest.raises(PermissionError):
+        configuration(source, region, "apache")
+    config = configuration(source, region, "off")
+    with writer(home, config) as db:
+        scan(db, source, 10, 1)
+        pause = home / "PAUSE"
+        pause.touch()
+        assert run(db, home, config, 10, 2, 2, 0) == 0
+        pause.unlink()
+        assert run(db, home, config, 10, 2, 2, 0) == 2
+        assert db.execute("SELECT count(*) FROM results").fetchone()[0] == 1
+        scan(db, source, 10, 1)
+        assert run(db, home, config, 10, 2, 2, 0) == 0
+        rows = db.execute("SELECT * FROM matches ORDER BY status").fetchall()
+        assert [r["status"] for r in rows] == ["ambiguous", "unmatched"]
+        x = rows[0]["image"]
+        with pytest.raises(ValueError):
+            review(db, x, "missing", None)
+        review(db, x, "OSM_W_28117036_0", "obstacle")
+        data = summary(db, "OSM_W_28117036_0")
+        assert data["items"][0]["stale"] and not data["routing_evidence"]
+        review(db, x, None, None)
+        assert not summary(db, "OSM_W_28117036_0")["items"]
+
+
+def test_retry(source, tmp_path):
+    from robotready.lake.worker import configuration, scan, run
+    home = tmp_path / "lake"
+    setup(source, home)
+    config = configuration(source, "osm_city_eskisehir", "off")
+    with writer(home, config) as db:
+        scan(db, source, 10, 1)
+        (source / "x.png").write_bytes(b"changed")
+        assert run(db, home, config, 10, 2, 1, 1) == 2
+        assert db.execute("SELECT state FROM images").fetchone()[0] == "failed"
