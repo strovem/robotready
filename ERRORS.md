@@ -123,3 +123,5 @@ This file tracks runtime, tooling, network, or test issues encountered during au
 - **2026-12-18 · feat(map): review unlinked sidewalk cues by camera and panorama angle** Legacy lakes need a bounded sidewalks backfill. No private images processed. Unlinked cues do not establish a missing sidewalk, clearance or traversability.
 
 - **2026-12-18 · feat(map): preview local filename coverage and nearby camera candidates** The first direct pin test timed out on exact RGB comparison. Allow small canvas rounding differences and assert the inspector opens. Native Windows picker and actual archive traversal remain untested. Dense windows can omit neighbors.
+
+- **2026-12-18 · feat(map): show offline regional streets beyond pilot limits and zoom numbered camera clusters** The former backdrop left the map blank outside a pilot. Restored the selected-area label after a regression. Offline tests switch zoom to bypass cached raster images. No live tile SLA, Windows shell test or city-wide routing claim.

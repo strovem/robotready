@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
 import {
+  existsSync,
   readFileSync,
   writeFileSync,
   cpSync,
@@ -32,6 +33,12 @@ try {
       recursive: true,
     });
   copy("src/atlas", "atlas");
+  // A source build without the optional regional extract stays usable offline.
+  if (!existsSync(resolve(stage, "assets/atlas/streets/index.json"))) {
+    writeFileSync(resolve(stage, "assets/streets.json"), '{"version":1,"cells":[]}');
+  } else {
+    copy("src/atlas/streets/index.json", "streets.json");
+  }
   for (const ext of ["css", "js"])
     copy("node_modules/leaflet/dist/leaflet." + ext, "leaflet." + ext);
   for (const pkg of [

@@ -24,7 +24,7 @@ def git(*args):
     return subprocess.check_output(["git", *args], cwd=ROOT)
 
 
-def build(output: Path):
+def build(output: Path, streets_pbf: Path | None = None):
     revision = git("rev-parse", "HEAD").decode().strip()
     tag = revision[:7]
     output.mkdir(parents=True, exist_ok=True)
@@ -39,6 +39,9 @@ def build(output: Path):
                 validate(path)
             source.extractall(staging)
 
+        if streets_pbf:
+            from map_streets import build as build_streets
+            build_streets(streets_pbf, staging / "web/src/atlas/streets")
         npm = "npm.cmd" if os.name == "nt" else "npm"
         for command in (["ci", "--ignore-scripts", "--no-audit", "--no-fund"],
                         ["run", "typecheck"], ["run", "build"], ["test"]):
@@ -74,4 +77,6 @@ def build(output: Path):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("output", type=Path)
-    build(parser.parse_args().output.resolve())
+    parser.add_argument("--streets-pbf", type=Path, help="Public regional OSM extract for display only")
+    args = parser.parse_args()
+    build(args.output.resolve(), args.streets_pbf)

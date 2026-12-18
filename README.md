@@ -19,6 +19,8 @@
 
 ## Türkiye haritası
 
+**Pilot dışındaki sokaklar** · Bölgesel yol altlığı içeren pakette **Eskişehir geneline git** seçeneğiyle çevrimdışı gezinin. Pembe dairelerdeki sayı farklı çekim konumlarının adedidir. Kümeye tıklayarak yakınlaşın. Robot renkleri ve rotalar seçili pilotla sınırlı kalır. Diğer şehirlerde **Çevrimiçi sokak haritası** seçeneğini açabilirsiniz. Bu seçenek görüntülenen bölgeyi ve IP adresinizi OpenStreetMap sunucusuna iletir. [Kurulum ve bölgesel veri üretimi](MAP_FIRST.md#regional-street-background).
+
 **Street View ile ön inceleme** — Haritada bir yaya kesimine tıklayın. **Google Street View ile incele** bölümünde iki uçtan birini veya orta noktayı açın. Yalnızca bağlantıya tıkladığınızda o noktanın koordinatları Google’a iletilir. [Maps URLs](https://developers.google.com/maps/documentation/urls/get-started) için API anahtarı gerekmez.
 
 Google en yakın panoramayı seçer. Çekim yoksa veya yanlış sokak, iç mekân ya da karşı kaldırım görünüyorsa kesimi değerlendirmeyin. Çekim tarihini ve kavşakları kontrol edin. Rampa, daralma veya park edilmiş araçlar nerede ölçüm gerekebileceğini gösterebilir. Görüntüden net genişlik, eğim veya basamak yüksekliği doğrulanamaz. Studio görüntüleri indirmez, analiz etmez ve kararları değiştirmez. [Google kullanım kuralları](https://about.google/brand-resource-center/products-and-services/geo-guidelines) uyarınca Street View ekran görüntülerini fotoğraf analizine yüklemeyin veya bunlardan harita verisi üretmeyin.

@@ -67,9 +67,21 @@ def verify(archive: Path):
                     raise ValueError("Dashboard not present")
                 if b"/assets/map.js" not in get("") or b"main.js" not in get("studio"):
                     raise ValueError("Map or lab missing")
-                for asset in ("atlas/tr.json", "atlas/terrain.webp", "map.js", "leaflet.js"):
+                for asset in ("streets.js", "inventory.js", "atlas/tr.json", "atlas/terrain.webp", "map.js", "leaflet.js"):
                     if not get("assets/" + asset):
                         raise ValueError(asset)
+                manifest = json.loads(get("assets/streets.json"))
+                if manifest["version"] != 1:
+                    raise ValueError("Unexpected street layer version")
+                for key in manifest["cells"]:
+                    if not re.fullmatch(r"(2|8|20)-[0-9]+-[0-9]+", key):
+                        raise ValueError("Invalid street cell key")
+                    if not (root / "web/dist/assets/atlas/streets" / (key + ".json")).is_file():
+                        raise ValueError("Incomplete regional street layer")
+                if manifest["cells"]:
+                    first = manifest["cells"][0]
+                    if not json.loads(get(f"assets/atlas/streets/{first}.json")):
+                        raise ValueError("Empty street cell")
                 network = json.loads(get("v1/map/network?dataset_id=osm_city_eskisehir&profile_id=narrow_robot_v1"))
                 if len(network["segments"]) != 2839 or network["synthetic"]:
                     raise ValueError("Unexpected Eskişehir extract")

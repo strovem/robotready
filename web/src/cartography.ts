@@ -1,3 +1,4 @@
+import { streetLayer } from "./streets.js";
 import type * as Leaflet from "leaflet";
 declare const L: typeof Leaflet;
 export type XY = [number, number]; // Leaflet latitude, longitude
@@ -71,6 +72,7 @@ export function backdrop(
     const z = map.getZoom(),
       dark = document.body.classList.contains("dark");
     const local = !!pack && z >= 12;
+    const detailed = local || (streets.active() && z >= 11);
     const size = map.getSize(),
       ratio = Math.min(devicePixelRatio, 2);
     canvas.width = size.x * ratio;
@@ -82,10 +84,12 @@ export function backdrop(
     c.scale(ratio, ratio);
     c.lineJoin = "round";
     c.lineCap = "round";
-    map.getContainer().classList.toggle("local", local);
-    paper.setOpacity(local ? 0 : 1);
+    map.getContainer().classList.toggle("local", detailed);
+    paper.setOpacity(detailed || streets.online() ? 0 : 1);
     const taken: number[][] = [];
+    const named = new Set<string>();
     labels.clearLayers();
+    if (streets.online()) return;
     function label(pos: XY, name: string, kind: string, click?: () => void) {
       const { x, y } = map.latLngToContainerPoint(pos);
       const w =
@@ -93,6 +97,7 @@ export function backdrop(
           ? 82
           : name.length * (kind === "major" ? 4.4 : 3.6) + 8;
       if (
+        named.has(name) ||
         x < 0 ||
         x > size.x ||
         y < 0 ||
@@ -102,6 +107,7 @@ export function backdrop(
         )
       )
         return;
+      named.add(name);
       taken.push([x, y, w, kind === "pilot" ? 61 : 21]);
       labels.addLayer(
         pin(pos, name, kind === "pilot" ? kind : "label " + kind, click),
@@ -121,8 +127,8 @@ export function backdrop(
       c.lineWidth = width;
       c.stroke();
     }
-    if (!local) {
-      stroke(atlas.roads, dark ? "#655847" : "#dec591", z > 7 ? 1.25 : 0.66);
+    if (!detailed) {
+      if (!streets.active()) stroke(atlas.roads, dark ? "#655847" : "#dec591", z > 7 ? 1.25 : 0.66);
       stroke(atlas.lines, dark ? "#5f727f" : "#ffffff", 1.25);
       stroke(atlas.countries, dark ? "#879ba1" : "#a4aa9f", 1);
       stroke(atlas.lakes, "#8fbece", 0.9);
@@ -144,8 +150,9 @@ export function backdrop(
       label([42.8, 25.2], "BULGARİSTAN", "country");
       label([33.7, 44.2], "IRAK", "country");
       label([40, 23], "YUNANİSTAN", "country");
-      return;
     }
+    if (streets.active()) streets.paint(c, dark, label);
+    if (!local) return;
     const groups: Record<string, XY[][]> = {};
     const bounds = map.getBounds().pad(0.35);
     for (const [k, pts] of pack!.lines) {
@@ -173,7 +180,7 @@ export function backdrop(
         label(pt, n, "street");
     }
   }
-  map.on("moveend resize", draw);
+  const streets = streetLayer(map, draw);
   draw();
   return (data?: Context) => {
     pack = data;

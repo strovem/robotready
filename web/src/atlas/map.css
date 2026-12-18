@@ -657,3 +657,29 @@ dd {
 #panel #commons-preview{max-height:245px;object-fit:contain;border-radius:7px;margin:6px 0}
 #street-view div {display:flex;gap:12px;flex-wrap:wrap}
 #street-view a {color:inherit;padding:12px 0;font-weight:600}
+#metro {color:var(--accent);padding:8px 0 2px;font-weight:650}
+#street-status, #online-note {margin:2px 0 6px;font-size:11px}
+#online-label {font-size:12px}
+#inventory {margin-top:10px;border-top:1px solid var(--line);padding-top:5px}
+.file-cluster {
+  display:grid;
+  place-items:center;
+  color:#fff;
+  font-size:11px;
+  font-weight:700;
+  font-variant-numeric:tabular-nums;
+}
+.file-cluster span {
+  display:grid;
+  place-items:center;
+  min-width:32px;
+  height:32px;
+  padding:0 5px;
+  border-radius:18px;
+  background:#a32170ed;
+  border:2px solid white;
+  box-shadow:0 1px 5px #56134052;
+}
+.file-cluster:hover span, .file-cluster:focus-visible span {background:#74154d}
+.label.district-name span {font-size:12px;letter-spacing:.06em;color:#475563;font-weight:680}
+.dark .label.district-name span {color:#d3dfed}

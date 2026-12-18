@@ -2,7 +2,7 @@ import type * as Leaflet from "leaflet";
 import { ApiError, requestJson } from "./api.js";
 
 declare const L: typeof Leaflet;
-type Position = { id: number | null; lon: number; lat: number; files: number };
+type Position = { id: number | null; lon: number; lat: number; files: number; bounds?: [number, number, number, number] };
 type Point = Position & { locations: number };
 type Snapshot = {
   version: number; failed: boolean; interval: number; scanned_at: string;
@@ -48,7 +48,10 @@ export function setupInventory(map: Leaflet.Map, controls: Controls) {
     if (!p.id) {
       controls.dismiss();
       controls.hideFilters();
-      controls.focus([p.lat, p.lon], Math.min(19, map.getZoom() + 2));
+      if (p.bounds && map.getZoom() < 16) {
+        const [w, s, e, n] = p.bounds;
+        controls.fit([[s, w], [n, e]]);
+      } else controls.focus([p.lat, p.lon], Math.min(19, map.getZoom() + 2));
       return;
     }
     const current = controls.show("Yakın çekim adayları");
@@ -109,7 +112,16 @@ export function setupInventory(map: Leaflet.Map, controls: Controls) {
       };
       for (const p of data.points) {
         const label = (p.id ? location(p) : fmt(p.locations) + " konum") + " · " + fmt(p.files) + " dosya";
-        L.circleMarker([p.lat, p.lon], {radius: p.id ? 6 : 13, weight: 2, color: "#fff",
+        if (!p.id) {
+          const count = document.createElement("span");
+          count.textContent = fmt(p.locations);
+          L.marker([p.lat, p.lon], {
+            title: label, alt: label, riseOnHover: true,
+            icon: L.divIcon({className: "file-cluster", html: count, iconSize: [32, 32]}),
+          }).on("click", () => void inspect(p, data.version)).addTo(pins);
+          continue;
+        }
+        L.circleMarker([p.lat, p.lon], {radius: 6, weight: 2, color: "#fff",
           fillColor: "#bd3488", fillOpacity: 0.9, bubblingMouseEvents: false})
           .bindTooltip(label).on("click", () => void inspect(p, data.version)).addTo(pins);
       }

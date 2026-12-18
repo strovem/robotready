@@ -143,3 +143,12 @@ python -m robotready.coverage --source "D:/Panorama" --filename-order lat-lon --
 ```
 
 Bu aşamada fotoğraflar açılmaz, analiz kuyruğuna iş eklenmez. İndirme bitince kaynak ve izin bilgileriyle küçük bir örnek üzerinde ön kontrol yapın. Bütün arşivi doğrudan analize vermeyin.
+
+### Pilot sınırlarının dışında harita
+
+Yeni ZIP paketini ayrı bir klasöre çıkarın. Önceki sürüm açıksa kendi terminalinde Ctrl+C ile kapatın veya yeni terminalde çıkan farklı portu açın. Fotoğraf indiren uygulamayı kapatmanız gerekmez. Klasörü Dosya Gezgini'nde doğrudan `Kapsama-Baslat.cmd` simgesine bırakabilir veya çift tıklayıp seçebilirsiniz. Tarayıcı eski sayfayı gösteriyorsa Ctrl+F5 ile yenileyin.
+
+- **Eskişehir geneline git** bölgesel altlık paketinde şehir merkezini ve çevresini gösterir. Pilot seçmek zorunlu değildir. Sokakların görünmesi için yakınlaşın.
+- **Tüm konumlara git** klasördeki konumların tamamını ekrana sığdırır. Pembe dairelerdeki sayılar o kümedeki farklı konumların adedidir. Bir kümeyi seçerek yakınlaşın. Dosya konumları kutusunu kaldırarak yolları tek başına inceleyebilirsiniz.
+- **Çevrimiçi sokak haritası** varsayılan olarak kapalıdır. Açarsanız tarayıcı görüntülenen alanın harita karelerini doğrudan tile.openstreetmap.org üzerinden ister. IP adresi ve yaklaşık görüntüleme alanı paylaşılır. Görüntüleriniz ve dosya adlarınız gönderilmez. Gizli konumlarla çalışırken bu seçeneği kapalı tutun.
+- **Ağ kapsamına dön** seçili pilotu tekrar ortalar. Merkez, Sazova ve Kuzey ayrı analiz alanlarıdır. Pilot dışındaki gri veya beyaz sokak çizgileri yalnızca yön bulmaya yardımcı olur. Bir yolun görünmesi robotun geçebileceğini göstermez.

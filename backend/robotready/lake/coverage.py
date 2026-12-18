@@ -67,10 +67,12 @@ def viewport(db, west, south, east, north):
     if len(rows) <= 400:
         return [dict(id=i, lon=x, lat=y, files=count, locations=1) for i,x,y,count in rows]
     # At most 17 x 13 cells including exact east and north boundary points.
-    rows = db.execute("""SELECT min(p.id),avg(lon),avg(lat),sum(copies),count(*)""" + WINDOW + """
+    rows = db.execute("""SELECT min(p.id),avg(lon),avg(lat),sum(copies),count(*),
+        min(lon), min(lat), max(lon), max(lat)""" + WINDOW + """
         GROUP BY CAST(16*(lon-:w)/(:e-:w) AS INTEGER),CAST(12*(lat-:s)/(:n-:s) AS INTEGER)""", params)
-    return [dict(id=i if size == 1 else None, lon=x, lat=y, files=count, locations=size)
-            for i,x,y,count,size in rows]
+    return [dict(id=i if size == 1 else None, lon=x, lat=y, files=count, locations=size,
+                 **({"bounds": bounds} if size > 1 else {}))
+            for i,x,y,count,size,*bounds in rows]
 
 
 def neighbors(db, point, radius):

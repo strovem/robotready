@@ -47,3 +47,28 @@ Reuse the same hashed crop and ODbL attribution above.
     PYTHONPATH=backend python scripts/map_city.py esk.osm.pbf osm_city_eskisehir_kuzey Eskişehir https://download.geofabrik.de/europe/turkey/turkey-261216.osm.pbf 30.49 39.793 30.515 39.806 --region "Kuzey pilotu"
 
 This third pack overlaps the central pilot slightly. Never sum pack counts as independent coverage. It has 214 network segments and 8,825 context features. Streets in the background remain separate from pedestrian geometry. A camera inside the bbox may have no eligible nearby edge. Keep unmatched observations for review. Names report counts may include the same camera in multiple pack windows.
+
+## Regional street background
+
+The ZIP can carry an independent, offline street layer. The geographic extent of a robot pilot remains unchanged when the user zooms or changes backgrounds. Standard source builds with no cells retain the old cartography and offer the opt-in online background. An empty manifest is valid. Generated cells and PBF inputs stay outside Git.
+
+For the Eskişehir release use the same Geofabrik Türkiye source and SHA256 documented above. The rectangular extract includes surrounding areas, not an administrative boundary. Roads are only as complete as the source. No claim of full province coverage. Data and derived street cells © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The unencrypted JSON files under web/dist/assets/atlas/streets in the package are the machine-readable derivative database. Keep attribution and these licensing terms with redistributions.
+
+Use osmconvert 0.8.10 and the optional osmium 4.4.0 dependency. Run from the root on a new checkout, with the Python environment active. The generator uses a node lookup sized to the selected region. Only supply regional, public OSM data with nodes before ways. Never point it at an imagery archive or an unfiltered national extract.
+
+```sh
+osmconvert turkey-261216.osm.pbf -b=29.75,38.85,32.1,40.4 --drop-author --drop-version --drop-relations -o=eskisehir-area.osm.pbf
+python scripts/map_streets.py eskisehir-area.osm.pbf web/src/atlas/streets
+(cd web && npm ci && npm run build)
+# To assemble a distributable ZIP from the committed sources
+python scripts/package_studio.py release --streets-pbf eskisehir-area.osm.pbf
+```
+
+The destination must be new to avoid mixing snapshots. A release build independently regenerates the layer in staging. A regular web rebuild from Git without the optional assets will omit the regional layer. For the prebuilt ZIP use the included web/dist directly.
+
+- Zoom 8 to below 11 uses broad cells of 0.5 degrees with the major network. From 11, finer cells of 0.125 degrees add local streets and place names. From 14, 0.05 degree cells also carry service ways, paths, tracks, steps and cycleways. The browser reads cells intersecting the viewport, retains up to 60 cached cells and ignores stale requests. Line runs are split at missing nodes and after 48 vertices with one shared endpoint. At cell boundaries the renderer deduplicates by way and run number.
+- The added background layers do not add addresses to search, assign photos, identify sidewalk sides or extend the routing graph. The existing three pilot selections remain independent.
+- The opt-in raster background uses the [standard OSM tile service](https://operations.osmfoundation.org/policies/tiles/) in the browser. No bulk downloads, proxy or offline cache seeding. Keep browser caching, attribution and Referer enabled. This is for light interactive local use. For a busy public deployment use an appropriately provisioned provider. Tile errors revert to local drawing. The browser test uses intercepted requests only.
+- Validation from repository root with Playwright and Chromium after a regional build uses `python web/tests/street_browser.py` and `python web/tests/coverage_browser.py`. The first requires a street bundle covering Eskişehir. The tests use temporary synthetic filenames and support CHROMIUM and BACKEND_PYTHON environment overrides.
+
+The Eskişehir regional trial crop has SHA256 c8748ee0b492a1f57f7726f4fd572b9b12a9c1a790ce16dff5c68490b7fdd644. It produced 1,709 display cells, 9,212 major, 37,477 local and 24,482 detailed highway ways. The 71,171 retained way records include adjacent areas outside the city and are not pedestrian assessment units.

@@ -87,3 +87,6 @@ strovem/
 *.heic
 *.avif
 .robotready/
+
+# Locally generated public OSM display cells (optional release asset)
+/web/src/atlas/streets/

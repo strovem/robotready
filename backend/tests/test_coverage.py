@@ -36,6 +36,10 @@ def test_overview_and_dense():
         assert len(groups) <= 221
         assert sum(g["files"] for g in groups) == sum(g["locations"] for g in groups) == 1000
         assert all(g["id"] is None for g in groups if g["locations"] > 1)
+        for group in groups:
+            w, s, e, n = group["bounds"]
+            assert 30.5 <= w <= group["lon"] <= e <= 30.501
+            assert s == n == 39.8
         data = neighbors(db, 1, 150)
         assert data["dense"] and data["more"] and len(data["candidates"]) == 8
         assert neighbors(db, 1, 1)["candidates"][0]["bearing_deg"] is None

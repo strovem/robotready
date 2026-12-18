@@ -360,7 +360,7 @@ function stats() {
   const summary = $("summary");
   summary.hidden = !ready || panel !== "";
   summary.replaceChildren();
-  const label = area ? "Seçili alan" : "Görünüm";
+  const label = area ? "Seçili alan" : "Görünen pilot ağı";
   for (const [title, value] of [
     [label, fmt(total) + " kesim"],
     ["Ağ uzunluğu", dist(length)],
@@ -1338,6 +1338,10 @@ async function init() {
   $("region").onchange = () => void load(field("city").value, false, field("region").value);
   $("city").onchange = () => void load(field("city").value);
   $("district").onchange = () => district(field("district").value);
+  $("metro").onclick = () => {
+    if (mobile()) filters(false);
+    fit([[39.68, 30.27], [39.89, 30.72]]);
+  };
   $("pilot").onclick = () => void load("Eskişehir");
   $("show").onclick = () => filters(true);
   $("hide").onclick = () => filters(false);
