@@ -8,7 +8,8 @@ from pathlib import Path
 
 from fastapi import HTTPException, Request
 from robotready.lake.inventory import digest, permissions
-from robotready.lake.spatial import summary
+from robotready.lake.pose import Pose
+from robotready.lake.spatial import reasons, summary
 from robotready.providers.geo import atlas
 
 
@@ -53,8 +54,11 @@ def register(app, home: Path):
                         if file.resolve() == file and file.is_file() and file.stat().st_size <= 256000:
                             preview = base64.b64encode(file.read_bytes()).decode()
                     obs = json.loads(row["observation"])
+                    candidates = json.loads(row["candidates"])
+                    pose = Pose.model_validate_json(row["pose"])
+                    flags = reasons(pose, candidates, atlas.catalog()[region]["bbox"])
                     return dict(id=image, preview=preview, status=row["status"], segment=row["segment"],
-                                candidates=json.loads(row["candidates"]), pose=json.loads(row["pose"]),
+                                candidates=candidates, pose=pose.model_dump(mode="json"), review_reasons=flags,
                                 obstacles=obs["obstacles"], surfaces=obs["surfaces"],
                                 models=[dict(id=m["model_id"], revision=m["model_revision"],
                                              classes=m["detected_classes"], boxes=m["boxes"],

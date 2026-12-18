@@ -4,7 +4,7 @@ from collections import Counter
 from robotready.providers.geo import atlas
 from .inventory import inventory, permissions
 from .manifests import ManifestError
-from .spatial import Region
+from .spatial import Region, reasons
 
 
 def preflight(root, metadata, region, limit):
@@ -23,6 +23,7 @@ def preflight(root, metadata, region, limit):
     west, south, east, north = pack["bbox"]
     area = Region(region)
     stats = Counter()
+    flags = Counter()
 
     def contains(x, y):
         return west <= x <= east and south <= y <= north
@@ -43,7 +44,8 @@ def preflight(root, metadata, region, limit):
         stats["missing_heading"] += int(pose.heading is None)
         stats["missing_accuracy"] += int(pose.accuracy_m is None)
         stats["missing_date"] += int(pose.captured is None)
-        status, _, _ = area.associate(pose)
+        status, _, candidates = area.associate(pose)
+        flags.update(reasons(pose, candidates, area.bounds))
         stats[status] += 1
 
     try:
@@ -59,6 +61,7 @@ def preflight(root, metadata, region, limit):
     # Only allow aggregate counters. Do not echo operator-supplied text or file names.
     report["counts"] = counts
     report["geography"] = dict(stats)
+    report["review_reasons"] = dict(flags)
     if not counts.get("images"):
         report["issues"].append("no_images")
     if not stats["inside_pack"]:

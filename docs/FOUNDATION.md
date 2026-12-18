@@ -77,3 +77,24 @@ Manifest records are exact relative paths, case sensitive, with Windows separato
 Validation on the nine Commons thumbnails used a detached UTF-8 BOM semicolon CSV with Turkish headers and coordinates from data/manifests/eskisehir_photos.json. All nine paths resolved and all nine positions fell in the central pilot. Heading and positional accuracy were absent so all nine associations required review. All original SHA-256 digests were unchanged. This is an intake check, not a labelled geolocation accuracy experiment.
 
 A metadata-only update that leaves image content and effective pose unchanged preserves completed jobs and manual associations. If the pose changes, the old association is removed and a new match must be evaluated. A repeated image hash can still reuse the stored visual result.
+
+## Association review and boundary checks
+
+The same reason codes drive automatic decisions, the preflight review_reasons histogram and GET /v1/lake image detail. Counts overlap and describe the nearest edge, independently of any manual selection. In-pack positions only. The candidate search radius is clamped to 25–100 m and uses 3 × reported error + 3.1 m. The competition threshold is nearest distance + 2 × error + 1 m. The largest acceptable nearest distance is error + 2 m. A further 0.1 m covers displayed distance rounding. If the competition circle reaches a pack edge, the decision remains ambiguous. Example: for a 10 m error, lines at 11 and 29 m should both be considered. A fixed 25 m query could previously miss the second one.
+
+Use python -m robotready.lake rematch with the original lake options to refresh old candidate and ambiguous rows from stored poses. It skips manual and unmatched rows including deliberately cleared matches. Each batch commits, PAUSE stops before the next batch, --image starts at an inclusive ID and next_image is the continuation cursor (null when exhausted). Repeated pages are idempotent. It does not update changed input metadata, re-run inference, or rewrite the source. Inspected historical associations retain their stored status until refreshed.
+
+The 11 generated geometry tests in backend/tests/test_association.py cover parallel alternatives, headings, missing pose fields, a T intersection, a vehicle proxy and clipped boundaries. They test policy behavior only. No field accuracy or physical compatibility follows from these tests.
+
+## Synthetic scale checks on Linux tmpfs
+
+- The existing 100,000-image queue benchmark was started on baseline f1894de before the association refactor. Reproduction on a machine with sufficient RAM-backed space uses `TMPDIR=/dev/shm python scripts/benchmark_lake.py --count 100000`. No personal data. 80×60 generated PNGs, two workers, batch 32, inference disabled. Scan took 32.68 s and work including process recovery took 125.00 s. 32 committed jobs survived a deliberately terminated child and 99,968 remaining jobs finished. All 100,000 clustered poses were ambiguous. Parent peak RSS was 74.96 MiB, excluding the memory backing the filesystem and child process. Derived logical file sizes totalled 309,004,531 bytes. This tests process restart, not power-loss durability, disk throughput or model inference.
+- A first ad hoc viewport probe overlapped temporary fixture cleanup. Discarded that probe and isolated the viewport suite in its own temporary directory. Run `TMPDIR=/dev/shm python scripts/benchmark_viewport.py --count 1000000` or substitute the smaller sizes below. Synthetic grid rows only, no image generation or inference. Each cell is median / nearest-rank p95 in ms from 50 FastAPI TestClient requests including JSON decoding. Queries asserted returned coordinates, counts and truncation for each request. No browser, network or cold disk timing. Shared-host contention varies between runs.
+
+|Indexed positions|Dense, capped at 100|Sparse, 24|Empty|
+|---:|---:|---:|---:|
+|10,000|5.325 / 12.625|3.732 / 14.047|2.487 / 5.760|
+|100,000|4.262 / 9.146|3.091 / 4.387|2.795 / 6.358|
+|1,000,000|3.429 / 12.865|2.561 / 3.329|2.491 / 6.720|
+
+These results do not establish throughput for a million photos. Repeat on actual storage with representative sizes after rights and sample review.

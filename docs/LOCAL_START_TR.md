@@ -37,3 +37,18 @@ Koordinat dosyası CSV, TSV, JSON veya JSONL olabilir. Başlıkları tanınmayan
 **Eskişehir pilotunu aç → Yerel kamera noktaları → Görüntüleri incele** yolunu izleyin. Kişisel arşiv açıkken tünel veya genel demo kullanmayın. Fotoğraflarda yüz ve plakalar bulanıklaştırılmaz. Şüpheli eşleşmelerde adayları kontrol edin. Kamera konumu nesnenin konumunu veya kaldırımın ölçüsünü göstermez.
 
 Öntanımlı işlem modeli çalıştırmaz. Gerçek çıkarım için gerekli izin ve ağırlıklar hazır olduğunda ayrı sonuç dizininde ayarlara --mode apache ekleyin. Bu seçenek nesne algılama ve göreli derinlik içindir. Ticari olmayan araştırmada --mode research ayrıca SegFormer çalıştırır. Sazova için tüm işlemlerde --region osm_city_eskisehir_sazova kullanın ve haritada bölgeyi değiştirin. Bu sürüm bölgeler arası rota üretmez.
+
+## Belirsiz konumları inceleme
+
+Ön kontrol raporundaki **review_reasons** aynı fotoğraf için birden fazla neden sayabilir. Haritada bir kamera noktasını açtığınızda **Konum kontrolü** bölümünde Türkçe açıklamaları görebilirsiniz. Bu uyarılar en yakın harita çizgisiyle yapılan otomatik karşılaştırmaya aittir. Elle seçtiğiniz kesim ayrıca gösterilir.
+
+- **competing_edges** birden fazla yolun GPS hata aralığında aday olabildiğini bildirir.
+- **near_boundary** bölge sınırının hemen ötesinde görünmeyen bir yol olabileceğini bildirir.
+- **junction** en yakın kesimin üç veya daha fazla komşusu olan bir düğüme bağlandığını gösterir.
+- **missing_accuracy** ve **missing_heading** GPS hata payının ve çekim yönünün eksik olduğunu gösterir. Eksik bilgileri tahmin ederek doldurmayın.
+
+Önceki sürümle oluşturulmuş bir arşivde yalnızca coğrafi eşleşmeleri yenilemek için aynı kaynak, izin, bölge, cihaz ve model ayarlarıyla şu komutu çalıştırın.
+
+    python -m robotready.lake rematch @ayar
+
+İşlem var olan görüntü sonuçlarını kullanır. Elle seçilen ve elle kaldırılan bağlantılar korunur. next_image sayısal bir değerse bir sonraki sayfa için örneğin `python -m robotready.lake rematch @ayar --image 101` kullanın. 101 yerine çıktıda verilen değeri yazın. next_image boş olduğunda tarama tamamlanmıştır. PAUSE dosyası varsa işlem bekler. Fotoğraf veya koordinat dosyası değiştiyse önce scan ve run işlemleriyle güncelleyin.

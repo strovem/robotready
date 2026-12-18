@@ -79,3 +79,6 @@ Source snapshot plus relative path identifies StreetImage (local integer id, SHA
 
 ### Intake preflight v1
 Aggregate JSON keys version, limit, decision, issues and, for inspected samples, counts and geography. No paths or GPS values in the aggregate output. A location conflict preserves exif_pose and manifest_pose in local ImageMetadata and sets the effective coordinates to null. An unresolved conflict never contributes to the locations R-tree or receives an automatic match.
+
+### Association review reasons
+The private image response and preflight return review_reasons as a list of codes per camera and aggregate counts per sample respectively. The codes describe the automatic geographic comparison, not model confidence or the validity of a manual selection. No compatibility or routing inputs change.

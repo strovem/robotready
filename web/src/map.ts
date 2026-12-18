@@ -1389,7 +1389,25 @@ async function init() {
 }
 
 type Camera = { id: number; lat: number; lon: number; status: string };
+const reviewLabels: Record<string, string> = {
+  missing_position: "Konum bilgisi eksik.",
+  outside_pack: "Kamera seçili bölgenin dışında.",
+  no_nearby_edge: "Arama alanında yaya kesimi yok.",
+  missing_accuracy: "GPS hata payı bilinmiyor.",
+  low_accuracy: "GPS hata payı 10 metreyi aşıyor.",
+  too_far: "En yakın kesim, konum hata payının 2 metreden fazla dışında.",
+  near_boundary: "Bölge sınırı yakınında başka yollar eksik olabilir.",
+  competing_edges: "Birden fazla kesim bu konumla eşleşebilir.",
+  missing_heading: "Kameranın baktığı yön bilinmiyor.",
+  heading_mismatch: "Kamera yönü ile yol ekseni arasındaki fark 35° üzerinde.",
+  steep_pitch: "Kamera eğimi 55° üzerinde.",
+  junction: "En yakın kesim bir kavşağa bağlı.",
+  centerline: "Yol çizgisi ayrı bir yaya güzergâhı göstermiyor.",
+  side_conflict: "Kaldırım tarafı ile görüntü kaydı uyuşmuyor.",
+};
 type View = {
+  review_reasons: string[];
+  segment: string | null;
   preview: string | null;
   candidates: {segment_id: string; distance_m: number}[];
   pose: {captured: string | null; accuracy_m: number | null};
@@ -1420,6 +1438,14 @@ async function cameraView(id: number) {
       img.src = "data:image/jpeg;base64," + view.preview;
     }
     add(out, "p", association(view.status) + " · Kamera konumu geçiş kanıtı değildir.");
+    if (view.segment) add(out, "small", "İlişkili kesim · " + view.segment);
+    if (view.review_reasons?.length) {
+      add(out, "h3", "Konum kontrolü");
+      const flags = add(out, "ul", "");
+      flags.id = "location-reasons";
+      for (const flag of view.review_reasons)
+        add(flags, "li", reviewLabels[flag] ?? "Konumu elle inceleyin.");
+    }
     table(out, {"Çekim": view.pose.captured, "GPS hatası (m)": view.pose.accuracy_m,
       "Yüzey ipuçları": view.surfaces.join(", ") || null,
       "Olası engeller": view.obstacles.join(", ") || null});

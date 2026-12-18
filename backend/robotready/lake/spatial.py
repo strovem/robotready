@@ -4,12 +4,57 @@ from collections import defaultdict
 from datetime import datetime, timezone
 from math import atan2, cos, degrees, radians
 
+from .pose import Pose
 from robotready.providers.geo import atlas, photo
 from robotready.providers.geo.area import AreaIndex
+from robotready.providers.geo.geometry import EARTH_RADIUS_M
+
+
+def inside(pose, bounds):
+    w, s, e, n = bounds
+    return pose.lon is not None and w <= pose.lon <= e and s <= pose.lat <= n
+
+
+def reasons(pose, candidates, bounds):
+    """Independent review flags, shared by the worker, preflight and private inspector."""
+    if pose.lon is None:
+        return ["missing_position"]
+    if not inside(pose, bounds):
+        return ["outside_pack"]
+    if not candidates:
+        return ["no_nearby_edge"]
+    best = candidates[0]
+    accuracy = pose.accuracy_m
+    flags = []
+    if accuracy is None:
+        flags.append("missing_accuracy")
+    else:
+        if accuracy > 10:
+            flags.append("low_accuracy")
+        if best["distance_m"] > accuracy + 2:
+            flags.append("too_far")
+        # No clipped pack can rule out an unobserved competitor beyond its boundary.
+        margin = best["distance_m"] + 2 * accuracy + 1
+        w, s, e, n = bounds
+        dy = min(pose.lat - s, n - pose.lat)
+        dx = min(pose.lon - w, e - pose.lon) * cos(radians(pose.lat))
+        if radians(min(dx, dy)) * EARTH_RADIUS_M <= margin:
+            flags.append("near_boundary")
+        if len(candidates) > 1 and candidates[1]["distance_m"] <= margin:
+            flags.append("competing_edges")
+    if best["angle_deg"] is None:
+        flags.append("missing_heading")
+    elif best["angle_deg"] > 35:
+        flags.append("heading_mismatch")
+    if abs(pose.pitch or 0) > 55:
+        flags.append("steep_pitch")
+    flags.extend(key for key in ("junction", "centerline", "side_conflict") if best[key])
+    return flags
 
 
 class Region:
     def __init__(self, key):
+        self.bounds = atlas.catalog()[key]["bbox"]
         dataset = atlas.load_city(key)
         self.index = AreaIndex(dataset)
         self.edges = {}
@@ -23,10 +68,11 @@ class Region:
         self.junctions = {node for node, links in neighbours.items() if len(links) >= 3}
 
     def associate(self, pose):
-        if pose.lon is None or not (25 <= pose.lon <= 46 and 35 <= pose.lat <= 43):
+        if not inside(pose, self.bounds):
             return "unmatched", None, []
         accuracy = pose.accuracy_m
-        radius = min(100, max(25, (accuracy or 0)*2))
+        # Largest eligible distance is accuracy + 2. Include its entire competition margin.
+        radius = min(100, max(25, (accuracy or 0)*3 + 3.1))
         found = photo.nearby(self.index, pose.lon, pose.lat, radius)
         candidates = found["candidates"]
         if not candidates:
@@ -41,15 +87,32 @@ class Region:
             item.update(angle_deg=delta, junction=bool({edge.from_node, edge.to_node} & self.junctions),
                         side_conflict=bool(pose.side and side in ("left", "right") and pose.side != side),
                         centerline=tags.get("highway") not in ("footway", "path", "pedestrian", "steps"))
-        # Do not let view direction override a plausible parallel street.
-        best = candidates[0]
-        if (accuracy is None or accuracy > 10 or best["distance_m"] > accuracy + 2
-                or best["junction"] or best["centerline"] or best["side_conflict"]
-                or best["angle_deg"] is None or best["angle_deg"] > 35
-                or abs(pose.pitch or 0) > 55
-                or (len(candidates) > 1 and candidates[1]["distance_m"] <= best["distance_m"] + 2*accuracy + 1)):
+        if reasons(pose, candidates, self.bounds):
             return "ambiguous", None, candidates
-        return "candidate", best["segment_id"], candidates
+        return "candidate", candidates[0]["segment_id"], candidates
+
+
+def rematch(db, region, start, limit, batch, pause):
+    """Refresh automatic assignments in bounded transactions, retaining manual decisions."""
+    seen = changed = 0
+    cursor = start
+    while seen < limit and not pause.exists():
+        rows = db.execute("""SELECT image,pose,status,segment,candidates FROM matches
+            JOIN images ON id=image WHERE image>=? AND state='done'
+            AND status IN ('candidate','ambiguous') ORDER BY image LIMIT ?""",
+            (cursor, min(batch, limit-seen))).fetchall()
+        if not rows:
+            return dict(examined=seen, changed=changed, next_image=None)
+        with db:
+            for row in rows:
+                status, segment, candidates = region.associate(Pose.model_validate_json(row["pose"]))
+                if (row["status"], row["segment"], json.loads(row["candidates"])) != (status, segment, candidates):
+                    db.execute("UPDATE matches SET segment=?,status=?,candidates=? WHERE image=?",
+                               (segment, status, json.dumps(candidates), row["image"]))
+                    changed += 1
+                cursor = row["image"] + 1
+                seen += 1
+    return dict(examined=seen, changed=changed, next_image=cursor)
 
 
 def review(db, image, segment, cue):

@@ -10,7 +10,7 @@ from .inventory import inventory
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("action", choices="preflight discover scan run status review candidates backup retry".split())
+    p.add_argument("action", choices="preflight discover scan run status review rematch candidates backup retry".split())
     p.add_argument("--source", type=Path, required=True)
     p.add_argument("--home", type=Path, default=os.getenv("ROBOTREADY_LAKE"))
     p.add_argument("--metadata", type=Path, help="Private sidecar directory bound by source_root")
@@ -48,7 +48,7 @@ def main():
         p.error("Supply --home or ROBOTREADY_LAKE")
     from .store import backup, setup, writer
     from .worker import scan, configuration, run
-    from .spatial import review
+    from .spatial import Region, rematch, review
     home = a.home.resolve()
     config = configuration(root, a.region, a.mode, metadata, a.device)
     if home == metadata or home in metadata.parents or metadata in home.parents:
@@ -67,6 +67,12 @@ def main():
                     (SELECT id FROM images WHERE state='failed' AND attempts>0 LIMIT ?)""", (a.limit,))
         elif a.action == "backup":
             backup(db, home / "backup.sqlite")
+        elif a.action == "rematch":
+            area = Region(a.region)
+            try:
+                report.update(rematch(db, area, a.image or 1, a.limit, a.batch, home / "PAUSE"))
+            finally:
+                area.index.db.close()
         elif a.action == "review":
             if not a.segment or not a.image:
                 p.error("--image ID --segment ID (or clear) required")

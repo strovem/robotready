@@ -61,6 +61,10 @@ def check(tmp):
                 page.wait_for_function('document.querySelector("#report img")?.naturalWidth > 0')
                 if real:
                     expect(page.locator("#report")).to_contain_text("Xenova/yolos-tiny")
+                    expect(page.locator("#location-reasons")).to_contain_text("GPS hata payı bilinmiyor")
+                else:
+                    expect(page.locator("#report")).to_contain_text("İlişkili kesim")
+                    expect(page.locator("#location-reasons")).to_contain_text("Birden fazla kesim")
                 buttons.first.click()
                 expect(page.locator("#report")).to_contain_text("Veri güveni")
                 if not real:

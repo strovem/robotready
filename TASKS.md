@@ -152,3 +152,5 @@ Check off only when acceptance tests have actually run. If a gate cannot pass, m
 - **2026-12-18 · feat(lake): bind external sidecars to source snapshots and validate ONNX device selection** See docs/LOCAL_START_TR.md for Windows sample workflow. Await authorized sample and independent labels before scaling.
 
 - **2026-12-18 · feat(lake): preflight Turkish image manifests and quarantine conflicting GPS observations** Next: inspect a small permitted user sample with preflight before expanding adapters.
+
+- **2026-12-18 · feat(geo): explain ambiguous camera matches and guard parallel paths and region boundaries** Run preflight on an authorized representative sample before any broader import. Real disk throughput and labelled GPS accuracy remain open.

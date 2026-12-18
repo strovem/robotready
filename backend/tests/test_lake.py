@@ -271,3 +271,36 @@ def test_reimport_preserves_review_when_only_provenance_expands(source, tmp_path
         scan(db, source, 10, 1)
         assert not db.execute("SELECT * FROM matches").fetchall()
         assert db.execute("SELECT state FROM images").fetchone()[0] == "pending"
+
+
+def test_rematch_keeps_human_decisions_and_cached_outputs(source, tmp_path):
+    from robotready.lake.worker import configuration, scan, run
+    from robotready.lake.spatial import Region, rematch, review
+    home = tmp_path / "lake"
+    setup(source, home)
+    for i in range(4):
+        (source / f"{i}.png").write_bytes((source / "x.png").read_bytes())
+    (source / "coordinates.csv").write_text("path,lat,lon,accuracy_m,heading\n" +
+        "".join(f"{i}.png,39.778906,30.51457,2,311\n" for i in range(4)))
+    cfg = configuration(source, "osm_city_eskisehir", "off")
+    area = Region("osm_city_eskisehir")
+    with writer(home, cfg) as db:
+        scan(db, source, 10, 1)
+        run(db, home, cfg, 10, 2, 1, 0)
+        ids = [r[0] for r in db.execute("SELECT image FROM matches WHERE status='candidate' ORDER BY image")]
+        review(db, ids[0], "OSM_W_83718160_0", "obstacle")
+        review(db, ids[1], None, None)
+        db.execute("UPDATE matches SET status='ambiguous',segment=NULL WHERE status='candidate'")
+        db.commit()
+        pause = home / "PAUSE"
+        pause.touch()
+        assert rematch(db, area, 1, 1, 1, pause)["examined"] == 0
+        pause.unlink()
+        first = rematch(db, area, 1, 1, 1, pause)
+        assert first["changed"] == 1
+        assert rematch(db, area, first["next_image"], 5, 2, pause)["changed"] == 1
+        assert rematch(db, area, 1, 100, 2, pause)["changed"] == 0
+        assert dict(db.execute("SELECT status,count(*) FROM matches GROUP BY status")) == {
+            "manual":1, "unmatched":2, "candidate":2}
+        assert db.execute("SELECT count(*) FROM results").fetchone()[0] == 1
+    area.index.db.close()
