@@ -1,5 +1,7 @@
 # RobotReady Studio
 
+[Geliştirici devir belgesi](docs/DEVIR_TR.md) · [Yeni oturum için başlangıç metni](docs/YENI_OTURUM_TR.txt)
+
 **RobotReady**, kentsel yaya segmentlerinin farklı tekerlekli servis/teslimat robotu profilleriyle fiziksel ve operasyonel uyumluluğunu değerlendirmek üzere tasarlanan, üretici bağımsız, kanıt-tabanlı bir karar destek prototipidir.
 
 > [!IMPORTANT]

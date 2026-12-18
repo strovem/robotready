@@ -1,0 +1,9 @@
+RobotReady projesini devral. Türkçe iletişim kur. Önce DEVIR_TR.md dosyasını oku. Depoda docs/DEVIR_TR.md yolundadır. Depo https://github.com/strovem/robotready ve aktif dal feature/robotready-intelligence-engine. Harita düzeltmesi c4990e9. Daha yeni commitleri koru. Eski bir ana daldan projeyi yeniden oluşturma.
+
+Hedef, Türkiye'deki yaya altyapısının farklı robotlara olası uygunluğunu haritada kanıt ve belirsizlikle göstermek. Görüntüyü bir kez analiz et, robot profili değiştiğinde mevcut gözlemleri yeniden değerlendir. Sokak arka planını, kamera konumlarını ve robot kararlarını ayrı tut. Gerçek ölçüm olmadan kesin geçiş kararı verme.
+
+İlk olarak Git ve test durumunu doğrula. Eskişehir merkezinin dışındaki çevrimdışı sokakları, pembe kümeleri ve pilot sınırlarını kontrol et. Bölgesel altlık hazır Studio ZIP'inde bulunur, Git klonunda ayrı üretilir. Kaynak inceleme paketi tek başına çalıştırılabilir dağıtım değildir. GitHub erişimin yoksa paketteki kaynakları incele ve çalıştıramadığın testleri açıkça belirt.
+
+Kullanıcının bildirdiği 179.686 panoramanın tamamını işleme. İndirme sürüyorsa yalnızca dosya adlarını tara. Özel verilere erişimin yoksa devir belgesi bölüm 10'daki P0 kapsam sayımı görevini sentetik verilerle doğrula ve eksikse uygula. Yetkili örnek hazırsa önce 5–10 panorama, sonra 100 görüntülük kontrollü değerlendirme yap. İzin, ölçek, yön, tarih ve başarı oranı uydurma. Ham görüntüleri, koordinatları, erişim anahtarlarını veya ağırlıkları dışarı aktarma.
+
+Her seferinde küçük bir değişiklik yap. Mevcut testleri koru. Yeni testleri ekle, regresyonu gider, proje günlüklerini güncelle ve yetkin kapsamındaki geliştirme dalında commit oluştur. Main'e dokunma. Yapılan değişikliği, test sonuçlarını, açık riskleri ve bir sonraki işi bildir. Kullanıcının daha yeni talimatlarını önceliklendir.

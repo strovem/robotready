@@ -152,3 +152,5 @@ This file records autonomous architectural, data-governance, and implementation 
 - **2026-12-18 · feat(map): preview local filename coverage and nearby camera candidates** Scope versioned coordinate IDs to a completed snapshot. Group only identical positions. Keep candidate bearings and temporal order separate. No image reads or external data services for filename coverage.
 
 - **2026-12-18 · feat(map): show offline regional streets beyond pilot limits and zoom numbered camera clusters** Keep the regional ODbL display cells out of Git. Generate the ZIP from a regional PBF. Only the selected analytic pilot supplies compatibility and routing. External tile loading is opt-in.
+
+- **2026-12-18 · docs: hand off RobotReady architecture, operating procedures and validation gates in Turkish** Use separate private imagery, public regional display cells and source-only handoff artifacts.

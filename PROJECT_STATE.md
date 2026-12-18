@@ -251,3 +251,5 @@ Append dated entries with milestone, files changed, commands executed, outcomes,
 - **2026-12-18 · feat(map): preview local filename coverage and nearby camera candidates** Private filename map, Windows picker and temporary R-tree. REAL_VISION=1 pytest 239 passed, two dependency warnings. Typecheck, build, 4 web tests, Chromium with and without models and dedicated inventory checks at 1440 and 390 passed. Synthetic 179686 and 1000000 name benchmarks in docs/EVALUATION.md.
 
 - **2026-12-18 · feat(map): show offline regional streets beyond pilot limits and zoom numbered camera clusters** Eskişehir regional display cells and opt-in OSM tiles. 241 backend tests, 4 web tests, Chromium map and Studio with and without weights, 1440/390 inventory and raster fallback tests passed. Raster service mocked. 71,171 display ways across the regional crop.
+
+- **2026-12-18 · docs: hand off RobotReady architecture, operating procedures and validation gates in Turkish** Handoff docs/DEVIR_TR.md and docs/YENI_OTURUM_TR.txt. Studio c4990e9 verified from a clean extraction with 8765 occupied. The source-only archive omits data and weights.

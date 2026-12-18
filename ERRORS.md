@@ -125,3 +125,5 @@ This file tracks runtime, tooling, network, or test issues encountered during au
 - **2026-12-18 · feat(map): preview local filename coverage and nearby camera candidates** The first direct pin test timed out on exact RGB comparison. Allow small canvas rounding differences and assert the inspector opens. Native Windows picker and actual archive traversal remain untested. Dense windows can omit neighbors.
 
 - **2026-12-18 · feat(map): show offline regional streets beyond pilot limits and zoom numbered camera clusters** The former backdrop left the map blank outside a pilot. Restored the selected-area label after a regression. Offline tests switch zoom to bypass cached raster images. No live tile SLA, Windows shell test or city-wide routing claim.
+
+- **2026-12-18 · docs: hand off RobotReady architecture, operating procedures and validation gates in Turkish** Generated street cells are outside Git. A fresh clone needs the public crop or prebuilt ZIP for the region. Native Windows smoke test is pending.
