@@ -51,6 +51,13 @@ def register(app, home: Path, get_profile):
                         raise HTTPException(404)
                     sha = row["sha"]
                     obs = json.loads(row["observation"])
+                    advisory = None
+                    if db.execute("SELECT 1 FROM sqlite_master WHERE name='semantic_runs'").fetchone():
+                        cached = db.execute("""SELECT status,checks,near FROM semantic
+                            JOIN semantic_runs USING(version) WHERE active=1 AND sha=?""", (sha,)).fetchone()
+                        if cached:
+                            advisory = dict(status=cached[0], checks=json.loads(cached[1] or "[]"),
+                                            possible_duplicate=bool(cached[2]))
                     angles = [item["yaw"] for item in obs.get("views", [])]
                     suffix = ""
                     if yaw is not None:
@@ -66,7 +73,7 @@ def register(app, home: Path, get_profile):
                     candidates = json.loads(row["candidates"])
                     pose = Pose.model_validate_json(row["pose"])
                     flags = reasons(pose, candidates, atlas.catalog()[region]["bbox"], bool(angles))
-                    return dict(id=image, angles=angles, yaw=yaw, preview=preview, status=row["status"], segment=row["segment"],
+                    return dict(id=image, advisory=advisory, angles=angles, yaw=yaw, preview=preview, status=row["status"], segment=row["segment"],
                                 candidates=candidates, pose=pose.model_dump(mode="json"), review_reasons=flags,
                                 obstacles=obs["obstacles"], surfaces=obs["surfaces"],
                                 models=[dict(id=m["model_id"], revision=m["model_revision"], inferred_at=m.get("inferred_at"),

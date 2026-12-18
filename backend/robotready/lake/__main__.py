@@ -1,4 +1,4 @@
-"""Offline operations. No HTTP upload, remote lookup or network fallback."""
+"""Local operations. Optional explicit loopback VLM for semantic review only."""
 import argparse
 import json
 import os
@@ -10,7 +10,7 @@ from .inventory import inventory
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("action", choices="names preflight discover scan run status review rematch candidates backup retry".split())
+    p.add_argument("action", choices="names preflight discover scan run status review rematch semantic priorities candidates backup retry".split())
     p.add_argument("--source", type=Path, required=True)
     p.add_argument("--home", type=Path, default=os.getenv("ROBOTREADY_LAKE"))
     p.add_argument("--metadata", type=Path, help="Private sidecar directory bound by source_root")
@@ -27,6 +27,12 @@ def main():
     p.add_argument("--image", type=int)
     p.add_argument("--segment")
     p.add_argument("--cue", choices=["clear_view", "obstacle"])
+    p.add_argument("--neighbors", type=int, default=5)
+    p.add_argument("--novelty", type=float, default=0.12)
+    p.add_argument("--local-vlm", metavar="MODEL", help="Send thumbnails to trusted loopback server")
+    p.add_argument("--vlm-revision")
+    p.add_argument("--vlm-port", type=int, default=8080)
+    p.add_argument("--retry-semantic", action="store_true")
     a = p.parse_args()
     if a.limit < 1 or not 1 <= a.workers <= 8 or not 1 <= a.batch <= 128 or not 0 <= a.retries <= 5:
         p.error("Check limit, workers (1–8), batch (1–128), retries (0–5)")
@@ -75,6 +81,19 @@ def main():
             report = scan(db, root, a.limit, a.batch, metadata, a.filename_order)
         elif a.action == "run":
             report["attempts"] = run(db, home, config, a.limit, a.batch, a.workers, a.retries)
+        elif a.action == "semantic":
+            from .semantic import enrich
+            from robotready.providers.vision.reasoner import LocalChat
+            if a.local_vlm and not a.vlm_revision:
+                p.error("Supply --vlm-revision for the local model")
+            provider = LocalChat(a.local_vlm, a.vlm_revision, a.vlm_port) if a.local_vlm else None
+            report.update(enrich(db, home, config, a.limit, a.neighbors, a.novelty, provider,
+                                 retry=a.retry_semantic))
+        elif a.action == "priorities":
+            from .semantic import review_page
+            if not db.execute("SELECT 1 FROM sqlite_master WHERE name='semantic_runs'").fetchone():
+                p.error("Run semantic first")
+            report.update(review_page(db, a.image or 1, min(100, a.limit)))
         elif a.action == "retry":
             with db:
                 db.execute("""UPDATE images SET state='pending',attempts=0 WHERE id IN

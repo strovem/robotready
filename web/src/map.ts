@@ -1407,6 +1407,7 @@ const reviewLabels: Record<string, string> = {
   side_conflict: "Kaldırım tarafı ile görüntü kaydı uyuşmuyor.",
 };
 type View = {
+  advisory?: {status: string; checks: string[]; possible_duplicate: boolean};
   angles: number[];
   yaw: number | null;
   review_reasons: string[];
@@ -1453,6 +1454,16 @@ async function cameraView(id: number, yaw?: number) {
       img.src = "data:image/jpeg;base64," + view.preview;
     }
     add(out, "p", association(view.status) + " · Kamera konumu geçiş kanıtı değildir.");
+    if (view.advisory) {
+      const labels: Record<string, string> = {clearance: "açıklık", level_change: "kot farkı",
+        surface: "zemin", occlusion: "görüş engeli"};
+      const status: Record<string, string> = {hit: "Benzer sahne", novel: "Yeni inceleme",
+        invalid: "Önizleme okunamadı", unavailable: "Yerel yorumlayıcı kullanılamıyor"};
+      add(out, "small", status[view.advisory.status] +
+        (view.advisory.possible_duplicate ? " · Olası görsel tekrar" : ""));
+      if (view.advisory.checks.length) add(out, "p", "Genel kontrol önerileri · " +
+        view.advisory.checks.map(key => labels[key]).join(", "));
+    }
     if (view.segment) add(out, "small", "İlişkili kesim · " + view.segment);
     if (view.review_reasons?.length) {
       add(out, "h3", "Konum kontrolü");

@@ -113,6 +113,9 @@ def process(home, config, row, providers):
 
 
 def run(db, home, config, limit, batch, workers, retries):
+    if (home / "PAUSE").exists() or not db.execute(
+            "SELECT 1 FROM images WHERE state='pending' LIMIT 1").fetchone():
+        return 0
     mode = config["pipeline"]["mode"]
     device = config["pipeline"]["device"]
     providers = {} if mode == "off" else {"detector": Detector(device=device), "depth": DepthProvider(device=device)}

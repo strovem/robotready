@@ -164,3 +164,5 @@ Check off only when acceptance tests have actually run. If a gate cannot pass, m
 - **2026-12-18 · docs: audit the intelligence pipeline and compare seven navigation projects** Preserve view cues and replay environment observations against selected profiles.
 
 - **2026-12-18 · feat(map): replay stored observations and panorama cues against robot constraints** Add opt-in retrieval and review queue without changing route status.
+
+- **2026-12-18 · feat(lake): add bounded visual retrieval and opt-in local semantic review** Compare route ranking policies, then collect labeled camera associations before changing routing permissions.

@@ -39,6 +39,9 @@ def check(tmp):
 
     cli("scan")
     assert json.loads(cli("run")[-1])["states"] == {"done": count}
+    if real:
+        assert json.loads(cli("semantic")[-1])["processed"] == count
+        assert json.loads(cli("priorities")[-1])["items"]
     # Exercise a candidate selection in a disposable lake. This is not ground truth.
     first = next(row for row in map(json.loads, cli("candidates")[:-1]) if json.loads(row["candidates"]))
     seg = json.loads(first["candidates"])[0]["segment_id"]
@@ -73,6 +76,7 @@ def check(tmp):
                     expect(page.locator("#location-reasons")).to_contain_text("360°")
                 if real:
                     expect(page.locator("#report")).to_contain_text("Xenova/yolos-tiny")
+                    expect(page.locator("#report")).to_contain_text("Yeni inceleme")
                     expect(page.locator("#location-reasons")).to_contain_text("GPS hata payı bilinmiyor")
                 else:
                     expect(page.locator("#report")).to_contain_text("İlişkili kesim")
