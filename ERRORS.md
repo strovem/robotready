@@ -99,3 +99,5 @@ This file tracks runtime, tooling, network, or test issues encountered during au
 - **2026-12-18 · feat(geo): load named regional partitions and preserve Sazova interior OSM edges** Corrected test to check absent width as null. Edges across partitions are still excluded.
 
 - **2026-12-18 · feat(lake): bind external sidecars to source snapshots and validate ONNX device selection** CUDA provider absent, no GPU performance claim. About 616 MiB free, skipped 100k full derivative stress test.
+
+- **2026-12-18 · feat(lake): preflight Turkish image manifests and quarantine conflicting GPS observations** Previously manifest coordinates overrode inconsistent EXIF. Conflicts now retain both sources with no active location. Re-scan prior imports.

@@ -9,9 +9,24 @@ Etkin Python ortamında backend dizininden PowerShell ile ilk deneme
 
     $env:ROBOTREADY_LAKE = "D:/Sonuc"
     $ayar = @("--source", "D:/Ornek", "--metadata", "D:/Belge", "--limit", "100")
-    python -m robotready.lake discover @ayar
+    python -m robotready.lake preflight @ayar
 
-İzinler eksikse işlem burada durmalı. Çıktıda rights boşsa veya izin kapsamı belirsizse analiz yapmayın. İzin kontrolünden sonra
+Ön kontrol model çalıştırmaz. Kalıcı arşiv dizini oluşturmadan en fazla 100 görüntüyü inceler. Çıktıda görüntü adları, kesin koordinatlar veya izin metni bulunmaz. Paylaşmak için yalnızca bu komutun JSON çıktısını kullanın. discover komutu yerel inceleme içindir ve izin ayrıntılarını içerir.
+
+| decision | Anlamı | Yapılacak işlem |
+|---|---|---|
+| sample_ready | Örnek teknik kontrollerden geçti | Görselin gerçekten o kesime ait olduğunu ayrıca kontrol edin |
+| review | Belirsizlik veya konum hatası var | issues ve geography sayaçlarını inceleyin |
+| blocked | İzin, dosya biçimi veya bölge uygun değil | Sorunu düzeltip ön kontrolü tekrarlayın |
+
+Örneğin possible_axis_swap enlem ve boylam yer değiştirince noktanın seçilen bölgeye düştüğünü belirtir. Araç otomatik düzeltme yapmaz. location_conflicts, EXIF ile dış kayıt arasında inceleme gerektiren fark olduğunu gösterir. İki değer de korunur ve konum düzeltilip tekrar taranana kadar bu fotoğrafa harita noktası atanmaz.
+
+Koordinat dosyası CSV, TSV, JSON veya JSONL olabilir. Başlıkları tanınmayan ek sütunlar için yalnızca gerekli alanları içeren ayrı bir örnek çıkarın. Dosya adları göreli olmalı. Örnek coordinates.csv içeriği aşağıdadır. Bu satır temsili bir konumdur.
+
+    Dosya Adı;Enlem;Boylam;Yön Derece;gps_accuracy_m
+    cadde/001.jpg;39,778906;30,51457;311;2
+
+Ön kontrolde tüm koordinat dosyaları toplamda 10.000 kaydı geçmemeli. CSV, TSV ve JSONL dosyası başına 8 MB, JSON dizisi için 4 MB sınırı var. Büyük arşivin yalnızca örneğe karşılık gelen satırlarını kullanın. İzin ve veri kontrolünden sonra
 
     python -m robotready.lake scan @ayar
     python -m robotready.lake run @ayar

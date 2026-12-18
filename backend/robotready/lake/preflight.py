@@ -1,0 +1,75 @@
+"""Shareable bounded sample diagnostics without image identifiers or exact positions."""
+from collections import Counter
+
+from robotready.providers.geo import atlas
+from .inventory import inventory, permissions
+from .manifests import ManifestError
+from .spatial import Region
+
+
+def preflight(root, metadata, region, limit):
+    if not 1 <= limit <= 100:
+        raise ValueError("Preflight accepts 1–100 images")
+    report = dict(version=1, limit=limit, decision="blocked", issues=[])
+    try:
+        permissions(root, metadata)
+    except (ValueError, OSError):
+        report["issues"].append("rights_missing_or_invalid")
+        return report
+    pack = atlas.catalog().get(region)
+    if not pack:
+        report["issues"].append("unknown_region")
+        return report
+    west, south, east, north = pack["bbox"]
+    area = Region(region)
+    stats = Counter()
+
+    def contains(x, y):
+        return west <= x <= east and south <= y <= north
+
+    def check(_key, _sha, meta, pose, error):
+        if error:
+            return
+        if pose.lon is None:
+            if not meta.get("location_conflict"):
+                stats["no_position"] += 1
+            return
+        if not contains(pose.lon, pose.lat):
+            stats["outside_pack"] += 1
+            if contains(pose.lat, pose.lon):
+                stats["possible_axis_swap"] += 1
+            return
+        stats["inside_pack"] += 1
+        stats["missing_heading"] += int(pose.heading is None)
+        stats["missing_accuracy"] += int(pose.accuracy_m is None)
+        stats["missing_date"] += int(pose.captured is None)
+        status, _, _ = area.associate(pose)
+        stats[status] += 1
+
+    try:
+        counts = inventory(root, check, limit, metadata, manifest_limit=10000)["counts"]
+    except ManifestError as exc:
+        report["issues"].append(exc.issue)
+        return report
+    except OSError:
+        report["issues"].append("input_unavailable")
+        return report
+    finally:
+        area.index.db.close()
+    # Only allow aggregate counters. Do not echo operator-supplied text or file names.
+    report["counts"] = counts
+    report["geography"] = dict(stats)
+    if not counts.get("images"):
+        report["issues"].append("no_images")
+    if not stats["inside_pack"]:
+        report["issues"].append("no_positions_in_pack")
+    if counts.get("manifest_rows") and not counts.get("matched_rows"):
+        report["issues"].append("no_manifest_paths_matched_sample")
+    blocked = bool(report["issues"])
+    for key in ("unreadable", "location_conflicts", "no_position", "outside_pack",
+                "possible_axis_swap", "ambiguous", "unmatched"):
+        if counts.get(key) or stats[key]:
+            report["issues"].append(key)
+    if not blocked:
+        report["decision"] = "review" if report["issues"] else "sample_ready"
+    return report

@@ -10,7 +10,7 @@ from .inventory import inventory
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("action", choices="discover scan run status review candidates backup retry".split())
+    p.add_argument("action", choices="preflight discover scan run status review candidates backup retry".split())
     p.add_argument("--source", type=Path, required=True)
     p.add_argument("--home", type=Path, default=os.getenv("ROBOTREADY_LAKE"))
     p.add_argument("--metadata", type=Path, help="Private sidecar directory bound by source_root")
@@ -27,6 +27,18 @@ def main():
     a = p.parse_args()
     if a.limit < 1 or not 1 <= a.workers <= 8 or not 1 <= a.batch <= 128 or not 0 <= a.retries <= 5:
         p.error("Check limit, workers (1–8), batch (1–128), retries (0–5)")
+    if a.action == "preflight":
+        if a.limit > 100:
+            p.error("Preflight accepts at most 100 images")
+        from .preflight import preflight
+        try:
+            root = a.source.resolve(strict=True)
+            metadata = a.metadata.resolve(strict=True) if a.metadata else root
+            report = preflight(root, metadata, a.region, a.limit)
+        except OSError:
+            report = dict(version=1, decision="blocked", issues=["input_unavailable"])
+        print(json.dumps(report))
+        raise SystemExit({"sample_ready": 0, "review": 1, "blocked": 2}[report["decision"]])
     root = a.source.resolve(strict=True)
     metadata = a.metadata.resolve(strict=True) if a.metadata else root
     if a.action == "discover":

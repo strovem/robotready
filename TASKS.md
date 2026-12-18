@@ -150,3 +150,5 @@ Check off only when acceptance tests have actually run. If a gate cannot pass, m
 - **2026-12-18 · feat(geo): load named regional partitions and preserve Sazova interior OSM edges** Keep regional boundary nodes and select Sazova independently. Cross-pack routing remains open.
 
 - **2026-12-18 · feat(lake): bind external sidecars to source snapshots and validate ONNX device selection** See docs/LOCAL_START_TR.md for Windows sample workflow. Await authorized sample and independent labels before scaling.
+
+- **2026-12-18 · feat(lake): preflight Turkish image manifests and quarantine conflicting GPS observations** Next: inspect a small permitted user sample with preflight before expanding adapters.

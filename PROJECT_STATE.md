@@ -225,3 +225,5 @@ Append dated entries with milestone, files changed, commands executed, outcomes,
 - **2026-12-18 · feat(geo): load named regional partitions and preserve Sazova interior OSM edges** Verified 1494 Sazova edges, 151 junctions. 178 backend and four web tests passed plus both Chromium runs.
 
 - **2026-12-18 · feat(lake): bind external sidecars to source snapshots and validate ONNX device selection** 181 Python and 4 web tests passed, Chromium Studio and map with and without weights, plus desktop/mobile-width lake flows with real and synthetic images.
+
+- **2026-12-18 · feat(lake): preflight Turkish image manifests and quarantine conflicting GPS observations** 192 Python tests including real models and 4 web tests passed. Studio and map Chromium with and without weights, plus synthetic lake desktop/mobile-width flows passed.

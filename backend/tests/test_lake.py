@@ -164,3 +164,110 @@ def test_cuda_cannot_silently_fall_back():
             return ["CPUExecutionProvider"]
     with pytest.raises(RuntimeError, match="cuda"):
         create_session(CpuOnly, "unused", None, "cuda")
+
+
+def test_turkish_sidecars_and_redacted_report(source):
+    from robotready.lake.preflight import preflight
+    (source / "özel").mkdir()
+    (source / "x.png").rename(source / "özel" / "x.png")
+    (source / "coordinates.csv").write_text(
+        "DOSYA ADI;ENLEM;BOYLAM;YÖN DERECE;gps_accuracy_m\n"
+        "özel\\x.png;39,778906;30,51457;311;2\n", encoding="utf-8-sig")
+    report = preflight(source, source, "osm_city_eskisehir", 10)
+    assert report["decision"] == "sample_ready"
+    assert report["geography"]["candidate"] == 1
+    for value in ("x.png", "39.778906", "generated", str(source)):
+        assert value not in json.dumps(report)
+
+
+@pytest.mark.parametrize("text,reason", [
+    ("path,lat,lon,longitude\nx.png,39,30,32", "invalid_layout_or_path"),
+    ("path,lat,lon\n../private.png,39,30", "invalid_layout_or_path"),
+    ("path,lat,lon\nx.png,39,30\nx.png,38,31", "duplicate_path"),
+    ("path,lat,lon\nx.png,91,30", "invalid_pose"),
+    ("path,lat,lon\nx.png,39,30,40", "invalid_layout_or_path"),
+])
+def test_bad_sidecars_abort_without_leaks(source, text, reason):
+    from robotready.lake.preflight import preflight
+    (source / "coordinates.csv").write_text(text)
+    report = preflight(source, source, "osm_city_eskisehir", 10)
+    assert report["decision"] == "blocked"
+    assert report["issues"][0]["reason"] == reason
+    assert ".png" not in json.dumps(report)
+
+
+def test_swapped_and_missing_permission(source):
+    from robotready.lake.preflight import preflight
+    (source / "coordinates.tsv").write_text("FilePath\tLatitude\tLongitude\nx.png\t30.52\t39.77\n")
+    report = preflight(source, source, "osm_city_eskisehir", 1)
+    assert report["decision"] == "blocked"
+    assert report["geography"]["possible_axis_swap"] == 1
+    (source / "rights.json").unlink()
+    assert preflight(source, source, "osm_city_eskisehir", 1)["issues"] == ["rights_missing_or_invalid"]
+
+
+def test_real_exif_conflict_never_enters_spatial_index(source, tmp_path):
+    from PIL.TiffImagePlugin import IFDRational
+    from robotready.lake.worker import configuration, scan, run
+    exif = Image.Exif()
+    exif[34853] = {1: "N", 2: tuple(map(IFDRational, (39, 46, 30))),
+                   3: "E", 4: tuple(map(IFDRational, (30, 30, 0)))}
+    Image.new("RGB", (100, 100)).save(source / "gps.jpg", exif=exif)
+    (source / "coordinates.jsonl").write_text(
+        '{"filename":"gps.jpg","lat":39.778906,"lng":30.51457,"accuracy_m":2,"heading":311}\n')
+    home = tmp_path / "lake"
+    setup(source, home)
+    cfg = configuration(source, "osm_city_eskisehir", "off")
+    with writer(home, cfg) as db:
+        assert scan(db, source, 10, 2)["counts"]["location_conflicts"] == 1
+        assert run(db, home, cfg, 10, 2, 1, 0) == 2
+        assert db.execute("SELECT count(*) FROM locations").fetchone()[0] == 0
+        row = db.execute("SELECT metadata,status FROM images JOIN matches ON image=id WHERE path='gps.jpg'").fetchone()
+        assert row["status"] == "unmatched"
+        meta = json.loads(row["metadata"])
+        assert meta["exif_pose"]["lon"] == 30.5 and meta["manifest_pose"]["lon"] == 30.51457
+
+
+def test_bounded_sidecar_and_duplicate_alias(source):
+    from robotready.lake.manifests import ManifestError
+    path = source / "coordinates.jsonl"
+    path.write_text('{"path":"x.png","lat":39,"lon":30}\n{"path":"y.png","lat":39,"lon":30}\n')
+    with pytest.raises(ManifestError, match="sample_manifest_too_large"):
+        inventory(source, manifest_limit=1)
+    path.write_text('{"path":"x.png","lat":39,"lon":30,"lng":32}\n')
+    with pytest.raises(ManifestError, match="invalid_layout_or_path"):
+        inventory(source)
+
+
+def test_preflight_cli_does_not_create_lake(source, tmp_path, monkeypatch, capsys):
+    from robotready.lake.__main__ import main
+    home = tmp_path / "output"
+    monkeypatch.setenv("ROBOTREADY_LAKE", str(home))
+    monkeypatch.setattr("sys.argv", ["lake", "preflight", "--source", str(source)])
+    with pytest.raises(SystemExit) as exit_status:
+        main()
+    assert exit_status.value.code == 2
+    report = json.loads(capsys.readouterr().out)
+    assert "no_positions_in_pack" in report["issues"] and not home.exists()
+
+
+def test_reimport_preserves_review_when_only_provenance_expands(source, tmp_path):
+    from robotready.lake.worker import configuration, scan, run
+    from robotready.lake.spatial import review
+    home = tmp_path / "lake"
+    setup(source, home)
+    manifest = source / "coordinates.csv"
+    manifest.write_text("path,lat,lon\nx.png,39.7841852,30.503238\n")
+    cfg = configuration(source, "osm_city_eskisehir", "off")
+    with writer(home, cfg) as db:
+        scan(db, source, 10, 1)
+        run(db, home, cfg, 10, 2, 1, 0)
+        review(db, 1, "OSM_W_28117036_0", "obstacle")
+        db.execute("UPDATE images SET metadata='{}'")
+        scan(db, source, 10, 1)
+        assert db.execute("SELECT status FROM matches").fetchone()[0] == "manual"
+        assert db.execute("SELECT state FROM images").fetchone()[0] == "done"
+        manifest.write_text("path,lat,lon\nx.png,39.75,30.51\n")
+        scan(db, source, 10, 1)
+        assert not db.execute("SELECT * FROM matches").fetchall()
+        assert db.execute("SELECT state FROM images").fetchone()[0] == "pending"

@@ -78,6 +78,12 @@ def writer(home, config):
 
 def index(db, key, sha, meta, pose, error):
     metadata, coords = json.dumps(meta, sort_keys=True), pose.model_dump_json()
+    # A newer reader can add provenance without changing the effective camera pose.
+    # Preserve completed inference and any manual review in that case.
+    if not error and db.execute("""UPDATE images SET metadata=?,changed=CURRENT_TIMESTAMP
+        WHERE path=? AND sha=? AND pose=? AND state='done' AND metadata!=?""",
+        (metadata, key, sha, coords, metadata)).rowcount:
+        return
     row = db.execute("""INSERT INTO images(path,sha,metadata,pose,state,error) VALUES (?,?,?,?,?,?)
         ON CONFLICT(path) DO UPDATE SET sha=excluded.sha,metadata=excluded.metadata,
         pose=excluded.pose,state=excluded.state,error=excluded.error,attempts=0,changed=CURRENT_TIMESTAMP

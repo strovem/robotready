@@ -76,3 +76,6 @@ POST /v1/map/photo-nearby accepts a local multipart file and packaged dataset_id
 
 ### Offline lake v1 (separate SQLite user_version 1)
 Source snapshot plus relative path identifies StreetImage (local integer id, SHA-256 content key). ImageMetadata and EPSG:4326 CameraPose live on images. ProcessingJob state and attempts share its row. results are content-addressed Observations in one immutable pipeline namespace. matches holds geographic associations independently of model confidence. Missing pose fields are null. Existing Segment plus infrastructure_tags represents RoadSegment or SidewalkSegment. GraphNode with three or more distinct neighbours denotes an Intersection. Existing Evidence, RobotProfile, ScoreResult (CompatibilityAssessment) and RouteResult retain their contracts. Offline image cues are never verified Evidence. See docs/FOUNDATION.md.
+
+### Intake preflight v1
+Aggregate JSON keys version, limit, decision, issues and, for inspected samples, counts and geography. No paths or GPS values in the aggregate output. A location conflict preserves exif_pose and manifest_pose in local ImageMetadata and sets the effective coordinates to null. An unresolved conflict never contributes to the locations R-tree or receives an automatic match.

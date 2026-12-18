@@ -1,16 +1,18 @@
 """Streaming discovery. The source tree is never an output directory."""
-import csv
 import hashlib
 import json
 import os
 import sqlite3
 from collections import Counter
-from datetime import datetime
 from pathlib import Path
 from typing import Literal
 
 from PIL import Image
 from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+from robotready.providers.geo.geometry import haversine_distance_m
+from .manifests import manifest
+from .pose import Pose
 
 EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".heic", ".tif", ".tiff", ".avif"}
 FORMATS = ["JPEG", "PNG", "WEBP", "TIFF", "AVIF"]
@@ -31,26 +33,6 @@ class Rights(BaseModel):
         for value in (self.source, self.license, self.authorization):
             if value.lower() in {"unknown", "none", "n/a", "pending", "unverified"}:
                 raise ValueError("Document permissions first")
-        return self
-
-
-class Pose(BaseModel):
-    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
-    crs: Literal["EPSG:4326"] = "EPSG:4326"
-    lon: float | None = Field(None, ge=-180, le=180)
-    lat: float | None = Field(None, ge=-90, le=90)
-    accuracy_m: float | None = Field(None, ge=0)
-    heading: float | None = Field(None, ge=0, lt=360)
-    pitch: float | None = Field(None, ge=-90, le=90)
-    side: Literal["left", "right"] | None = None
-    captured: datetime | None = None
-
-    @model_validator(mode="after")
-    def validate_pair(self):
-        if (self.lon is None) != (self.lat is None):
-            raise ValueError("Both coordinates required")
-        if self.captured and self.captured.tzinfo is None:
-            raise ValueError("Use ISO timestamps with offset")
         return self
 
 
@@ -85,37 +67,6 @@ def permissions(root, metadata=None):
     return rights
 
 
-def rows(path):
-    with path.open(encoding="utf-8-sig", newline="") as stream:
-        if path.suffix == ".csv":
-            yield from csv.DictReader(stream)
-        elif path.suffix == ".jsonl":
-            while line := stream.readline(65537):
-                if len(line) > 65536:
-                    raise ValueError("Manifest row exceeds 64 KiB")
-                yield json.loads(line)
-        else:
-            if path.stat().st_size > 4_000_000:
-                raise ValueError("Use JSONL or CSV for large manifests")
-            yield from json.load(stream)
-
-
-def manifest(db, root):
-    db.execute("DROP TABLE IF EXISTS temp.coords")
-    db.execute("CREATE TEMP TABLE coords(path TEXT PRIMARY KEY, data TEXT)")
-    for name in ("coordinates.csv", "coordinates.json", "coordinates.jsonl"):
-        path = root / name
-        if not path.is_file() or path.is_symlink():
-            continue
-        for record in rows(path):
-            key = record.pop("path")
-            if not isinstance(key, str) or len(key) > 4096:
-                raise ValueError("Invalid relative path")
-            data = {k: v for k, v in record.items() if v not in ("", None)}
-            pose = Pose.model_validate(data)
-            db.execute("INSERT INTO coords VALUES (?,?)", (key, pose.model_dump_json(exclude_none=True)))
-
-
 def inspect_image(path):
     with Image.open(path, formats=FORMATS) as im:
         if im.width * im.height > 32_000_000 or getattr(im, "n_frames", 1) != 1:
@@ -140,7 +91,24 @@ def inspect_image(path):
     return meta, Pose(**data)
 
 
-def inventory(root, consume=None, limit=None, metadata=None):
+def reconcile(exif, meta):
+    data = meta["manifest_pose"]
+    meta["source"] = "manifest"
+    if "lon" not in data:
+        meta["source"] = "exif_with_manifest"
+        return Pose(**(exif.model_dump() | data))
+    supplied = Pose(**data)
+    if exif.lon is not None:
+        gap = haversine_distance_m((exif.lon, exif.lat), (supplied.lon, supplied.lat))
+        meta["location_gap_m"] = round(gap, 2)
+        # Review threshold, not a statistical accuracy claim.
+        if gap > max(10, (exif.accuracy_m or 0) + (supplied.accuracy_m or 0)):
+            meta.update(location_conflict=True, source="conflict")
+            return Pose()
+    return supplied
+
+
+def inventory(root, consume=None, limit=None, metadata=None, *, manifest_limit=None):
     """No access to image contents unless an operator has documented rights."""
     counts = Counter()
     try:
@@ -154,12 +122,12 @@ def inventory(root, consume=None, limit=None, metadata=None):
         db.execute("PRAGMA temp_store=FILE")
         db.execute("CREATE TABLE seen(hash TEXT PRIMARY KEY)")
         if rights:
-            manifest(db, metadata or root)
+            manifest(db, metadata or root, manifest_limit)
         for path in files(root):
             ext = path.suffix.lower()
             counts["files"] += 1
             counts["bytes"] += path.stat().st_size
-            if ext in {".csv", ".json", ".jsonl"}:
+            if ext in {".csv", ".tsv", ".json", ".jsonl"}:
                 counts[ext] += 1
             if ext not in EXTENSIONS:
                 continue
@@ -180,11 +148,13 @@ def inventory(root, consume=None, limit=None, metadata=None):
                     meta["exif_pose"] = pose.model_dump(mode="json")
                     row = db.execute("SELECT data FROM coords WHERE path=?", (key,)).fetchone()
                     if row:
-                        data = json.loads(row[0])
-                        if "lon" in data:
-                            pose = Pose()
-                        pose = Pose(**(pose.model_dump() | data))
-                    meta["source"] = "manifest" if row else "exif"
+                        counts["matched_rows"] += 1
+                        meta["manifest_pose"] = json.loads(row[0])
+                        pose = reconcile(pose, meta)
+                        if meta.get("location_conflict"):
+                            counts["location_conflicts"] += 1
+                    else:
+                        meta["source"] = "exif"
                     counts["located"] += int(pose.lon is not None)
                 except Exception as exc:
                     error = type(exc).__name__
