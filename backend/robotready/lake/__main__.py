@@ -6,11 +6,12 @@ from time import perf_counter
 from pathlib import Path
 
 from .inventory import inventory
+from . import sidewalks
 
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("action", choices="names preflight discover scan run status review rematch semantic priorities candidates backup retry".split())
+    p.add_argument("action", choices="names preflight discover scan run status review rematch sidewalks sidewalk-review semantic priorities candidates backup retry".split())
     p.add_argument("--source", type=Path, required=True)
     p.add_argument("--home", type=Path, default=os.getenv("ROBOTREADY_LAKE"))
     p.add_argument("--metadata", type=Path, help="Private sidecar directory bound by source_root")
@@ -27,6 +28,8 @@ def main():
     p.add_argument("--retries", type=int, default=1)
     p.add_argument("--image", type=int)
     p.add_argument("--segment")
+    p.add_argument("--yaw", type=int)
+    p.add_argument("--finding", choices=sidewalks.DECISIONS)
     p.add_argument("--cue", choices=["clear_view", "obstacle"])
     p.add_argument("--neighbors", type=int, default=5)
     p.add_argument("--novelty", type=float, default=0.12)
@@ -82,6 +85,18 @@ def main():
             report = scan(db, root, a.limit, a.batch, metadata, a.filename_order)
         elif a.action == "run":
             report["attempts"] = run(db, home, config, a.limit, a.batch, a.workers, a.retries)
+        elif a.action == "sidewalks":
+            from robotready.providers.geo import atlas
+            report["indexed"] = sidewalks.populate(db, a.limit, a.batch, home / "PAUSE") if a.mode == "research" else 0
+            sidewalks.ensure_index(db)
+            report["camera_records"] = sidewalks.coverage(db, atlas.catalog()[a.region]["bbox"])
+        elif a.action == "sidewalk-review":
+            if not a.image or not a.finding:
+                p.error("Supply --image ID and --finding")
+            try:
+                report.update(sidewalks.annotate(db, a.image, a.yaw, a.finding))
+            except ValueError as exc:
+                p.error(str(exc))
         elif a.action == "semantic":
             from .semantic import enrich
             from robotready.providers.vision.reasoner import LocalChat

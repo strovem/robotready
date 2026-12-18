@@ -97,3 +97,9 @@ GET /v1/lake with region, segment and optional profile_id retains the existing l
 
 ### Route ranking extension
 Alternative ranking accepts balanced, distance, risk and coverage. New policies change search_cost, preserve baseline cost, apply the same strict gates and explicitly expose unverified distance. See docs/TRAVERSABILITY_MODEL.md.
+
+### Private sidewalk review index v1
+
+The additive table sidewalk_index_v1 stores one row per image keyed to its SHA. Each cue includes relative yaw (null for a normal frame), optional SegFormer identity, revision, inferred_at, pixel fraction, uncalibrated mean confidence and separate human review with review time. A stale digest is ignored. The CLI only writes the index and append-only events. No semantic neighbors, graph edits, score changes or metric measurements are involved.
+
+GET /v1/lake?region=...&layer=sidewalks reuses the opt-in local access checks and returns at most 100 camera points with truncated, manual_only, needs_backfill and routing_evidence=false. The viewport intersects the pack bbox. Only completed cameras with a current active cue, no segment and unmatched or ambiguous status qualify. A tentative candidate with an assigned segment is excluded. The filter runs before the point cap. The image detail response includes sidewalk_cues, including suppressed views, so conflicting evidence remains inspectable. Missing inference output is not negative evidence. There is no public HTTP write route.

@@ -41,3 +41,9 @@ These were separate runs under concurrent test load, not a controlled scaling cu
 ## Display exercise
 
 With REAL_VISION=1 the private Chromium test creates a temporary authorized lake with --overlays. It uses the same nine Commons pictures, opens a stored mask and a detection preview at 1440 and 390 px, checks each differs from the original preview and exercises a desktop profile change. The segmentation colors and detector scores are estimates. A separate generated spherical chart test checks six pairs of cached overlays and byte-for-byte source preservation.
+
+### Unlinked sidewalk layer
+
+The same REAL_VISION=1 private browser test indexed 9 of 9 licensed Commons photographs. Before the disposable test association, 5 camera records contained a SegFormer sidewalk cue and all 5 appeared in the unlinked pilot layer. These were ordinary photographs, not the user's panoramas. The images have no verified sidewalk annotations. Neither the count nor the uncalibrated scores measure accuracy, geographic coverage or missing OSM geometry. At widths 1440 and 390 the browser opened the filtered list, inspected a model cue, returned to the full list and compared the stored overlays.
+
+The synthetic panorama test separately added a visible cue at relative yaw 180° with inference disabled. Tests in backend/tests/test_sidewalks.py exercise a 105-camera fixture with repeated SHA values, missing and partially populated indexes, cross-boundary data, later candidates beyond the normal 100-point cap, corrections on individual views, SHA changes and revocation of the rights file. Review leaves matches and inference results unchanged.

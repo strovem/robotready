@@ -12,6 +12,7 @@ from .inventory import Pose, digest, inventory, permissions, FORMATS
 from .spatial import Region
 from .panorama import SPEC, perspectives
 from .store import index
+from . import sidewalks
 from robotready.providers.geo import atlas
 from robotready.providers.vision.assets import SHA256
 from robotready.providers.vision.combined import combine
@@ -143,6 +144,8 @@ def run(db, home, config, limit, batch, workers, retries):
     if not all(p.is_available() for p in providers.values()):
         raise RuntimeError("Required weights or execution provider unavailable. Queue preserved.")
     region = Region(config["pipeline"]["region"], panorama="panorama" in config["pipeline"])
+    if mode == "research":
+        sidewalks.ensure_index(db)
     done = 0
     with ThreadPoolExecutor(workers) as pool:
         while done < limit and not (home / "PAUSE").exists():
@@ -165,6 +168,12 @@ def run(db, home, config, limit, batch, workers, retries):
                             result = jobs[r["sha"]].result()
                             db.execute("INSERT OR IGNORE INTO results(sha,observation) VALUES (?,?)",
                                        (r["sha"], result))
+                        if mode == "research":
+                            # Derive from this content only, keeping per-camera reviews intact.
+                            prior = db.execute("SELECT sha FROM sidewalk_index_v1 WHERE image=?", (r["id"],)).fetchone()
+                            if not prior or prior[0] != r["sha"]:
+                                raw = db.execute("SELECT observation FROM results WHERE sha=?", (r["sha"],)).fetchone()[0]
+                                sidewalks.save(db, r["id"], r["sha"], sidewalks.model_cues(json.loads(raw)))
                         status, segment, candidates = region.associate(Pose.model_validate_json(r["pose"]))
                         db.execute("INSERT OR REPLACE INTO matches VALUES (?,?,?,?,NULL)",
                                    (r["id"], segment, status, json.dumps(candidates)))

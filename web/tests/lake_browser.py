@@ -40,8 +40,15 @@ def check(tmp):
     cli("scan")
     assert json.loads(cli("run")[-1])["states"] == {"done": count}
     if real:
+        report = json.loads(cli("sidewalks")[-1])
+        assert report["indexed"] == 0
+        assert report["camera_records"]["indexed"] == count
+        print("Sidewalk layer before test link", report["camera_records"], flush=True)
         assert json.loads(cli("semantic")[-1])["processed"] == count
         assert json.loads(cli("priorities")[-1])["items"]
+    if pano:
+        cli("sidewalk-review", "--image", "1", "--yaw", "180", "--finding", "visible")
+        assert json.loads(cli("sidewalks")[-1])["camera_records"]["in_layer"] == 1
     # Exercise a candidate selection in a disposable lake. This is not ground truth.
     first = next(row for row in map(json.loads, cli("candidates")[:-1]) if json.loads(row["candidates"]))
     seg = json.loads(first["candidates"])[0]["segment_id"]
@@ -65,6 +72,18 @@ def check(tmp):
                 if not page.locator("#lake-on").is_visible():
                     page.click("#show")
                 page.check("#lake-on")
+                if real:
+                    page.select_option("#lake-layer", "sidewalks")
+                    expect(page.locator("#lake-info")).to_contain_text("Turkuaz")
+                    page.click("#lake-list")
+                    expect(page.locator("#report")).not_to_contain_text("Elle eşleştirildi")
+                    page.locator("#report button").first.click()
+                    expect(page.locator("#sidewalk-cues")).to_contain_text("SegFormer")
+                    expect(page.locator("#sidewalk-cues")).to_contain_text("Kalibre edilmedi")
+                    page.click("#close")
+                    if not page.locator("#lake-layer").is_visible():
+                        page.click("#show")
+                    page.select_option("#lake-layer", "cameras")
                 page.click("#lake-list")
                 buttons = page.locator("#report button")
                 buttons.filter(has_text="Elle eşleştirildi").first.click()
@@ -73,6 +92,7 @@ def check(tmp):
                     page.select_option("#panorama-angle", "180")
                     page.wait_for_function('document.querySelector("#report img")?.naturalWidth === 240')
                     expect(page.locator("#panorama-angle")).to_have_value("180")
+                    expect(page.locator("#sidewalk-cues")).to_contain_text("İnsan incelemesi · Görünüyor")
                     expect(page.locator("#location-reasons")).to_contain_text("360°")
                 if real:
                     expect(page.locator("#report")).to_contain_text("Xenova/yolos-tiny")

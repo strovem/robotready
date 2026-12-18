@@ -99,3 +99,22 @@ Merkez ve Kuzey alanları kısmen örtüşür. Sayıları toplamayın. no_nearby
 Haritada yerel kamera noktalarını açın. Kameraya basıp görüntü katmanını değiştirin. Kesim eşleştirmesi varsa ilgili kesimde Yerel gözlemler bölümünü açın. Robot profilini değiştirince kontrol önerileri kayıtlı sonuçlar üzerinden yenilenir. Kamera ile kesim eşleşmediyse görüntüden geçiş kararı verilmez. Puan kapsamını vurgula seçeneği eksik puan verisi olan çizgileri soluk gösterir.
 
 İsteğe bağlı yerel benzerlik taraması için [işlem kılavuzunu](DATA_PIPELINE.md) izleyin. Bir görüntüye benzeyen başka bir sokaktan engel veya ölçüm taşınmaz.
+
+## Kesime bağlanmamış kaldırım ipuçları
+
+Bu katman bir fotoğrafı incelemek için kameranın konumunu gösterir. Yolun hangi yanında kaldırım olduğunu, ölçülerini veya bağlantılarını belirlemez. Haritada hiç nokta görünmemesi kaldırım bulunmadığını göstermez.
+
+1. İzinli küçük örnekte mevcut scan ve run işlemlerini tamamlayın. Otomatik ipucu için ticari olmayan araştırma izni ve SegFormer içeren research modu gerekir. Apache ve off modlarında yalnızca insan incelemesiyle ipucu eklenebilir.
+2. Daha önce işlenmiş bir arşivde aynı PowerShell ayarlarını ve ROBOTREADY_LAKE dizinini kullanın. Kaynak, model modu, bölge, panorama ve varsa --overlays seçimi arşivle aynı olmalı. Önce yedek alın. Örnekte @ayar, arşivi oluştururken kullanılan değişkendir.
+
+       python -m robotready.lake sidewalks @ayar
+
+   Bu işlem eski research kayıtlarını sonuçlardan dizine ekler. Görüntüleri tekrar açmaz. Üst düzey indexed o komutta eklenen kayıt adedidir. Mevcut --limit sınırına ulaşıldıysa aynı komutu indexed sıfır olana dek tekrarlayın. PAUSE dosyası işlemi durdurur. Yeni research işleri dizine otomatik eklenir.
+3. Yerel önizleme açıkken Studio'da ilgili bölgeyi seçin. **Yerel kamera noktaları → Eşleşmemiş kaldırım ipuçları** seçeneğini açın. Turkuaz noktaya veya görüntü listesine basın. Bir panoramada ilgili açıya geçin. Piksel yüzdesi yalnızca karede modelin kaldırım etiketi verdiği alanı gösterir. Ortalama model puanı doğruluk oranı değildir.
+4. Kaldırım etiketini kontrol etmek için kameranın sayısal kimliğini ve panoramadaki açıyı kullanın. Aşağıdaki 12 ve 180 örnek değerlerdir. Düz fotoğraflarda --yaw kullanmayın.
+
+       python -m robotready.lake sidewalk-review @ayar --image 12 --yaw 180 --finding visible
+
+   visible görüntüde kaldırım görüldüğünü kaydeder. not_visible ve uncertain o açıyı ipucu listesinden çıkarır. reset insan kararını kaldırıp mevcut model bulgusuna döner. Her kararın geçmişi saklanır. İncelemeyi değiştirdikten sonra katmanı tekrar açın. Bir kamera listeden çıkmışsa **Tüm kameralar** seçeneğinden erişebilirsiniz.
+
+camera_records içindeki completed tamamlanmış kamera kayıtları, indexed dizine girenler, with_cues etkin ipucu olanlar, in_layer ise seçili paket içinde kesime bağlanmamış ve konumu bulunan ipuçlarıdır. Aynı içeriği taşıyan farklı kamera kayıtları ayrı sayılır. Birden fazla çekim açısı aynı kamerayı çoğaltmaz. Bu sayılar benzersiz kaldırım veya sokak sayısı değildir.

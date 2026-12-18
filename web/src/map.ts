@@ -1424,6 +1424,8 @@ const reviewLabels: Record<string, string> = {
   side_conflict: "Kaldırım tarafı ile görüntü kaydı uyuşmuyor.",
 };
 type View = {
+  sidewalk_cues: {yaw: number | null; model_id?: string; fraction?: number; confidence?: number | null;
+    review: "visible" | "not_visible" | "uncertain" | null; reviewed_at?: string}[];
   layers: string[];
   advisory?: {status: string; checks: string[]; possible_duplicate: boolean};
   angles: number[];
@@ -1485,6 +1487,27 @@ async function cameraView(id: number, yaw?: number, overlay?: string) {
       img.src = "data:image/jpeg;base64," + view.preview;
     }
     add(out, "p", association(view.status) + " · Kamera konumu geçiş kanıtı değildir.");
+    const cues = view.sidewalk_cues?.filter(c => yaw == null || c.yaw === yaw) ?? [];
+    if (cues.length) {
+      const section = add(out, "section", "");
+      section.id = "sidewalk-cues";
+      add(section, "h3", "Kaldırım incelemesi");
+      add(section, "small", "Nokta kamerayı gösterir. Kaldırımın yeri, genişliği ve sürekliliği bilinmiyor.");
+      for (const cue of cues) {
+        if (cue.yaw != null && yaw == null) {
+          const angle = cue.yaw;
+          add(section, "button", angle + "° görünümünü aç").onclick = () => void cameraView(id, angle);
+        }
+        if (cue.model_id && cue.fraction != null) {
+          add(section, "p", "SegFormer · Görüntüde kaldırım etiketli piksel oranı " +
+            (100 * cue.fraction).toLocaleString("tr-TR", {maximumFractionDigits: 2}) + "%");
+          if (cue.confidence != null)
+            add(section, "small", "Ortalama model puanı " + cue.confidence.toFixed(3) + " · Kalibre edilmedi");
+        }
+        const verdict = {visible: "Görünüyor", not_visible: "Görünmüyor", uncertain: "Belirsiz"};
+        add(section, "small", cue.review ? "İnsan incelemesi · " + verdict[cue.review] : "İncelenmedi");
+      }
+    }
     if (view.advisory) {
       const labels: Record<string, string> = {clearance: "açıklık", level_change: "kot farkı",
         surface: "zemin", occlusion: "görüş engeli"};
@@ -1555,21 +1578,31 @@ async function loadCameras() {
   cameras.clearLayers();
   $("lake-list").hidden = true;
   $("lake-info").textContent = "";
+  $("lake-kind").hidden = !field("lake-on").checked;
   if (!ready || $("lake").hidden || !field("lake-on").checked) return;
+  const layer = field("lake-layer").value;
+  const sidewalk = layer === "sidewalks";
   const [west,south,east,north] = map.getBounds().toBBoxString().split(",");
   try {
-    const data = await lake<{points: Camera[]; truncated: boolean}>({west,south,east,north});
+    const data = await lake<{points: Camera[]; truncated: boolean; needs_backfill?: boolean; manual_only?: boolean}>({west,south,east,north,layer});
     if (version !== cameraVersion) return;
     $("lake-info").textContent = data.truncated ? "100 nokta gösteriliyor. Daha yakına gelin." :
       data.points.length + " kamera konumu · Geçiş onayı vermez.";
+    if (sidewalk) {
+      $("lake-info").textContent = (data.truncated ? "100+ kamera · Yaklaşın. " : data.points.length + " kamera · ") +
+        "Turkuaz noktalar kesime bağlanmamış kamera konumlarıdır. Kaldırım varlığı veya yokluğu doğrulanmadı." +
+        (data.manual_only ? " Bu arşivde yalnızca insan incelemeleri var." : "") +
+        (data.needs_backfill ? " Dizin eksik. Yerel sidewalks komutunu çalıştırın." : "");
+    }
     for (const p of data.points) {
-      L.circleMarker([p.lat,p.lon], {radius: 6, weight: 2, color: "#fff", fillColor: "#155ad8",
+      L.circleMarker([p.lat,p.lon], {radius: sidewalk ? 8 : 6, weight: 2, color: sidewalk ? "#073849" : "#fff",
+        fillColor: sidewalk ? "#28d5d1" : "#155ad8",
         fillOpacity: 1, bubblingMouseEvents: false, className: "lake-pin"})
         .on("click", () => void cameraView(p.id)).addTo(cameras);
     }
     $("lake-list").hidden = !data.points.length;
     $("lake-list").onclick = () => {
-      open("lake", "Görünür kamera noktaları");
+      open("lake", sidewalk ? "Kaldırım ipuçları" : "Görünür kamera noktaları");
       for (const p of data.points)
         add($("report"), "button", "#" + p.id + " · " + association(p.status)).onclick =
           () => void cameraView(p.id);
@@ -1578,7 +1611,10 @@ async function loadCameras() {
     if (version === cameraVersion) $("lake-info").textContent = "Yerel arşiv bu bölge için kullanılamıyor.";
   }
 }
-field("lake-on").onchange = () => void loadCameras();
+field("lake-on").onchange = field("lake-layer").onchange = () => {
+  if (panel === "lake") close();
+  void loadCameras();
+};
 map.on("moveend", () => void loadCameras());
 
 init().catch(error);

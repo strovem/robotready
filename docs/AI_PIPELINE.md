@@ -10,3 +10,9 @@
 ## Private display
 
 Optional --overlays is part of the immutable lake configuration. Enable only on a fresh authorized lake with preview and inference grants. The worker reuses the same provider outputs to write JPEG thumbnails at most 320 pixels on their longest side. Apache mode supports detector, research adds real (SegFormer). A panorama has six separate directional sets. The original camera overview has no per-angle mask. GET /v1/lake?region=...&image=... accepts optional yaw and allowlisted overlay keys within the same guarded API. The default is off to limit disk consumption. A different robot never regenerates a mask. Delete derived copies under the applicable retention policy when permissions change.
+
+### Camera-only sidewalk review
+
+Only an exact sidewalk class in the structured, non-mock pinned ADE20K provider output is automatically indexed. Current provider summaries keep up to 12 classes and omit fractions below 0.005. Occlusion, limited resolution, projection artifacts and this truncation can all hide a real sidewalk. A model cue is a review suggestion. Neither a human-visible cue nor a model label proves missing OSM geometry. Stored relative yaw does not locate the sidewalk in world coordinates. See [local operation](LOCAL_START_TR.md) and the root data contract.
+
+The sidebar separates unlinked hints from the full camera layer. Review is per image and view. A reviewer can add a visible finding even when the provider abstains. Rejecting one direction cannot reject another. The review history lives in the private events table and never enters route eligibility.

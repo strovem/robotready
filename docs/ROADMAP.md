@@ -41,3 +41,7 @@ Follow the [audit and acceptance order](ARCHITECTURE.md). Validate single-analys
 1. Verify actual permissions, filename order, projection, duplicate fraction, timestamps and region coverage on an authorized 100-image snapshot. Audit unmatched streets against independently annotated sidewalk sides. Do not substitute a vehicle centerline.
 2. Measure precision/recall, false passable and abstention by terrain, corridor and profile against independent labels. Compare the current descriptor with a licensed frozen encoder on identical held-out sequences. No default VLM or similarity threshold change without benefit.
 3. Separate visual result identity from region-specific indexing before multi-pack ingestion. Benchmark incremental resume and cache maintenance at 1000 and 10000 panoramas. Check memory budgets per worker and storage amplification before 100000. Current synthetic recovery is a software test only.
+
+### From camera cues to geometry
+
+The private unlinked layer is a queue for image inspection. Before emitting any sidewalk polyline, collect authorized direction metadata, establish pose and scale, align overlapping views, distinguish opposite sides and compare position errors with independent references. Keep missing geometry and uncertain direction explicit. Test for duplicate observations across repeated trips and neighboring packs. Never count these camera pins as mapped sidewalk length.

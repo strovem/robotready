@@ -9,6 +9,7 @@ from typing import Literal
 
 from fastapi import HTTPException, Request
 from robotready.lake.inventory import digest, permissions
+from robotready.lake import sidewalks
 from robotready.lake.pose import Pose
 from robotready.lake.replay import replay
 from robotready.lake.spatial import reasons, summary
@@ -26,6 +27,7 @@ def register(app, home: Path, get_profile):
 
     @app.get("/v1/lake")
     def read(request: Request, region: str, segment: str | None = None, image: int | None = None,
+             layer: Literal["cameras", "sidewalks"] = "cameras",
              overlay: Literal["real", "detector"] | None = None,
              profile_id: str | None = None, yaw: int | None = None, west: float = 25, east: float = 46, south: float = 35, north: float = 43):
         guard(request)
@@ -84,24 +86,45 @@ def register(app, home: Path, get_profile):
                     candidates = json.loads(row["candidates"])
                     pose = Pose.model_validate_json(row["pose"])
                     flags = reasons(pose, candidates, atlas.catalog()[region]["bbox"], bool(angles))
-                    return dict(id=image, layers=layers, advisory=advisory, angles=angles, yaw=yaw, preview=preview, status=row["status"], segment=row["segment"],
+                    return dict(id=image, sidewalk_cues=sidewalks.details(db, image, sha),
+                                layers=layers, advisory=advisory, angles=angles, yaw=yaw,
+                                preview=preview, status=row["status"], segment=row["segment"],
                                 candidates=candidates, pose=pose.model_dump(mode="json"), review_reasons=flags,
                                 obstacles=obs["obstacles"], surfaces=obs["surfaces"],
                                 models=[dict(id=m["model_id"], revision=m["model_revision"], inferred_at=m.get("inferred_at"),
                                              classes=m["detected_classes"], boxes=m["boxes"],
                                              note=m["uncertainty_note"]) for m in obs["models"]],
                                 routing_evidence=False)
-                # Drive the join from R-tree, never sort/materialize the entire viewport.
-                rows = db.execute("""SELECT i.id,i.pose,m.status FROM locations l
+                # Apply spatial and association filters before truncating the viewport.
+                select = """SELECT i.id,i.pose,m.status FROM locations l
                     CROSS JOIN images i ON i.id=l.id CROSS JOIN matches m ON m.image=i.id
                     WHERE l.east>=? AND l.west<=? AND l.north>=? AND l.south<=?
                     AND i.state='done' AND json_extract(i.pose,'$.lat') BETWEEN ? AND ?
-                    AND json_extract(i.pose,'$.lon') BETWEEN ? AND ? LIMIT 101""",
-                    (west, east, south, north, south, north, west, east)).fetchall()
+                    AND json_extract(i.pose,'$.lon') BETWEEN ? AND ?"""
+                incomplete = False
+                if layer == "sidewalks":
+                    w, s, e, n = atlas.catalog()[region]["bbox"]
+                    west, south, east, north = max(west, w), max(south, s), min(east, e), min(north, n)
+                    select += " AND m.segment IS NULL AND m.status IN ('ambiguous','unmatched')"
+                params = (west, east, south, north, south, north, west, east)
+                if layer == "sidewalks":
+                    if not sidewalks.available(db):
+                        return dict(points=[], truncated=False, routing_evidence=False,
+                                    manual_only=pipeline["mode"] != "research",
+                                    needs_backfill=pipeline["mode"] == "research")
+                    subquery = "SELECT 1 FROM sidewalk_index_v1 v WHERE v.image=i.id AND v.sha=i.sha"
+                    if pipeline["mode"] == "research":
+                        incomplete = bool(db.execute(select + " AND NOT EXISTS (" + subquery + ") LIMIT 1",
+                                                     params).fetchone())
+                    select += " AND EXISTS (" + subquery + " AND v.active=1)"
+                rows = db.execute(select + " LIMIT 101", params).fetchall()
                 points = []
                 for row in rows[:100]:
                     pose = json.loads(row["pose"])
                     points.append(dict(id=row["id"], lat=pose["lat"], lon=pose["lon"], status=row["status"]))
-                return dict(points=points, truncated=len(rows)>100)
+                result = dict(points=points, truncated=len(rows)>100)
+                if layer == "sidewalks":
+                    result.update(needs_backfill=incomplete, routing_evidence=False, manual_only=pipeline["mode"] != "research")
+                return result
         except (sqlite3.Error, OSError, ValueError, KeyError, TypeError, OverflowError):
             raise HTTPException(503, "Local index unavailable") from None

@@ -119,3 +119,5 @@ This file tracks runtime, tooling, network, or test issues encountered during au
 - **2026-12-18 · feat(routes): rank eligible alternatives by evidence deficit or modeled risk** When all arcs are unverified both rankings can reduce to distance. Never imply a validated safer route.
 
 - **2026-12-18 · feat(map): inspect cached detection and segmentation layers with coverage emphasis** No verified private archive, live VLM benchmark or physical ground truth. Do not project tiny synthetic timings to full-resolution panoramas.
+
+- **2026-12-18 · feat(map): review unlinked sidewalk cues by camera and panorama angle** Legacy lakes need a bounded sidewalks backfill. No private images processed. Unlinked cues do not establish a missing sidewalk, clearance or traversability.
