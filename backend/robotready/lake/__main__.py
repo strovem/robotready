@@ -10,10 +10,12 @@ from .inventory import inventory
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("action", choices="preflight discover scan run status review rematch candidates backup retry".split())
+    p.add_argument("action", choices="names preflight discover scan run status review rematch candidates backup retry".split())
     p.add_argument("--source", type=Path, required=True)
     p.add_argument("--home", type=Path, default=os.getenv("ROBOTREADY_LAKE"))
     p.add_argument("--metadata", type=Path, help="Private sidecar directory bound by source_root")
+    p.add_argument("--filename-order", choices=["lat-lon", "lon-lat"],
+                   help="Opt in to filename coordinates with an explicit axis order")
     p.add_argument("--panorama", action="store_true", help="Full 2:1 equirectangular source only")
     p.add_argument("--device", choices=["cpu", "cuda"], default="cpu")
     p.add_argument("--region", default="osm_city_eskisehir")
@@ -28,6 +30,17 @@ def main():
     a = p.parse_args()
     if a.limit < 1 or not 1 <= a.workers <= 8 or not 1 <= a.batch <= 128 or not 0 <= a.retries <= 5:
         p.error("Check limit, workers (1–8), batch (1–128), retries (0–5)")
+    if a.action == "names":
+        from robotready.providers.geo import atlas
+        from .filenames import report
+        from .inventory import EXTENSIONS, files
+        try:
+            paths = (path for path in files(a.source) if path.suffix.lower() in EXTENSIONS)
+            result = report(paths, atlas.catalog(), a.limit, a.filename_order)
+        except OSError:
+            p.error("Input unavailable")
+        print(json.dumps(result))
+        return
     if a.action == "preflight":
         if a.limit > 100:
             p.error("Preflight accepts at most 100 images")
@@ -35,7 +48,7 @@ def main():
         try:
             root = a.source.resolve(strict=True)
             metadata = a.metadata.resolve(strict=True) if a.metadata else root
-            report = preflight(root, metadata, a.region, a.limit, a.panorama)
+            report = preflight(root, metadata, a.region, a.limit, a.panorama, a.filename_order)
         except OSError:
             report = dict(version=1, decision="blocked", issues=["input_unavailable"])
         print(json.dumps(report))
@@ -43,7 +56,7 @@ def main():
     root = a.source.resolve(strict=True)
     metadata = a.metadata.resolve(strict=True) if a.metadata else root
     if a.action == "discover":
-        print(json.dumps(inventory(root, limit=a.limit, metadata=metadata), ensure_ascii=False))
+        print(json.dumps(inventory(root, limit=a.limit, metadata=metadata, filename_order=a.filename_order), ensure_ascii=False))
         return
     if not a.home:
         p.error("Supply --home or ROBOTREADY_LAKE")
@@ -51,7 +64,7 @@ def main():
     from .worker import scan, configuration, run
     from .spatial import Region, rematch, review
     home = a.home.resolve()
-    config = configuration(root, a.region, a.mode, metadata, a.device, a.panorama)
+    config = configuration(root, a.region, a.mode, metadata, a.device, a.panorama, a.filename_order)
     if home == metadata or home in metadata.parents or metadata in home.parents:
         p.error("Metadata and output must be separate directories")
     setup(root, home)
@@ -59,7 +72,7 @@ def main():
     start = perf_counter()
     with writer(home, config) as db:
         if a.action == "scan":
-            report = scan(db, root, a.limit, a.batch, metadata)
+            report = scan(db, root, a.limit, a.batch, metadata, a.filename_order)
         elif a.action == "run":
             report["attempts"] = run(db, home, config, a.limit, a.batch, a.workers, a.retries)
         elif a.action == "retry":

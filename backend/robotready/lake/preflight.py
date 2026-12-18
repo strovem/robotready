@@ -7,7 +7,7 @@ from .manifests import ManifestError
 from .spatial import Region, reasons
 
 
-def preflight(root, metadata, region, limit, panorama=False):
+def preflight(root, metadata, region, limit, panorama=False, filename_order=None):
     if not 1 <= limit <= 100:
         raise ValueError("Preflight accepts 1–100 images")
     report = dict(version=1, limit=limit, decision="blocked", issues=[])
@@ -53,7 +53,7 @@ def preflight(root, metadata, region, limit, panorama=False):
         stats[status] += 1
 
     try:
-        counts = inventory(root, check, limit, metadata, manifest_limit=10000)["counts"]
+        counts = inventory(root, check, limit, metadata, manifest_limit=10000, filename_order=filename_order)["counts"]
     except ManifestError as exc:
         report["issues"].append(exc.issue)
         return report
@@ -77,7 +77,7 @@ def preflight(root, metadata, region, limit, panorama=False):
     blocked = bool(report["issues"])
     if not panorama and stats["ratio_2_to_1"]:
         report["issues"].append("check_projection")
-    for key in ("unreadable", "location_conflicts", "no_position", "outside_pack",
+    for key in ("unreadable", "filename_rejected", "location_conflicts", "no_position", "outside_pack",
                 "possible_axis_swap", "ambiguous", "unmatched"):
         if counts.get(key) or stats[key]:
             report["issues"].append(key)

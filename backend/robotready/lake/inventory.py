@@ -11,6 +11,7 @@ from PIL import Image
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from robotready.providers.geo.geometry import haversine_distance_m
+from .filenames import parse as parse_filename
 from .manifests import manifest
 from .pose import Pose
 
@@ -108,7 +109,32 @@ def reconcile(exif, meta):
     return supplied
 
 
-def inventory(root, consume=None, limit=None, metadata=None, *, manifest_limit=None):
+def reconcile_name(stem, order, pose, exif, meta, counts):
+    named, reason = parse_filename(stem, order)
+    meta["filename_status"] = reason
+    if named is None:
+        counts["filename_rejected"] += 1
+        if not meta.get("location_conflict"):
+            meta["source"] = "filename_rejected"
+        return Pose()
+    counts["filename_positions"] += 1
+    meta["filename_pose"] = named.model_dump(mode="json")
+    if meta.get("location_conflict"):
+        return Pose()
+    for known in (exif, pose):
+        if known.lon is None:
+            continue
+        gap = haversine_distance_m((known.lon, known.lat), (named.lon, named.lat))
+        if gap > max(10, known.accuracy_m or 0):
+            meta.update(location_conflict=True, source="conflict", filename_gap_m=round(gap, 2))
+            return Pose()
+    if pose.lon is None:
+        meta["source"] = "filename"
+        return pose.model_copy(update={"lon": named.lon, "lat": named.lat})
+    return pose
+
+
+def inventory(root, consume=None, limit=None, metadata=None, *, manifest_limit=None, filename_order=None):
     """No access to image contents unless an operator has documented rights."""
     counts = Counter()
     try:
@@ -145,16 +171,19 @@ def inventory(root, consume=None, limit=None, metadata=None, *, manifest_limit=N
                     counts["exif"] += int(meta["exif"])
                     counts["max_width"] = max(meta["width"], counts["max_width"])
                     counts["max_height"] = max(meta["height"], counts["max_height"])
+                    exif_pose = pose
                     meta["exif_pose"] = pose.model_dump(mode="json")
                     row = db.execute("SELECT data FROM coords WHERE path=?", (key,)).fetchone()
                     if row:
                         counts["matched_rows"] += 1
                         meta["manifest_pose"] = json.loads(row[0])
                         pose = reconcile(pose, meta)
-                        if meta.get("location_conflict"):
-                            counts["location_conflicts"] += 1
                     else:
                         meta["source"] = "exif"
+                    if filename_order:
+                        pose = reconcile_name(path.stem, filename_order, pose, exif_pose, meta, counts)
+                    if meta.get("location_conflict"):
+                        counts["location_conflicts"] += 1
                     counts["located"] += int(pose.lon is not None)
                 except Exception as exc:
                     error = type(exc).__name__

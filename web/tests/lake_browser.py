@@ -29,10 +29,12 @@ def check(tmp):
     if pano:
         subprocess.run([PYTHON, "-c", "from PIL import Image; Image.new('RGB',(1024,512)).save('0.png')"],
                        cwd=root, check=True)
+        (root / "coordinates.jsonl").rename(root / "unused.txt")
+        (root / "0.png").rename(root / "39.7777717_30.5149659.png")
 
     def cli(action, *args):
         return subprocess.check_output([PYTHON, "-m", "robotready.lake", action,
-            "--source", str(root), "--mode", "research" if real else "off", *(["--panorama"] if pano else []), *args],
+            "--source", str(root), "--mode", "research" if real else "off", *(["--panorama", "--filename-order", "lat-lon"] if pano else []), *args],
             cwd=ROOT / "backend", env=env, text=True).splitlines()
 
     cli("scan")
@@ -74,7 +76,8 @@ def check(tmp):
                     expect(page.locator("#location-reasons")).to_contain_text("GPS hata payı bilinmiyor")
                 else:
                     expect(page.locator("#report")).to_contain_text("İlişkili kesim")
-                    expect(page.locator("#location-reasons")).to_contain_text("Birden fazla kesim")
+                    expect(page.locator("#location-reasons")).to_contain_text(
+                        "GPS hata payı bilinmiyor" if pano else "Birden fazla kesim")
                 buttons.first.click()
                 expect(page.locator("#report")).to_contain_text("Veri güveni")
                 if not real:

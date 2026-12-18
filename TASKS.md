@@ -156,3 +156,5 @@ Check off only when acceptance tests have actually run. If a gate cannot pass, m
 - **2026-12-18 · feat(geo): explain ambiguous camera matches and guard parallel paths and region boundaries** Run preflight on an authorized representative sample before any broader import. Real disk throughput and labelled GPS accuracy remain open.
 
 - **2026-12-18 · feat(lake): inspect full-sphere panoramas as six independent perspective views** Verify projection, source terms and original metadata before importing third-party panoramas.
+
+- **2026-12-18 · feat(lake): audit filename coordinates offline and reconcile opted-in camera positions** Confirm actual basename syntax, WGS84, capture permissions and coverage before a small completed snapshot. No archive processing yet.

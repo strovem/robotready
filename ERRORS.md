@@ -105,3 +105,5 @@ This file tracks runtime, tooling, network, or test issues encountered during au
 - **2026-12-18 · feat(geo): explain ambiguous camera matches and guard parallel paths and region boundaries** A second parallel path at 29 m could escape the former 25 m search. Added a regression probe. Replaced an invalid viewport timing during cleanup with isolated fixtures.
 
 - **2026-12-18 · feat(lake): inspect full-sphere panoramas as six independent perspective views** Synthetic seam test corrected for interpolation. No verified third-party rights or original sample files in workspace. No private imagery ingested.
+
+- **2026-12-18 · feat(lake): audit filename coordinates offline and reconcile opted-in camera positions** Inline previews lacked original filenames. Reject incompatible pairs and suppress disputed camera locations pending review.

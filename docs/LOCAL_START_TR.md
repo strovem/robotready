@@ -64,3 +64,24 @@ Görüntüler tam küresel, 2:1 oranlı eşdikdörtgensel panorama ise ayrı bir
 İzin ve bölgeyi kontrol ettikten sonra aynı ayarlarla scan ve run adımlarını çalıştırın. İzin dosyasındaki source_root görüntü klasörüyle aynı olmalı. Normal fotoğrafları ayrı işleyin. check_projection uyarısı yalnızca en-boy oranını bildirir. invalid_panorama durumunda dosyanın biçimini ve dönüşünü kontrol edin.
 
 Haritada kamera noktasını açıp **360° bakış açısı** menüsünden bir yön seçin. 0° panoramanın ortası, 180° sağ ve sol kenarların birleştiği yöndür. Açılar pusula yönü değildir. Aynı nesne komşu açılarda tekrar görünebilir. Otomatik kesim ataması yapılmaz. Bulanık veya görünmeyen alanlardan genişlik ve bordür yüksekliği çıkarılmaz.
+
+## Dosya adındaki koordinatları kontrol etme
+
+Kurulumu yapılmış RobotReady klasöründe PowerShell açın. Örnek yolu fotoğraf klasörünün gerçek yoluyla değiştirin.
+
+    cd backend
+    ..\.venv\Scripts\python.exe -m robotready.lake names --source "D:/Eskisehir" --limit 100
+
+Etkin Python ortamınız başka yerdeyse onun python.exe yolunu kullanın. İndirme devam ederken bu komut yalnızca o anda görünen adları sayar. Görüntüleri açmaz, dosya yazmaz ve indirmelerin tamamlandığını kontrol etmez. Sıra dosya sistemine bağlıdır. Tüm adları saymak için indirme sonrasında sınırı örneğin 200000 yapın. more_files varsa sayım kesilmiştir.
+
+- images taranan görüntü adedi, parsed okunabilen koordinat çifti sayısıdır. lat-lon enlem önce, lon-lat boylam önce anlamına gelir. İki sıra da görülüyorsa önce grupları ayırın.
+- ambiguous_order iki sıranın da mümkün olduğunu gösterir. unrecognized desteklenmeyen ad biçimini, multiple_values ikiden fazla ondalık adayını gösterir.
+- inside_packs yalnızca yüklü harita dikdörtgenlerini sayar. outside_packs içindeki görüntüler Eskişehir'de olsa bile pilot sınırlarının dışına düşebilir.
+- Örnek adlar temsili olarak 39.778906_30.514570.jpg ve 30.514570,39.778906.jpg biçimindedir. WGS84 ve eksen sırasını çekim ekibiyle doğrulayın. Sayım raporu isimleri ve konumları içermez.
+
+Tamamlanmış ve izinli beş örneği ayrı klasöre kopyalayın. Yukarıdaki 360° ayarlarına, yalnızca enlem önceyse aşağıdaki satırı ekleyip ön kontrolü tekrar çalıştırın.
+
+    $ayar += @("--filename-order", "lat-lon")
+    python -m robotready.lake preflight @ayar
+
+Boylam önceyse lon-lat kullanın. Tüm işlemlerde aynı ayarı ve yeni bir sonuç klasörünü kullanın. filename_rejected veya location_conflicts görüldüğünde kaynağı doğrulayın. Konum araca aittir. Kaldırım tarafı, pusula yönü ve GPS doğruluğu ad içindeki ondalık basamaklardan öğrenilemez.

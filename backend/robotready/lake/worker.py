@@ -19,7 +19,7 @@ from robotready.providers.vision.detector import Detector
 from robotready.providers.vision.segformer_onnx import MODEL_REVISION, SegFormerONNXProvider
 
 
-def configuration(source, region, mode, metadata=None, device="cpu", panorama=False):
+def configuration(source, region, mode, metadata=None, device="cpu", panorama=False, filename_order=None):
     rights = permissions(source, metadata)
     if device == "cuda" and mode == "off":
         raise ValueError("Select an inference mode for CUDA")
@@ -30,13 +30,15 @@ def configuration(source, region, mode, metadata=None, device="cpu", panorama=Fa
     pipeline = dict(version=1, mode=mode, device=device, weights=SHA256 if mode != "off" else {},
                     revisions=[MODEL_REVISION, Detector.revision, DepthProvider.revision],
                     region=region, network=digest(atlas.ROOT / (region+".json")))
+    if filename_order:
+        pipeline["filename_order"] = filename_order
     if panorama:
         pipeline["panorama"] = SPEC
     return dict(source=str(source), metadata=str(metadata or source), rights=rights.model_dump(), pipeline=pipeline,
                 hash=sha256(json.dumps(pipeline, sort_keys=True).encode()).hexdigest())
 
 
-def scan(db, root, limit, batch, metadata=None):
+def scan(db, root, limit, batch, metadata=None, filename_order=None):
     total = 0
 
     def receive(*args):
@@ -47,7 +49,7 @@ def scan(db, root, limit, batch, metadata=None):
             db.commit()
 
     with db:
-        return inventory(root, receive, limit, metadata)
+        return inventory(root, receive, limit, metadata, filename_order=filename_order)
 
 
 def save(home, directory, sha, data):
