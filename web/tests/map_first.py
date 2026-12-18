@@ -76,6 +76,10 @@ def exercise(page, url):
     expect(find("#results")).to_contain_text("Wh")
     find("#results button").nth(1).click()
     expect(find("#results button").nth(1)).to_have_class("selected")
+    for policy, title in [("coverage", "Kanıt eksiği maliyeti"), ("risk", "Model risk maliyeti")]:
+        page.select_option("#ranking", policy)
+        page.click("#plan")
+        expect(find("#results")).to_contain_text(title)
     page.click("#sample")
     page.click("#close")
     page.mouse.click(*positions[0])

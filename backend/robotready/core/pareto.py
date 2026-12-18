@@ -82,7 +82,7 @@ class AlternativeRoutesReport(BaseModel):
     profile_id: str = Field(min_length=1)
     mode: RouteMode = RouteMode.STRICT
     status: RouteStatus
-    ranking: Literal["balanced", "distance"] = "balanced"
+    ranking: Literal["balanced", "distance", "risk", "coverage"] = "balanced"
     uncertainty_penalty: float = Field(default=0, ge=0, le=100)
     shortest_eligible_m: float | None = None
     candidates: list[CandidateRouteOption] = Field(default_factory=list)
@@ -327,7 +327,16 @@ def _build_eligible_digraph(
         arc = (u, segment_id)
         uncertain = (score_res.uncertainty_exposed or direction_uncertain or unverified
                      or score_res.is_partial_coverage or not score_res.hard_checks_complete)
-        search_cost = length_m if ranking == "distance" else cost
+        # Additive exposure objectives. Missing hard evidence incurs full deficit.
+        # A tiny positive term avoids long arbitrary ties on fully covered paths.
+        if ranking == "coverage":
+            covered = 0 if unverified else score_res.coverage_0_1
+            search_cost = length_m * (1 - covered + 1e-6)
+        elif ranking == "risk":
+            quality = 0 if unverified else score_res.score_0_100 / 100
+            search_cost = length_m * (1 - quality * score_res.coverage_0_1 + 1e-6)
+        else:
+            search_cost = length_m if ranking == "distance" else cost
         if uncertain:
             search_cost += uncertainty_penalty * length_m
         routing_graph.add_edge(arc, v, cost=0.0, length_m=0.0, search_cost=0.0)
@@ -431,10 +440,13 @@ def _evaluate_path_metrics(
     )
 
 
-def _dominates(a: _RawCandidate, b: _RawCandidate, exposure: bool = False) -> bool:
+def _dominates(a: _RawCandidate, b: _RawCandidate, exposure: bool = False, search: bool = False) -> bool:
     """Return True if candidate `a` Pareto-dominates `b` across (length_m, -mean_score, cost)."""
     va = a.objective_vector
     vb = b.objective_vector
+    if search:
+        va += (a.search_cost,)
+        vb += (b.search_cost,)
     if exposure:
         va += (a.uncertain_m,)
         vb += (b.uncertain_m,)
@@ -520,7 +532,7 @@ def find_alternative_routes(
     max_candidates: int = 5,
     mode: RouteMode = RouteMode.STRICT,
     *,
-    ranking: Literal["balanced", "distance"] = "balanced",
+    ranking: Literal["balanced", "distance", "risk", "coverage"] = "balanced",
     uncertainty_penalty: float = 0,
     wh_per_km: float | None = None,
     energy_scenario: EnergyScenario | None = None,
@@ -530,11 +542,14 @@ def find_alternative_routes(
     base_disclaimer = _build_route_disclaimer(dataset, profile, mode)
     node_ids = {node.id for node in dataset.nodes}
 
-    if ranking not in ("balanced", "distance") or not 0 <= uncertainty_penalty <= 100:
+    if ranking not in ("balanced", "distance", "risk", "coverage") or not 0 <= uncertainty_penalty <= 100:
         raise ValueError("Invalid ranking policy")
     if ranking == "distance" and mode == RouteMode.EXPLORATION_UNVERIFIED:
         base_disclaimer += (" Distance ranking ignores the fallback cost during search."
                             " The reported baseline cost retains that penalty.")
+    if ranking in ("risk", "coverage"):
+        base_disclaimer += (" Ranking minimizes cumulative model deficit, not a calibrated probability."
+                            " Unverified segments have full deficit. Baseline cost is reported separately.")
     policy = dict(ranking=ranking, uncertainty_penalty=uncertainty_penalty)
     estimate(0, wh_per_km, profile.battery_wh, energy_scenario)  # validate even for disconnected endpoints
     invalid_reason: str | None = None
@@ -616,7 +631,7 @@ def find_alternative_routes(
         dominating_ranks = [
             other_idx + 1
             for other_idx, other in enumerate(ordered)
-            if other_idx != idx and _dominates(other, cand, uncertainty_penalty > 0)
+            if other_idx != idx and _dominates(other, cand, uncertainty_penalty > 0, ranking in ("risk", "coverage"))
         ]
         is_pareto = len(dominating_ranks) == 0
         if is_pareto:

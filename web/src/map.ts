@@ -86,6 +86,7 @@ type Candidate = {
   segment_ids: string[];
   rank: number;
   length_m: number;
+  search_cost: number;
   unverified_m: number;
   uncertain_m: number;
   estimated_wh: number | null;
@@ -908,6 +909,7 @@ async function plan() {
     return;
   }
   const mode = field("mode").value;
+  const ranking = field("ranking").value;
   out.textContent = "Hesaplanıyor…";
   try {
     const data = await requestJson<{ candidates: Candidate[] }>(
@@ -921,6 +923,7 @@ async function plan() {
           start_node: points[0][0],
           end_node: points[1][0],
           mode,
+          ranking,
           max_candidates: 3,
           wh_per_km: Number(field("rate").value) || null,
         }),
@@ -938,6 +941,9 @@ async function plan() {
     );
     if (!data.candidates.length)
       add(out, "strong", "Bu modda bağlantı bulunamadı.");
+    if (data.candidates.length && (ranking === "risk" || ranking === "coverage"))
+      add(out, "small", "Eksik kanıt mesafe boyunca toplanır. Doğrulanmamış kesimler tam eksik sayılır. " +
+        (ranking === "risk" ? "Model riski ayrıca uygunluk puanını kullanır. Olasılık değildir." : ""));
     if (data.candidates.length && profile().battery_wh != null)
       add(
         out,
@@ -984,6 +990,9 @@ async function plan() {
           " · Darboğaz " +
           (c.bottleneck_ids.join(", ") || "—"),
       );
+      if (ranking === "risk" || ranking === "coverage")
+        add(button, "small", (ranking === "risk" ? "Model risk maliyeti · " : "Kanıt eksiği maliyeti · ") +
+          fmt(c.search_cost));
       if (c.segment_ids.some((id) => byId.get(id)?.shared))
         add(button, "small", "Ortak yaya ve bisiklet yolu içerir.");
       button.onclick = () => show(c, button);
@@ -1363,7 +1372,7 @@ async function init() {
   };
   $("plan").onclick = plan;
   $("clear").onclick = clearRoute;
-  $("rate").oninput = $("mode").onchange = () => {
+  $("rate").oninput = $("ranking").onchange = $("mode").onchange = () => {
     routeVersion++;
     highlights.clearLayers();
     $("results").replaceChildren();

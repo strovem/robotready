@@ -66,6 +66,7 @@
 <p>Haritada ağa yakın iki nokta seçin. Uçlar en yakın ağ düğümüne taşınır (en fazla 80 m).</p>
 <div id="points"></div>
 <label>Rota modu<select id="mode"><option value="strict">Katı · yalnızca model uyumlu</option><option value="exploration_unverified">Keşif · doğrulanmamış</option></select></label>
+<label>Rota önceliği<select id="ranking"><option value="balanced">Dengeli</option><option value="distance">En kısa mesafe</option><option value="risk">Düşük model riski</option><option value="coverage">En az kanıt eksiği</option></select></label>
 <label>Tüketim (Wh/km)<input type="number" id="rate" placeholder="İsteğe bağlı" min="0.01" max="1000000" step="any"></label>
 <div class="pair"><button id="sample">Örnek koridor</button><button id="clear">Temizle</button></div>
 <button class="primary" id="plan">Rotaları karşılaştır</button><div id="results" aria-live="polite"></div>

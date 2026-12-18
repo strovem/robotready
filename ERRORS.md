@@ -115,3 +115,5 @@ This file tracks runtime, tooling, network, or test issues encountered during au
 - **2026-12-18 · feat(map): replay stored observations and panorama cues against robot constraints** Per-view cues were omitted from segment summaries. Temporary manual links in tests exercise UI, not surveyed correspondence.
 
 - **2026-12-18 · feat(lake): add bounded visual retrieval and opt-in local semantic review** Do not extrapolate the synthetic stub savings. Corpus had no reuse hits. Live VLM inference and million-scale retrieval remain unverified.
+
+- **2026-12-18 · feat(routes): rank eligible alternatives by evidence deficit or modeled risk** When all arcs are unverified both rankings can reduce to distance. Never imply a validated safer route.

@@ -593,3 +593,21 @@ def test_gap_coverage_and_strict_detour():
     assert diagnose(ds, p, "A", "B").diagnosis == "strict_connected"
     with pytest.raises(ValueError):
         diagnose(ds, p, "A", "A")
+
+
+@pytest.mark.parametrize("ranking", ["risk", "coverage"])
+def test_deficit_search_reuses_hard_gates(ranking):
+    p = get_profile_by_id("narrow_robot_v1")
+    ds = _dataset_from_segments("policy", ["A", "B"], [
+        _seg("missing", "A", "B", length_m=20, width_m=None),
+        _seg("blocked", "A", "B", length_m=1, hard_blocked=True),
+        _seg("partial", "A", "B", length_m=90, include_all_ratings=False),
+        _seg("full", "A", "B", length_m=100, rating=100, slope_pct=0)])
+    strict = find_alternative_routes(ds, "A", "B", p, ranking=ranking)
+    assert strict.candidates[0].segment_ids == ["full"]
+    assert all(c.segment_ids[0] not in {"missing", "blocked"} for c in strict.candidates)
+    exploration = find_alternative_routes(ds, "A", "B", p, ranking=ranking,
+                                          max_candidates=4, mode=RouteMode.EXPLORATION_UNVERIFIED)
+    assert all(c.segment_ids != ["blocked"] for c in exploration.candidates)
+    unknown = next(c for c in exploration.candidates if c.segment_ids == ["missing"])
+    assert unknown.unverified_m == 20 and unknown.search_cost == pytest.approx(20)

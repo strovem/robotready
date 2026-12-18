@@ -147,7 +147,7 @@ class AlternativeRoutesRequest(BaseModel):
     end_node: str = Field(min_length=1)
     profile_id: str = Field(min_length=1)
     dataset_id: str = Field(default="synthetic_urban_grid_v0_1", min_length=1)
-    ranking: Literal["balanced", "distance"] = "balanced"
+    ranking: Literal["balanced", "distance", "risk", "coverage"] = "balanced"
     uncertainty_penalty: float = Field(default=0, ge=0, le=100)
     energy_scenario: EnergyScenario | None = None
     wh_per_km: float | None = Field(default=None, gt=0, le=1e6)

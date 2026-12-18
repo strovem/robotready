@@ -94,3 +94,6 @@ The explicit filename_order is part of the pipeline hash. With this option a rej
 
 ### Private profile replay
 GET /v1/lake with region, segment and optional profile_id retains the existing loopback and permission guards. profile_review contains the selected profile thresholds and physical_status unknown. Each sampled item includes distinct labels across its views, most recent inferred_at, checks and terrain_flags. See docs/TRAVERSABILITY_MODEL.md. RobotProfile.mobility is optional metadata.
+
+### Route ranking extension
+Alternative ranking accepts balanced, distance, risk and coverage. New policies change search_cost, preserve baseline cost, apply the same strict gates and explicitly expose unverified distance. See docs/TRAVERSABILITY_MODEL.md.

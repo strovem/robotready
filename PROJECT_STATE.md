@@ -241,3 +241,5 @@ Append dated entries with milestone, files changed, commands executed, outcomes,
 - **2026-12-18 · feat(map): replay stored observations and panorama cues against robot constraints** 26 targeted tests and TS check passed. Chromium at 1440 and 390 px exercised nine Commons images with three CPU models and separately one synthetic panorama. Desktop switched profiles and showed 0.75 then 1.1 m.
 
 - **2026-12-18 · feat(lake): add bounded visual retrieval and opt-in local semantic review** 30 targeted tests and real Chromium map flow passed. Nine CPU jobs in 20.72 seconds. Zero semantic hits, nine ambiguous positions. See docs/EVALUATION.md.
+
+- **2026-12-18 · feat(routes): rank eligible alternatives by evidence deficit or modeled risk** 230 backend tests, 4 web tests and both Chromium configurations passed.

@@ -142,3 +142,5 @@ This file records autonomous architectural, data-governance, and implementation 
 - **2026-12-18 · feat(map): replay stored observations and panorama cues against robot constraints** Pool labels across yaw only as review cues, separate capture from inference time. Mobility labels grant no capability.
 
 - **2026-12-18 · feat(lake): add bounded visual retrieval and opt-in local semantic review** Windowed NumPy kNN, conservative class gate, direct anchors and generic checks only. No CLIP download or external service. Empty queues skip provider startup.
+
+- **2026-12-18 · feat(routes): rank eligible alternatives by evidence deficit or modeled risk** Preserve graph gates, baseline cost and exposure metrics. Minimize cumulative deficits with positive length tie term.
