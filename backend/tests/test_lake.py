@@ -129,3 +129,38 @@ def test_private_map(source, tmp_path, monkeypatch):
     monkeypatch.setenv("ROBOTREADY_PUBLIC_DEMO", "1")
     with TestClient(create_app(), **params) as client:
         assert client.get(url, headers=headers).status_code == 404
+
+
+def test_detached_permissions(source, tmp_path):
+    meta = tmp_path / "meta"
+    meta.mkdir()
+    auth = meta / "rights.json"
+    (source / "rights.json").rename(auth)
+    assert not inventory(source, metadata=meta)["rights"]
+    doc = json.loads(auth.read_text())
+    doc["source_root"] = str(source)
+    auth.write_text(json.dumps(doc))
+    (meta / "coordinates.csv").write_text("path,lat,lon\nx.png,39.7,30.5\n")
+    assert inventory(source, metadata=meta)["counts"]["located"] == 1
+    doc["source_root"] = str(tmp_path)
+    auth.write_text(json.dumps(doc))
+    assert not inventory(source, metadata=meta)["rights"]
+
+
+def test_camera_direction_quality():
+    from robotready.lake.spatial import Region
+    region = Region("osm_city_eskisehir")
+    pose = Pose(lon=30.51457, lat=39.778906, heading=311, accuracy_m=2)
+    assert region.associate(pose)[:2] == ("candidate", "OSM_W_83718160_0")
+    for changes in ({"pitch": 80}, {"heading": 45}, {"accuracy_m": 40}, {"heading": None}):
+        assert region.associate(pose.model_copy(update=changes))[:2] == ("ambiguous", None)
+
+
+def test_cuda_cannot_silently_fall_back():
+    from robotready.providers.vision.runtime import create_session
+    class CpuOnly:
+        @staticmethod
+        def get_available_providers():
+            return ["CPUExecutionProvider"]
+    with pytest.raises(RuntimeError, match="cuda"):
+        create_session(CpuOnly, "unused", None, "cuda")

@@ -18,20 +18,22 @@ from robotready.providers.vision.detector import Detector
 from robotready.providers.vision.segformer_onnx import MODEL_REVISION, SegFormerONNXProvider
 
 
-def configuration(source, region, mode):
-    rights = permissions(source)
+def configuration(source, region, mode, metadata=None, device="cpu"):
+    rights = permissions(source, metadata)
+    if device == "cuda" and mode == "off":
+        raise ValueError("Select an inference mode for CUDA")
     if mode != "off" and not rights.inference:
         raise PermissionError("Missing inference rights")
     if region not in atlas.catalog():
         raise ValueError("Unknown city")
-    pipeline = dict(version=1, mode=mode, cpu=True, weights=SHA256 if mode != "off" else {},
+    pipeline = dict(version=1, mode=mode, device=device, weights=SHA256 if mode != "off" else {},
                     revisions=[MODEL_REVISION, Detector.revision, DepthProvider.revision],
                     region=region, network=digest(atlas.ROOT / (region+".json")))
-    return dict(source=str(source), rights=rights.model_dump(), pipeline=pipeline,
+    return dict(source=str(source), metadata=str(metadata or source), rights=rights.model_dump(), pipeline=pipeline,
                 hash=sha256(json.dumps(pipeline, sort_keys=True).encode()).hexdigest())
 
 
-def scan(db, root, limit, batch):
+def scan(db, root, limit, batch, metadata=None):
     total = 0
 
     def receive(*args):
@@ -42,7 +44,7 @@ def scan(db, root, limit, batch):
             db.commit()
 
     with db:
-        return inventory(root, receive, limit)
+        return inventory(root, receive, limit, metadata)
 
 
 def save(home, directory, sha, data):
@@ -88,11 +90,12 @@ def process(home, config, row, providers):
 
 def run(db, home, config, limit, batch, workers, retries):
     mode = config["pipeline"]["mode"]
-    providers = {} if mode == "off" else {"detector": Detector(), "depth": DepthProvider()}
+    device = config["pipeline"]["device"]
+    providers = {} if mode == "off" else {"detector": Detector(device=device), "depth": DepthProvider(device=device)}
     if mode == "research":
-        providers["real"] = SegFormerONNXProvider()
+        providers["real"] = SegFormerONNXProvider(device=device)
     if not all(p.is_available() for p in providers.values()):
-        raise RuntimeError("Required weights unavailable. Queue preserved.")
+        raise RuntimeError("Required weights or execution provider unavailable. Queue preserved.")
     region = Region(config["pipeline"]["region"])
     done = 0
     with ThreadPoolExecutor(workers) as pool:

@@ -97,3 +97,5 @@ This file tracks runtime, tooling, network, or test issues encountered during au
 - **2026-12-18 · feat(studio): browse bounded private camera points and inspect associated observations** Phone test exposed hidden filters after opening. Close the old panel before showing filters.
 
 - **2026-12-18 · feat(geo): load named regional partitions and preserve Sazova interior OSM edges** Corrected test to check absent width as null. Edges across partitions are still excluded.
+
+- **2026-12-18 · feat(lake): bind external sidecars to source snapshots and validate ONNX device selection** CUDA provider absent, no GPU performance claim. About 616 MiB free, skipped 100k full derivative stress test.

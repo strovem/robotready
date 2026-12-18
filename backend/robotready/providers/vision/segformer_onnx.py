@@ -98,7 +98,9 @@ class SegFormerONNXProvider:
         self,
         onnx_path: Path | str | None = None,
         config_path: Path | str | None = None,
+        *, device: str = "cpu",
     ) -> None:
+        self.device = device
         self.onnx_path = Path(onnx_path) if onnx_path is not None else DEFAULT_ONNX_PATH
         self.config_path = (
             Path(config_path) if config_path is not None else DEFAULT_CONFIG_PATH
@@ -130,11 +132,10 @@ class SegFormerONNXProvider:
                 self._id2label = {int(k): str(v) for k, v in cfg["id2label"].items()}
                 options = ort.SessionOptions()
                 options.intra_op_num_threads = 2
-                self._session = ort.InferenceSession(
-                    str(self.onnx_path), options, providers=["CPUExecutionProvider"]
-                )
+                from .runtime import create_session
+                self._session = create_session(ort, self.onnx_path, options, self.device)
             except Exception:
-                return "ONNX CPU initialization failed"
+                return f"ONNX {self.device.upper()} initialization failed"
             return None
 
     def is_available(self) -> bool:

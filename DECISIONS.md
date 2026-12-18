@@ -124,3 +124,5 @@ This file records autonomous architectural, data-governance, and implementation 
 - **2026-12-18 · feat(studio): browse bounded private camera points and inspect associated observations** Local only opt-in preview, no routing writes. Spatial query capped at 100 locations and one thumbnail per click.
 
 - **2026-12-18 · feat(geo): load named regional partitions and preserve Sazova interior OSM edges** Preserve way adjacency and edge numbering without inventing links. No whole-PBF locations cache.
+
+- **2026-12-18 · feat(lake): bind external sidecars to source snapshots and validate ONNX device selection** Detached permissions require exact source directory. CPU default with opt-in CUDA session verification.

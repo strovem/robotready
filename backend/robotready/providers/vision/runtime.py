@@ -1,8 +1,21 @@
-"""Integrity-checked, lazy CPU session for single-file Apache-2.0 ONNX adapters."""
+"""Integrity-checked, lazy ONNX session for single-file Apache-2.0 ONNX adapters."""
 import hashlib
 from pathlib import Path
 from threading import Lock
 from .assets import SHA256
+
+
+def create_session(ort, path, options, device):
+    name = {"cpu": "CPUExecutionProvider", "cuda": "CUDAExecutionProvider"}[device]
+    if name not in ort.get_available_providers():
+        raise RuntimeError(f"{device} provider unavailable")
+    session = ort.InferenceSession(str(path), options, providers=[name])
+    if name not in session.get_providers():
+        raise RuntimeError(f"{device} session unavailable")
+    if device == "cuda":
+        # A CPU-only retry must not silently substitute for an unavailable device.
+        session.disable_fallback()
+    return session
 
 
 class ApacheOnnxProvider:
@@ -12,7 +25,8 @@ class ApacheOnnxProvider:
     revision: str
     provider_name: str
 
-    def __init__(self):
+    def __init__(self, *, device="cpu"):
+        self.device = device
         self.lock = Lock()
         self.session = None
 
@@ -29,9 +43,9 @@ class ApacheOnnxProvider:
                         return "invalid checkpoint checksum"
                 opts = ort.SessionOptions()
                 opts.intra_op_num_threads = 2
-                self.session = ort.InferenceSession(str(self.path), opts, providers=["CPUExecutionProvider"])
+                self.session = create_session(ort, self.path, opts, self.device)
             except Exception:
-                return "ONNX CPU initialization failed"
+                return f"ONNX {self.device.upper()} initialization failed"
             return None
 
     def is_available(self):

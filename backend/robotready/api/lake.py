@@ -36,7 +36,7 @@ def register(app, home: Path):
                 cfg = json.loads(db.execute("SELECT document FROM config").fetchone()[0])
                 pipeline = cfg["pipeline"]
                 if (region != pipeline["region"] or pipeline["network"] != digest(atlas.ROOT/(region+".json"))
-                        or permissions(Path(cfg["source"])).model_dump() != cfg["rights"]):
+                        or permissions(Path(cfg["source"]), Path(cfg["metadata"])).model_dump() != cfg["rights"]):
                     raise HTTPException(409)
                 if segment:
                     return summary(db, segment)

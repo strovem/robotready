@@ -21,6 +21,7 @@ class Rights(BaseModel):
     source: str = Field(min_length=1)
     license: str = Field(min_length=1)
     authorization: str = Field(min_length=1)
+    source_root: str | None = None
     local_processing: Literal[True]
     previews: bool = False
     inference: bool = False
@@ -70,11 +71,18 @@ def digest(path):
         return hashlib.file_digest(f, "sha256").hexdigest()
 
 
-def permissions(root):
-    doc = root / "rights.json"
+def permissions(root, metadata=None):
+    doc = (metadata or root) / "rights.json"
     if not doc.is_file() or doc.is_symlink() or doc.stat().st_size > 65536:
         raise ValueError("Missing bounded rights.json")
-    return Rights.model_validate_json(doc.read_bytes())
+    rights = Rights.model_validate_json(doc.read_bytes())
+    if metadata and metadata != root and not rights.source_root:
+        raise ValueError("Detached permissions must identify source_root")
+    if rights.source_root:
+        bound = Path(rights.source_root)
+        if not bound.is_absolute() or bound.resolve() != root.resolve():
+            raise ValueError("Permissions do not apply to this source")
+    return rights
 
 
 def rows(path):
@@ -132,11 +140,11 @@ def inspect_image(path):
     return meta, Pose(**data)
 
 
-def inventory(root, consume=None, limit=None):
+def inventory(root, consume=None, limit=None, metadata=None):
     """No access to image contents unless an operator has documented rights."""
     counts = Counter()
     try:
-        rights = permissions(root)
+        rights = permissions(root, metadata)
     except ValueError:
         rights = None
     if consume and not rights:
@@ -146,7 +154,7 @@ def inventory(root, consume=None, limit=None):
         db.execute("PRAGMA temp_store=FILE")
         db.execute("CREATE TABLE seen(hash TEXT PRIMARY KEY)")
         if rights:
-            manifest(db, root)
+            manifest(db, metadata or root)
         for path in files(root):
             ext = path.suffix.lower()
             counts["files"] += 1

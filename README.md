@@ -7,7 +7,7 @@
 
 ## Yerel sokak görüntüleri
 
-[İzinler, envanter, kesintiden devam ve özel harita katmanı](docs/FOUNDATION.md) · [Teknoloji araştırması](docs/TECHNOLOGY_RESEARCH.md). Görüntü arşivi Git dışında kalır. Haritadaki kamera noktaları robot geçiş onayı vermez.
+[Windows hızlı başlangıç](docs/LOCAL_START_TR.md) · [İzinler, envanter, kesintiden devam ve özel harita katmanı](docs/FOUNDATION.md) · [Teknoloji araştırması](docs/TECHNOLOGY_RESEARCH.md). Görüntü arşivi Git dışında kalır. Haritadaki kamera noktaları robot geçiş onayı vermez.
 
 ## Türkiye haritası
 
