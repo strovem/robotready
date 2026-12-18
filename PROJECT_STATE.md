@@ -213,3 +213,5 @@ Append dated entries with milestone, files changed, commands executed, outcomes,
 - **2026-12-17 · feat(map): inspect licensed Eskişehir photos and link local vision notes to nearby paths** Nine attributed Commons previews and pinned YOLOS summaries. 170 backend and 4 web tests passed plus Playwright with and without real weights.
 
 - **2026-12-17 · feat(map): link segment endpoints and midpoint to manual Street View review** Inspector opens Google Maps on demand. Passed 170 backend and 4 web tests plus Chromium map and Studio runs with three models and without models.
+
+- **2026-12-18 · docs(foundation): audit map runtime and compare spatial storage and rendering stacks** Verified baseline at 00e0990 with real and absent models. See docs/TECHNOLOGY_RESEARCH.md.
