@@ -683,3 +683,6 @@ dd {
 .file-cluster:hover span, .file-cluster:focus-visible span {background:#74154d}
 .label.district-name span {font-size:12px;letter-spacing:.06em;color:#475563;font-weight:680}
 .dark .label.district-name span {color:#d3dfed}
+#pilot-coverage {font-size:12px;margin:10px 0}
+#pilot-coverage summary {cursor:pointer;font-weight:650}
+#pilot-gap {text-align:left;padding:10px 0 0}

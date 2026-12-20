@@ -117,3 +117,5 @@ A multi-location cell additionally carries bounds [west, south, east, north] of 
 ### Contextual street layer
 
 The optional regional street bundle has a version 1 manifest at /assets/streets.json. Each cell under /assets/atlas/streets/ contains arrays of [run key, display class, name, Leaflet points]. Classes 0 through 2 represent major roads, local streets and detail ways. Classes 3 and 4 represent waterways and place labels. Points use [lat,lon]. Names and geometry are imported OSM context only. A rendered way supplies no walkability, access, metric measurements or eligibility for routing. Street cells never enter the robot, evidence, analytics or route APIs.
+
+The private coverage snapshot adds pilots.inside (union), outside, overlap (two or more inclusive boxes), regions (counts per box) and target (null or the most populated outside 0.01 degree cell with count and WGS84 bounds). The counts describe all distinct accepted coordinates regardless of viewport. No segment assignments are inferred.

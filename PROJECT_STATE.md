@@ -253,3 +253,5 @@ Append dated entries with milestone, files changed, commands executed, outcomes,
 - **2026-12-18 · feat(map): show offline regional streets beyond pilot limits and zoom numbered camera clusters** Eskişehir regional display cells and opt-in OSM tiles. 241 backend tests, 4 web tests, Chromium map and Studio with and without weights, 1440/390 inventory and raster fallback tests passed. Raster service mocked. 71,171 display ways across the regional crop.
 
 - **2026-12-18 · docs: hand off RobotReady architecture, operating procedures and validation gates in Turkish** Handoff docs/DEVIR_TR.md and docs/YENI_OTURUM_TR.txt. Studio c4990e9 verified from a clean extraction with 8765 occupied. The source-only archive omits data and weights.
+
+- **2026-12-20 · feat(map): measure unique camera coverage and focus the busiest area outside pilots** 242 backend tests, four web tests, build and Chromium 1440/390 coverage checks passed. Synthetic 179686 names indexed in 4.77 s without file I/O on images.

@@ -77,7 +77,16 @@ def check(root):
                 page.click("#close")
                 if w < 760:
                     page.click("#show")
+                page.click("#pilot-coverage summary")
+                expect(page.locator("#pilot-totals")).to_contain_text("2 pilot dışında")
+                expect(page.locator("#pilot-gap")).to_contain_text("2 konum")
+                with page.expect_response(lambda r: "/v1/local/coverage?west=" in r.url) as response:
+                    page.click("#pilot-gap")
+                assert response.value.ok
+                if w < 760:
+                    page.click("#show")
                 page.uncheck("#inventory-on")
+                expect(page.locator("#pilot-coverage")).to_be_hidden()
                 expect(page.locator("#inventory-list")).to_be_hidden()
                 assert not errors, errors
                 page.close()

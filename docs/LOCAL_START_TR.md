@@ -152,3 +152,7 @@ Yeni ZIP paketini ayrı bir klasöre çıkarın. Önceki sürüm açıksa kendi 
 - **Tüm konumlara git** klasördeki konumların tamamını ekrana sığdırır. Pembe dairelerdeki sayılar o kümedeki farklı konumların adedidir. Bir kümeyi seçerek yakınlaşın. Dosya konumları kutusunu kaldırarak yolları tek başına inceleyebilirsiniz.
 - **Çevrimiçi sokak haritası** varsayılan olarak kapalıdır. Açarsanız tarayıcı görüntülenen alanın harita karelerini doğrudan tile.openstreetmap.org üzerinden ister. IP adresi ve yaklaşık görüntüleme alanı paylaşılır. Görüntüleriniz ve dosya adlarınız gönderilmez. Gizli konumlarla çalışırken bu seçeneği kapalı tutun.
 - **Ağ kapsamına dön** seçili pilotu tekrar ortalar. Merkez, Sazova ve Kuzey ayrı analiz alanlarıdır. Pilot dışındaki gri veya beyaz sokak çizgileri yalnızca yön bulmaya yardımcı olur. Bir yolun görünmesi robotun geçebileceğini göstermez.
+
+### Pilot kapsamı
+
+Kapsama-Baslat.cmd ile klasörü seçin. Harita filtrelerinde Dosya konumları kutusunu açın, sonra Pilot kapsamı satırını genişletin. Özet tüm klasörü kapsar. Aynı koordinattaki dosyalar tek konumdur. Örtüşen pilot sayılarını toplamayın. En yoğun dış bölgeye git düğmesi pilotların dışında en çok farklı kamera konumu bulunan 0,01° kareyi açar. Tüm konumlar pilotlardaysa düğme görünmez. Bu karedeki sokakları analiz ağına almak için ayrıca OSM ağı hazırlanmalıdır.

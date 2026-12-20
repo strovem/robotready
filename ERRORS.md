@@ -127,3 +127,5 @@ This file tracks runtime, tooling, network, or test issues encountered during au
 - **2026-12-18 · feat(map): show offline regional streets beyond pilot limits and zoom numbered camera clusters** The former backdrop left the map blank outside a pilot. Restored the selected-area label after a regression. Offline tests switch zoom to bypass cached raster images. No live tile SLA, Windows shell test or city-wide routing claim.
 
 - **2026-12-18 · docs: hand off RobotReady architecture, operating procedures and validation gates in Turkish** Generated street cells are outside Git. A fresh clone needs the public crop or prebuilt ZIP for the region. Native Windows smoke test is pending.
+
+- **2026-12-20 · feat(map): measure unique camera coverage and focus the busiest area outside pilots** Scoped the file access test to the image tree so public pilot metadata can be read. Camera clustering does not measure audited sidewalk length.

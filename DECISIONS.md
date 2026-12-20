@@ -154,3 +154,5 @@ This file records autonomous architectural, data-governance, and implementation 
 - **2026-12-18 · feat(map): show offline regional streets beyond pilot limits and zoom numbered camera clusters** Keep the regional ODbL display cells out of Git. Generate the ZIP from a regional PBF. Only the selected analytic pilot supplies compatibility and routing. External tile loading is opt-in.
 
 - **2026-12-18 · docs: hand off RobotReady architecture, operating procedures and validation gates in Turkish** Use separate private imagery, public regional display cells and source-only handoff artifacts.
+
+- **2026-12-20 · feat(map): measure unique camera coverage and focus the busiest area outside pilots** Use a union of inclusive pilot envelopes for unique positions, independently of street matching. See docs/RESEARCH.md.

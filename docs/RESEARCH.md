@@ -39,3 +39,17 @@ An unordered set of capture positions can reduce the number of candidate pairs f
 | [Open3D](https://github.com/isl-org/Open3D/blob/main/LICENSE) · MIT | Defer registration and inspection tools until reliable point clouds exist. |
 
 No code or weights from these projects ship with the inventory. These source and README checks do not establish performance. Next, on explicitly authorized samples, compare candidate pairs with manually identified overlaps and known negatives from parallel streets. Record retrieval recall at eight, ambiguous matches, incomplete dense queries and false matches. For a subsequent geometric check, mask the car and blurred nadir, compare overlapping perspective views, and verify matches across multiple static structures. Reject low parallax, repeated facades and inconsistent pose solutions. Require independent camera calibration, north alignment and scale checks before any geographic projection of pixels.
+
+## Açık kaynak yaya erişimi ve haritalama çalışmaları
+
+GitHub depo lisansları, README ve aşağıdaki kaynak dosyaları incelendi. Üç depo da inceleme sırasında arşivlenmemişti. Kod veya veri aktarılmadı. Yazılım lisansı, üçüncü taraf sokak görüntülerinin kullanım hakkını sağlamaz.
+
+| Proje ve incelenen kaynak | Gözlem | RobotReady kararı |
+|---|---|---|
+| [Project Sidewalk](https://github.com/ProjectSidewalk/SidewalkWebpage/blob/8fb7a880ae/app/models/audit/AuditTaskTable.scala) · MIT | Yaya erişilebilirliği denetiminde yol kimliği, tamamlanma durumu ve görülen metre aralıklarını tutuyor. | Kamera sayısını incelenmiş yol uzunluğundan ayır. Gelecekte doğrulanmış görüş aralıklarını kesim bazında birleştir. |
+| [HOT Tasking Manager](https://github.com/hotosm/tasking-manager/blob/a11b31fd0b/backend/services/task_annotations_service.py) · BSD-2-Clause | Haritalama alanını küçük görevlere bölüyor. Görev açıklamaları proje ve kaynakla ilişkilendiriliyor. | İlk adım olarak pilot dışı konumları karelerde sayıp en yoğun alanı haritada aç. Sonraki aşamada insan incelemesi ve doğrulama durumları ekle. |
+| [openrouteservice](https://github.com/GIScience/openrouteservice/blob/72d30dd208/ors-engine/src/main/java/org/heigit/ors/routing/graphhopper/extensions/edgefilters/WheelchairEdgeFilter.java) · GPL-3.0 | Tekerlekli sandalye filtresi genişlik, bordür, eğim ve yüzey koşullarını ayrı kontrol ediyor. | Fiziksel eşikleri ayrı tut. Robotlara tekerlekli sandalye eşikleri aktarma. Sıradaki rota iyileştirmesi, eksik ölçüm ile fiziksel engeli haritada farklı işaretlemek. |
+
+### Uygulanan kapsam hesabı
+
+Yerel dosya dizini her yenilendiğinde tekil konumları paketlerin kapalı sınır kutularıyla karşılaştırır. Birden fazla kutudaki konum, genel toplamda bir kez sayılır. Dışarıdaki konumlar WGS84 üzerinde 0,01 derece aralıklarla gruplanır. Eşit sayıda konum varsa önce batıdaki, sonra güneydeki kare seçilir. Kareler eşit metrekareli değildir. Sonuç örnekleme sıklığından etkilenir. Amaç bir sonraki incelemeye yer seçmektir. Kaldırım kapsamı veya güzergâh uygunluğu ölçülmez. Kalıcı veri tabanına yazılmaz.

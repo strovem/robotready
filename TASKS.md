@@ -178,3 +178,5 @@ Check off only when acceptance tests have actually run. If a gate cannot pass, m
 - **2026-12-18 · feat(map): show offline regional streets beyond pilot limits and zoom numbered camera clusters** Check the release on Windows. Validate an authorized small panorama sample separately from display coverage. Plan stable cross-cell network identifiers.
 
 - **2026-12-18 · docs: hand off RobotReady architecture, operating procedures and validation gates in Turkish** Start with section 10, P0. Compare unique coordinates against pilot overlap before extending the graph.
+
+- **2026-12-20 · feat(map): measure unique camera coverage and focus the busiest area outside pilots** Validate the highest-density outside area with an authorized snapshot before adding an adjacent pedestrian pack.

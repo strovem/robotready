@@ -5,6 +5,11 @@ declare const L: typeof Leaflet;
 type Position = { id: number | null; lon: number; lat: number; files: number; bounds?: [number, number, number, number] };
 type Point = Position & { locations: number };
 type Snapshot = {
+  pilots: {
+    inside: number; outside: number; overlap: number;
+    regions: {name: string; count: number}[];
+    target: {count: number; bounds: [number, number, number, number]} | null;
+  };
   version: number; failed: boolean; interval: number; scanned_at: string;
   counts: {images: number; accepted: number}; unique: number; repeated: number;
   bounds: [number, number, number, number] | null; points: Point[];
@@ -98,6 +103,22 @@ export function setupInventory(map: Leaflet.Map, controls: Controls) {
         new Date(data.scanned_at).toLocaleTimeString("tr-TR") + " · " +
         fmt(images) + " dosya · " + fmt(data.unique) + " konum · " +
         fmt(data.repeated) + " tekrarlı koordinat · " + fmt(images - accepted) + " okunamayan ad";
+      const {inside, outside, overlap, regions, target} = data.pilots;
+      el("pilot-coverage").hidden = false;
+      el("pilot-totals").textContent = fmt(inside) + " pilot içinde · " + fmt(outside) +
+        " pilot dışında · " + fmt(overlap) + " birden fazla pilotta";
+      el("pilot-breakdown").textContent = regions.map(r => r.name + " (" + fmt(r.count) + ")").join(" / ");
+      const gap = el("pilot-gap");
+      gap.hidden = !target;
+      if (target) {
+        gap.textContent = "En yoğun dış bölgeye git · " + fmt(target.count) + " konum";
+        gap.onclick = () => {
+          const [w, s, e, n] = target.bounds;
+          controls.dismiss();
+          controls.hideFilters();
+          controls.fit([[s, w], [n, e]]);
+        };
+      }
       pins.clearLayers();
       list.hidden = !data.points.length;
       list.onclick = () => {
@@ -133,6 +154,7 @@ export function setupInventory(map: Leaflet.Map, controls: Controls) {
       }
     } catch {
       if (token !== generation) return;
+      el("pilot-coverage").hidden = true;
       stats.textContent = "Konum dizinine erişilemedi. Tekrar deneyin.";
       pins.clearLayers();
       list.hidden = true;
@@ -148,6 +170,7 @@ export function setupInventory(map: Leaflet.Map, controls: Controls) {
     pins.clearLayers();
     controls.dismiss();
     list.hidden = true;
+    el("pilot-coverage").hidden = true;
     stats.textContent = "";
   };
   map.on("moveend", () => {

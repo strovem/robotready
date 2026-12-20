@@ -12,6 +12,30 @@ from .filenames import ORDERS, parse
 from .inventory import EXTENSIONS, files
 
 
+def pilot_coverage(db, packs):
+    """Count distinct camera coordinates inside inclusive rectangles, never route matches."""
+    db.execute("CREATE TEMP TABLE hits(id INTEGER PRIMARY KEY, n INTEGER)")
+    regions = []
+    for key, pack in sorted(packs.items()):
+        w, s, e, n = pack["bbox"]
+        db.execute("INSERT INTO hits SELECT p.id,1" + WINDOW +
+                   " ON CONFLICT(id) DO UPDATE SET n=n+1", dict(w=w,s=s,e=e,n=n))
+        regions.append(dict(id=key, name=pack["name"] + " · " + pack.get("region", "Merkez"),
+                            count=db.execute("SELECT changes()").fetchone()[0]))
+    inside, overlap = db.execute("SELECT count(*),count(*) FILTER(WHERE n>1) FROM hits").fetchone()
+    db.execute("""CREATE TEMP TABLE gaps AS
+        SELECT CAST(lon*100 AS INTEGER) x, CAST(lat*100 AS INTEGER) y, count(*) amount
+        FROM points LEFT JOIN hits USING(id) WHERE hits.id IS NULL GROUP BY 1,2""")
+    outside = db.execute("SELECT coalesce(sum(amount),0) FROM gaps").fetchone()[0]
+    row = db.execute("SELECT x,y,amount FROM gaps ORDER BY amount DESC,x,y LIMIT 1").fetchone()
+    db.executescript("DROP TABLE gaps; DROP TABLE hits;")
+    target = None
+    if row:
+        x, y, count = row
+        target = dict(count=count, bounds=[x/100, y/100, (x+1)/100, (y+1)/100])
+    return dict(inside=inside, outside=outside, overlap=overlap, regions=regions, target=target)
+
+
 def build(paths, order, stop=None):
     if order not in ORDERS:
         raise ValueError("Explicit axis order required")
@@ -46,8 +70,10 @@ def build(paths, order, stop=None):
                 ON CONFLICT(lon,lat) DO UPDATE SET copies=copies+1""", positions())
             db.execute("INSERT INTO spatial SELECT id,lon,lon,lat,lat FROM points")
         unique, *bounds = db.execute("SELECT count(*),min(lon),min(lat),max(lon),max(lat) FROM points").fetchone()
+        from robotready.providers.geo.atlas import catalog
+        pilots = pilot_coverage(db, catalog())
         db.execute("PRAGMA query_only=ON")
-        return db, dict(counts=dict(counts), unique=unique, repeated=counts["accepted"]-unique,
+        return db, dict(pilots=pilots, counts=dict(counts), unique=unique, repeated=counts["accepted"]-unique,
                         bounds=bounds if unique else None, order=order, pixels_read=False,
                         scanned_at=datetime.now(timezone.utc).isoformat())
     except BaseException:

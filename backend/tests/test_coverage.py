@@ -17,8 +17,12 @@ def test_file_only(tmp_path, monkeypatch):
     for filename in [name, "nested/" + name, "invalid.JPG", "bad.jpg.part",
                      "39.900000_30.5200000_202605.tiff", "30.50000_39.90000.png"]:
         (tmp_path / filename).touch()
-    def no_read(*a, **kw):
-        pytest.fail("opened an input file")
+    original = Path.open
+    def no_read(path, *a, **kw):
+        if path.is_relative_to(tmp_path):
+            pytest.fail("opened an input file")
+        # Public pilot .meta files live outside the image tree.
+        return original(path, *a, **kw)
     monkeypatch.setattr(Path, "open", no_read)
     with Inventory(tmp_path, "lat-lon", 0).running() as index:
         assert index.info["counts"] == dict(images=5, accepted=3, unrecognized=1, order_mismatch=1)
@@ -119,3 +123,18 @@ def test_live_folder_disconnect_and_recovery(tmp_path):
         root.mkdir()
         wait_for(lambda: not catalog.failed and catalog.info["unique"] == 0)
     assert catalog.stop.is_set()
+
+
+def test_pilot_union_and_gap():
+    names = ["39.79300_30.49500.jpg", "39.79300_30.49500_copy.png",
+             "39.78000_30.52000.jpg", "39.74010_30.41010.jpg", "39.74020_30.41030.jpg",
+             "39.70010_30.30010.jpg"]
+    db, stats = build(map(Path, names), "lat-lon")
+    db.close()
+    p = stats["pilots"]
+    assert (p["inside"], p["overlap"], p["outside"]) == (2, 1, 3)
+    assert sum(r["count"] for r in p["regions"]) == 3
+    assert p["target"] == dict(count=2, bounds=[30.41, 39.74, 30.42, 39.75])
+    db, stats = build([], "lat-lon")
+    db.close()
+    assert stats["pilots"]["target"] is None
