@@ -53,3 +53,7 @@ GitHub depo lisansları, README ve aşağıdaki kaynak dosyaları incelendi. Ü�
 ### Uygulanan kapsam hesabı
 
 Yerel dosya dizini her yenilendiğinde tekil konumları paketlerin kapalı sınır kutularıyla karşılaştırır. Birden fazla kutudaki konum, genel toplamda bir kez sayılır. Dışarıdaki konumlar WGS84 üzerinde 0,01 derece aralıklarla gruplanır. Eşit sayıda konum varsa önce batıdaki, sonra güneydeki kare seçilir. Kareler eşit metrekareli değildir. Sonuç örnekleme sıklığından etkilenir. Amaç bir sonraki incelemeye yer seçmektir. Kaldırım kapsamı veya güzergâh uygunluğu ölçülmez. Kalıcı veri tabanına yazılmaz.
+
+## Robot-specific comparison
+
+[Source review, license checks, demo and measured pilot counts](ROBOTABILITY_TR.md).

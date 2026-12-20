@@ -686,3 +686,8 @@ dd {
 #pilot-coverage {font-size:12px;margin:10px 0}
 #pilot-coverage summary {cursor:pointer;font-weight:650}
 #pilot-gap {text-align:left;padding:10px 0 0}
+#compare {padding:10px 0 2px;color:var(--accent)}
+.profile-grid {width:100%;border-collapse:collapse;margin:10px 0 16px;font-size:12px;font-variant-numeric:tabular-nums}
+.profile-grid td {border-bottom:1px solid var(--line);padding:7px 2px;text-align:right}
+.profile-grid td:first-child {text-align:left}
+.profile-grid tr:first-child {color:var(--accent);font-weight:700}

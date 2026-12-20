@@ -129,3 +129,5 @@ This file tracks runtime, tooling, network, or test issues encountered during au
 - **2026-12-18 · docs: hand off RobotReady architecture, operating procedures and validation gates in Turkish** Generated street cells are outside Git. A fresh clone needs the public crop or prebuilt ZIP for the region. Native Windows smoke test is pending.
 
 - **2026-12-20 · feat(map): measure unique camera coverage and focus the busiest area outside pilots** Scoped the file access test to the image tree so public pilot metadata can be read. Camera clustering does not measure audited sidewalk length.
+
+- **2026-12-20 · feat(map): compare robot constraints, missing evidence and changed segments on a fixed area** Both default profiles have 61 blocked and 2778 unknown in the center. No change in label cannot establish equal capability. Weight license metadata unresolved for Tile2Net.

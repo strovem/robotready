@@ -255,3 +255,5 @@ Append dated entries with milestone, files changed, commands executed, outcomes,
 - **2026-12-18 · docs: hand off RobotReady architecture, operating procedures and validation gates in Turkish** Handoff docs/DEVIR_TR.md and docs/YENI_OTURUM_TR.txt. Studio c4990e9 verified from a clean extraction with 8765 occupied. The source-only archive omits data and weights.
 
 - **2026-12-20 · feat(map): measure unique camera coverage and focus the busiest area outside pilots** 242 backend tests, four web tests, build and Chromium 1440/390 coverage checks passed. Synthetic 179686 names indexed in 4.77 s without file I/O on images.
+
+- **2026-12-20 · feat(map): compare robot constraints, missing evidence and changed segments on a fixed area** Cornell, RampNet and Tile2Net review in docs/ROBOTABILITY_TR.md. 242 backend tests, 5 web tests, dual Chromium runs with and without weights including desktop and mobile comparison passed.

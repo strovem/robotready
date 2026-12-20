@@ -23,6 +23,8 @@
 
 ## Türkiye haritası
 
+**Robotları karşılaştır** · Pilotu açın, iki profili aynı kesimlerde karşılaştırın ve değişen kararları haritada inceleyin. [Cornell, RampNet, Tile2Net ve Eskişehir değerlendirmesi](docs/ROBOTABILITY_TR.md).
+
 **Pilot dışındaki sokaklar** · Bölgesel yol altlığı içeren pakette **Eskişehir geneline git** seçeneğiyle çevrimdışı gezinin. Pembe dairelerdeki sayı farklı çekim konumlarının adedidir. Kümeye tıklayarak yakınlaşın. Robot renkleri ve rotalar seçili pilotla sınırlı kalır. Diğer şehirlerde **Çevrimiçi sokak haritası** seçeneğini açabilirsiniz. Bu seçenek görüntülenen bölgeyi ve IP adresinizi OpenStreetMap sunucusuna iletir. [Kurulum ve bölgesel veri üretimi](MAP_FIRST.md#regional-street-background).
 
 **Street View ile ön inceleme** — Haritada bir yaya kesimine tıklayın. **Google Street View ile incele** bölümünde iki uçtan birini veya orta noktayı açın. Yalnızca bağlantıya tıkladığınızda o noktanın koordinatları Google’a iletilir. [Maps URLs](https://developers.google.com/maps/documentation/urls/get-started) için API anahtarı gerekmez.

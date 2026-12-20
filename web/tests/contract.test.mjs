@@ -170,3 +170,17 @@ test("M8 compliance and OSM bbox API helpers encode requests and handle fallback
   assert.equal(calls[1].url, "/v1/datasets/import-osm-bbox");
   assert.equal(calls[1].init.method, "POST");
 });
+
+test("profile comparison joins by ID and keeps unknowns separate", async () => {
+  const {pathToFileURL} = await import("node:url");
+  const {compareSegments} = await import(pathToFileURL(resolve(distDir, "assets/compare.js")));
+  const x = {id:"x", status:"unknown", layer:"unknown", length:30, blocked:[], missing:["width"]};
+  const y = {...x, id:"y", length:20};
+  const result = compareSegments([x,y], [{...y, status:"blocked", layer:"blocked", missing:[]}, x]);
+  assert.equal(result.length, 20);
+  assert.equal(result.changed[0].a.id, "y");
+  assert.equal(result.counts("a", "compatible"), 0);
+  assert.deepEqual(result.missing, [{key:"width",a:2,b:1}]);
+  assert.throws(() => compareSegments([x], [y]));
+  assert.throws(() => compareSegments([x], [x,x]));
+});

@@ -1,3 +1,4 @@
+import { compareSegments } from "./compare.js";
 import { setupInventory } from "./inventory.js";
 import type * as Leaflet from "leaflet";
 import {
@@ -315,6 +316,111 @@ function leads() {
     };
   }
 }
+// Compare the same frozen set, even after the reader zooms in on one difference.
+function compareProfiles() {
+  if (!ready) return;
+  const scope = [...visible], primary = profile();
+  open("compare", "Robotları karşılaştır");
+  stats();
+  const token = inspection, out = $("report");
+  add(out, "p", (area ? "Seçili alan" : "Açılıştaki görünüm") + " · " +
+    fmt(scope.length) + " kesim · Tüm katmanlar");
+  if (!scope.length) {
+    add(out, "p", "Bu alanda pilot kesimi yok. Ağ kapsamına dönüp tekrar deneyin.");
+    return;
+  }
+  const menu = document.createElement("select");
+  menu.id = "compare-other";
+  menu.setAttribute("aria-label", "İkinci robot");
+  add(out, "strong", "A · " + profileName(primary));
+  for (const p of profiles)
+    if (p.id !== primary.id) menu.add(new Option("B · " + profileName(p), p.id));
+  out.append(menu);
+  const body = add(out, "div", "");
+  body.id = "compare-result";
+  let serial = 0;
+  async function refresh() {
+    const seq = ++serial;
+    highlights.clearLayers();
+    body.replaceChildren();
+    const other = profiles.find(p => p.id === menu.value)!;
+    const pending = add(body, "p", "Aynı kesimler değerlendiriliyor…");
+    try {
+      const query = new URLSearchParams({dataset_id: dataset, profile_id: other.id});
+      const result = await requestJson<{segments: Edge[]}>("/v1/map/network?" + query);
+      if (inspection !== token || seq !== serial) return;
+      const {changed, length, counts, missing} = compareSegments(scope, result.segments);
+      pending.remove();
+      const grid = document.createElement("table");
+      grid.className = "profile-grid";
+      body.append(grid);
+      function row(title: string, a: string, b: string) {
+        const tr = grid.insertRow();
+        for (const value of [title, a, b]) tr.insertCell().textContent = value;
+      }
+      row("Profil", "A", "B");
+      for (const [title, value] of [
+        ["Gerekli net genişlik", (p: RobotProfile) => fmt(100*(p.width_m+2*p.clearance_margin_m))+" cm"],
+        ["Azami eğim", (p: RobotProfile) => "%"+fmt(p.max_abs_slope_pct)],
+        ["Azami basamak", (p: RobotProfile) => fmt(100*p.max_step_m)+" cm"],
+        ["Bağlantı şartı", (p: RobotProfile) => p.require_network ? "Var" : "Yok"],
+      ] as const) row(title, value(primary), value(other));
+      for (const [k, [name]] of Object.entries(layers))
+        row(name, fmt(counts("a", k)), fmt(counts("b", k)));
+      if (missing.length) {
+        row("Eksik ölçüt · kesim", "A", "B");
+        for (const item of missing) row(reason(item.key), fmt(item.a), fmt(item.b));
+      }
+      add(body, "strong", fmt(changed.length) + " kesimde karar veya renk değişiyor · " + dist(length));
+      if (!changed.length)
+        add(body, "small", "Aynı karar, iki robotun da geçebileceğini göstermez. Eksik ölçütleri kontrol edin.");
+      else add(body, "small", "Mavi kesik çizgiler farkları gösterir. Renkler A profiline aittir. Eksik ölçüm geçiş izni vermez.");
+      function mark(focused?: Edge) {
+        highlights.clearLayers();
+        const paths = changed.map(pair => pair.a.path);
+        if (paths.length) L.polyline(paths, {color:"#087ac1", weight:6, dashArray:"5 6",
+          interactive:false}).addTo(highlights);
+        if (focused) {
+          frameRoute(focused.path);
+          L.polyline(focused.path, {color:"#00568f", weight:9, interactive:false}).addTo(highlights);
+        }
+      }
+      mark();
+      function explain(e: Edge) {
+        return layers[e.layer][0] +
+          (e.blocked.length ? " · Engel — " + e.blocked.map(reason).join(", ") : "") +
+          (e.missing.length ? " · Belirsiz — " + e.missing.map(reason).join(", ") : "");
+      }
+      const list = add(body, "div", "");
+      let shown = 0;
+      function more() {
+        const page = changed.slice(shown, shown + 10);
+        for (const {a,b} of page) {
+          const button = add(list, "button", (a.name || a.id) + " · " + dist(a.length));
+          add(button, "small", "A · " + explain(a));
+          add(button, "small", "B · " + explain(b));
+          button.onclick = () => {
+            mark(a);
+            for (const item of list.querySelectorAll("button"))
+              item.classList.toggle("selected", item === button);
+          };
+        }
+        shown += page.length;
+        if (shown < changed.length) {
+          const next = add(list, "button", "Daha fazla göster");
+          next.onclick = () => { next.remove(); more(); };
+        }
+      }
+      more();
+    } catch {
+      if (inspection === token && seq === serial)
+        body.textContent = "Karşılaştırma yüklenemedi. Aynı pilotu yeniden açın.";
+    }
+  }
+  menu.onchange = () => void refresh();
+  void refresh();
+}
+
 function paint() {
   network.clearLayers();
   lines = new Map();
@@ -674,21 +780,24 @@ function spec() {
     add(div, "strong", v);
   }
 }
-function addProfile(p: RobotProfile) {
+function profileName(p: RobotProfile) {
   const name =
     p.id === "narrow_robot_v1"
       ? "Dar kaldırım robotu"
       : p.id === "wider_robot_v1"
         ? "Geniş yük robotu"
         : p.name;
-  select("profile").add(new Option(name + " · Hipotetik", p.id));
+  return name + (p.source_type === "hypothetical" ? " · Hipotetik" : " · Belgeli");
+}
+function addProfile(p: RobotProfile) {
+  select("profile").add(new Option(profileName(p), p.id));
 }
 async function load(name: string, keep = false, requested = "") {
   if (panel === "ai" || panel === "archive") close();
   const token = ++generation;
   cameras.clearLayers();
   cameraVersion++;
-  if (panel === "lake") close();
+  if (panel === "lake" || panel === "compare") close();
   const old = current,
     was = panel;
   $("matches").replaceChildren();
@@ -1283,6 +1392,7 @@ async function init() {
   filters(!mobile());
   country();
   buildLegend();
+  $("compare").onclick = compareProfiles;
   $("leads").onclick = leads;
   $("coverage-on").onchange = () => {
     const on = field("coverage-on").checked;
