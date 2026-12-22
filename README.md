@@ -5,6 +5,69 @@
 > [!IMPORTANT]
 > Bu prototip **yalnızca teknik karar destek amaçlıdır**. İçerilen robot profilleri (`narrow_robot_v1`, `wider_robot_v1`) ve skor ağırlıkları hipotetiktir; saha ölçümü, yasal onay, operasyonel izin veya güvenlik garantisi sağlamaz. Fiziksel robot sürüşü/kontrolü kapsam dışıdır.
 
+## Proje ne yapıyor?
+
+RobotReady'nin temel sorusu: **Bir şehirdeki yaya güzergâhı, belirli bir servis robotunun fiziksel sınırlarına ve eldeki çevre kanıtlarına göre ne kadar uygun?** Sistem yalnızca en kısa yolu aramak yerine robot profillerini, çevre gözlemlerini, eksik ölçümleri ve alternatif rotaları birlikte değerlendirir. Amaç, geliştiriciler ve şehir planlama ekipleri için açıklanabilir bir karar destek altyapısı oluşturmaktır.
+
+### Projenin güncel durumu
+
+> [!NOTE]
+> GitHub'ın varsayılan dalı `main`, **v0.5 Unified Core** sürümünü içerir. Harita odaklı Studio, Eskişehir pilotları ve yeni görüntü işleme altyapısı aktif [`feature/robotready-intelligence-engine`](https://github.com/strovem/robotready/tree/feature/robotready-intelligence-engine) geliştirme dalındadır. Aşağıdaki geliştirme özeti bu ayrımı korur; henüz ana dala birleştirilmemiş özellikler `main` üzerinde çalışmaz.
+
+| Yetenek | `main` (v0.5) | Aktif geliştirme dalı |
+| --- | --- | --- |
+| Robot profilleri, kanıta dayalı skor ve katı rota | Mevcut | Genişletilmiş profil karşılaştırması ve kayıtlı gözlemlerin yeniden değerlendirilmesi |
+| Coğrafi veri | OSM, GeoJSON, örnek ağlar | Türkiye haritası, Eskişehir pilotları, bölgesel sokak altlığı |
+| Görüntü analizi | SegFormer, YOLOS-Tiny, Depth Anything V2 Small | Yetkili yerel arşiv, panorama görünümleri, önbellekli model katmanları |
+| Veri altyapısı | İsteğe bağlı SQLite | İndeksli özel görüntü kataloğu, dosya adı koordinatları, kesintiden devam |
+| Rota analizi | Alternatifler, Pareto, what-if, kanıt açığı, senaryo enerjisi | Aynı pilot alanında robot karşılaştırması, risk ve kanıt eksiğine göre alternatif sıralama |
+
+### Sistem nasıl çalışıyor?
+
+1. **Coğrafi ağ:** OSM / GeoJSON verileriyle yaya kesimlerini ve bağlantılarını modelle.
+2. **Kanıt toplama:** Kaynak, izin, belirsizlik ve ölçüm yöntemiyle birlikte çevre gözlemlerini kaydet. Aktif dalda yetkili yerel görüntülerden görsel ipuçları ve kamera konumları da incelenebilir.
+3. **Robot profili:** Genişlik, eğim, basamak, yüzey ve diğer gereksinimleri ayrı fiziksel/politika koşulları olarak tanımla.
+4. **Deterministik karar:** Mevcut kanıtları profil sınırlarıyla karşılaştır. Eksik veya çelişkili ölçümleri uygunluk kanıtına dönüştürme.
+5. **Harita ve rota:** Uyumlu, uyumsuz ve belirsiz kesimleri ayırt et; katı ve keşif amaçlı alternatifleri, iyileştirme senaryolarını ve kanıt açıklarını incele.
+
+Yapay zekâ çevreyi anlamaya yardımcı olur; nihai fiziksel eşikler ve rota kuralları ayrı, açıklanabilir bir karar katmanındadır. Aktif geliştirme dalında bir görüntünün kayıtlı gözlemleri farklı robot profilleri için yeniden kullanılabilir; her profil değişikliğinde aynı görüntüyü yeniden işlemek gerekmez.
+
+### Güncel geliştirme: Eskişehir ve yerel görüntü altyapısı
+
+- Türkiye genel görünümü ve Eskişehir'de merkez, Sazova ile kuzey pilot ağları.
+- Yetkili yerel görüntülerin dosya adı koordinatlarından kapsam haritası, yakın çekim adayları ve pilot dışı kapsama incelemesi.
+- Panorama perspektifleri, nesne tespiti, semantik yüzey tahmini, göreli derinlik ve eşleştirilmemiş kaldırım ipuçlarının incelenmesi.
+- Kaydedilmiş gözlemler üzerinden aynı coğrafi alanda farklı robot profillerinin ve eksik fiziksel kanıtların karşılaştırılması.
+
+**Kapsam haritası, kamera konumu ve robot geçilebilirliği farklı veri katmanlarıdır.** Görüntü veya OSM etiketi tek başına ölçülmüş kaldırım genişliği, eğim, basamak yüksekliği ya da güvenli geçiş kanıtı değildir. Pilot dışındaki çizgiler analitik kapsama anlamına gelmez.
+
+### Araştırma ve doğrulama
+
+| Depo kayıtlarında belgelenen sonuç | Kapsam |
+| --- | --- |
+| 160 backend testi başarılı, 3 isteğe bağlı test atlandı; 4 web testi başarılı | v0.5 birleşim öncesi doğrulama, 17 Aralık 2026 |
+| 242 backend ve 5 web testi başarılı; tarayıcı kontrolleri | Aktif dal, 20 Aralık 2026 tarihli proje kaydı |
+| 2.839 merkez pilot kesimi: 61 uyumsuz, 2.778 belirsiz | İki varsayımsal profil, mevcut OSM/kanıt verileri; geçilebilirlik oranı değildir |
+
+Bu sonuçlar depo içindeki [ana sürüm durum kaydından](PROJECT_STATE.md) ve [aktif dalın durum kaydından](https://github.com/strovem/robotready/blob/feature/robotready-intelligence-engine/PROJECT_STATE.md) aktarılmıştır; saha doğrulaması veya tüm şehirde çalışma garantisi değildir.
+
+### Hızlı erişim
+
+- [Güncel geliştirme dalı ve kurulum talimatları](https://github.com/strovem/robotready/tree/feature/robotready-intelligence-engine)
+- [Windows yerel başlangıç rehberi](https://github.com/strovem/robotready/blob/feature/robotready-intelligence-engine/docs/LOCAL_START_TR.md)
+- [Teknik mimari ve geliştirici devir rehberi](https://github.com/strovem/robotready/blob/feature/robotready-intelligence-engine/docs/DEVIR_TR.md)
+- [Yapay zekâ işleme hattı](https://github.com/strovem/robotready/blob/feature/robotready-intelligence-engine/docs/AI_PIPELINE.md) · [Veri işleme hattı](https://github.com/strovem/robotready/blob/feature/robotready-intelligence-engine/docs/DATA_PIPELINE.md)
+- [Deney ve performans ölçümleri](https://github.com/strovem/robotready/blob/feature/robotready-intelligence-engine/docs/EVALUATION.md) · [Robot profili karşılaştırması ve literatür](https://github.com/strovem/robotready/blob/feature/robotready-intelligence-engine/docs/ROBOTABILITY_TR.md)
+- [Ana sürüm yol haritası](docs/ROADMAP.md) · [Ana sürüm veri sözleşmesi](DATA_CONTRACT.md)
+
+Aktif geliştirme sürümünü incelemek için:
+
+```bash
+git clone --branch feature/robotready-intelligence-engine https://github.com/strovem/robotready.git
+```
+
+Aşağıdaki ayrıntılı kurulum ve API rehberi varsayılan `main` dalındaki v0.5 sürümüne aittir. Güncel geliştirme dalı için yukarıdaki ilgili kılavuzları izleyin.
+
 ## Yerel çalışma ve doğrulama
 
 Depo kökünde Python 3.12 ve Node 24 ile çalıştırın. İlk kurulum internet erişimi gerektirir. Model kurulumu isteğe bağlıdır. SegFormer ve ADE20K örneklerini yalnızca ticari olmayan araştırmada kullanın.
