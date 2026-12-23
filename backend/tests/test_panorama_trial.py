@@ -99,3 +99,55 @@ def test_sample_paths_must_stay_inside(tmp_path):
     for name in ("../outputs", str(base)):
         with pytest.raises(ValueError):
             list(selected_files(root, [name]))
+
+
+def test_16k_jpeg_retries_prior_failure_without_full_decode(tmp_path, monkeypatch):
+    import warnings
+    from PIL import JpegImagePlugin
+
+    root, base, rights = fixture(tmp_path)
+    path = root / "39.779200_30.515000.jpg"
+    with Image.new("L", (16384, 8192), 127) as original:
+        original.save(path)
+    limit = Image.MAX_IMAGE_PIXELS
+    load = JpegImagePlugin.JpegImageFile.load
+    sizes = []
+
+    def check_load(image, *args, **kwargs):
+        sizes.append(image.size)
+        assert image.size[0] <= 2048 and image.size[1] <= 1024
+        return load(image, *args, **kwargs)
+
+    monkeypatch.setattr(JpegImagePlugin.JpegImageFile, "load", check_load)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", Image.DecompressionBombWarning)
+        with monkeypatch.context() as patch:
+            patch.setattr(JpegImagePlugin.JpegImageFile, "draft", lambda *args: None)
+            home, report = trial.prepare(root, base, rights)
+            assert report["failures"] == {"PanoramaReductionError": 1}
+            assert not sizes
+        recovered, report = trial.prepare(root, base, rights)
+        assert recovered == home
+        assert report["done"] == 1 and report["views"] == 6 and not report["failures"]
+        assert (report["width"], report["height"]) == (16384, 8192)
+        assert (2048, 1024) in sizes
+        assert Image.MAX_IMAGE_PIXELS == limit
+        with pytest.raises(Image.DecompressionBombWarning):
+            inspect_image(path)
+
+
+def test_panorama_bounds_reject_oversize_headers(tmp_path):
+    from robotready.lake.inventory import PanoramaSizeError
+    path = tmp_path / "header.jpg"
+    Image.new("RGB", (128, 64)).save(path)
+    data = bytearray(path.read_bytes())
+    offset = data.index(b"\xff\xc0") + 5
+    for width in (16386, 20000):
+        data[offset:offset+4] = (width//2).to_bytes(2, "big") + width.to_bytes(2, "big")
+        path.write_bytes(data)
+        if width == 16386:
+            with pytest.warns(Image.DecompressionBombWarning), pytest.raises(PanoramaSizeError):
+                inspect_image(path, trial=True)
+        else:
+            with pytest.raises(Image.DecompressionBombError):
+                inspect_image(path, trial=True)

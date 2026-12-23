@@ -73,8 +73,10 @@ def prepare(root, base, rights):
         rows = db.execute("""SELECT DISTINCT observation,sha FROM results JOIN images USING(sha)
                              WHERE state='done'""")
         views = sum(len(json.loads(row["observation"])["views"]) for row in rows)
+        failures = dict(db.execute("SELECT error,count(*) FROM images WHERE state='failed' GROUP BY error"))
         done = db.execute("SELECT count(*) FROM images WHERE state='done'").fetchone()[0]
-    return home, dict(selected=len(names), done=done, views=views, attempts=attempts,
+    return home, dict(selected=len(names), done=done, failures=failures, views=views, attempts=attempts,
+                      width=counts.get("max_width", 0), height=counts.get("max_height", 0),
                       duplicates=counts.get("duplicates", 0), unreadable=counts.get("unreadable", 0),
                       conflicts=counts.get("location_conflicts", 0), source_bytes=counts.get("bytes", 0))
 
@@ -125,10 +127,23 @@ def main():
     print(f"Seçilen: {result['selected']} · Hazır: {result['done']} · Farklı açı önizlemesi: {result['views']}")
     print(f"Bu çalıştırmada işlenen: {result['attempts']} · Yinelenen içerik: {result['duplicates']} · "
           f"Okunamayan veya biçimi uymayan: {result['unreadable']} · Konum çelişkisi: {result['conflicts']}")
+    if result["width"]:
+        print(f"Okunan en büyük panorama: {result['width']} × {result['height']} piksel")
+    reasons = {
+        "PanoramaShapeError": "Görüntü oranı 2:1 değil",
+        "PanoramaSizeError": "JPEG 16384 × 8192 veya diğer biçimler 32 MP sınırını aşıyor",
+        "PanoramaReductionError": "JPEG güvenli boyuta küçültülemedi",
+        "DecompressionBombError": "Görüntü güvenlik sınırını aşıyor",
+        "OrientationOrPosition": "Dönüş veya konum uygun değil",
+        "UnidentifiedImageError": "Dosya bozuk veya görüntü biçimi desteklenmiyor",
+        "OSError": "Dosya okuma veya yazma hatası",
+    }
+    for error, count in result["failures"].items():
+        print(f"{count} dosya · {reasons.get(error, 'İşleme hatası')} ({error})")
     print(f"Seçilen kaynak boyutu: {result['source_bytes']/1048576:.1f} MiB")
     print(f"Toplam süre: {perf_counter()-start:.1f} sn. AI ve geçiş değerlendirmesi yapılmadı.")
     if not result["done"]:
-        raise SystemExit("Önizleme yok. Tam 2:1 görüntü, dönüş, çözünürlük ve konumu kontrol edin. JPEG üst sınırı 64 MP.")
+        raise SystemExit("Önizleme oluşturulamadı. Yukarıdaki dosya hata özetini kontrol edin.")
     os.environ.update(ROBOTREADY_LAKE=str(home), ROBOTREADY_LOCAL_PREVIEW="1")
     from .api.app import create_app
     from .local import main as serve

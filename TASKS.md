@@ -188,3 +188,5 @@ Check off only when acceptance tests have actually run. If a gate cannot pass, m
 - **2026-12-23 · fix(studio): check complete archive installation and verify snapshot startup in release ZIP** Confirm the aggregate counters on the Windows archive without sharing raw paths.
 
 - **2026-12-23 · feat(panorama): preview five authorized local panoramas on the Eskişehir map** Check five authorized local examples on Windows before model inference or a bigger sample.
+
+- **2026-12-23 · fix(panorama): decode 16K JPEG trials at reduced resolution and explain failures** Check the Windows trial counters against authorized source images before enabling inference.

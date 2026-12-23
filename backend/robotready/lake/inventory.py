@@ -3,7 +3,9 @@ import hashlib
 import json
 import os
 import sqlite3
+import warnings
 from collections import Counter
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Literal
 
@@ -68,21 +70,51 @@ def permissions(root, metadata=None):
     return rights
 
 
-def panorama_draft(im):
-    """Request a reduced JPEG decode before any full pixel allocation."""
-    if im.width != 2 * im.height or im.width * im.height > 64_000_000:
-        raise ValueError("Expected a 2:1 panorama up to 64 MP")
-    if im.format == "JPEG":
-        im.draft("RGB", (1600, 800))
-    if im.width * im.height > 32_000_000:
-        raise ValueError("Decoder did not reduce the image")
+class PanoramaShapeError(ValueError):
+    pass
+
+
+class PanoramaSizeError(ValueError):
+    pass
+
+
+class PanoramaReductionError(ValueError):
+    pass
+
+
+@contextmanager
+def open_source(path, *, panorama=False, inspecting=False):
+    """Yield a bounded image and its original size before any pixel access."""
+    if not panorama:
+        with Image.open(path, formats=FORMATS) as im:
+            yield im, im.size
+        return
+
+    # Handle the known 16K header warning only during this open. Keep Pillow's
+    # global pixel limit and hard DecompressionBombError intact.
+    with warnings.catch_warnings():
+        warnings.filterwarnings("ignore", category=Image.DecompressionBombWarning,
+                                message=r"Image size \(134217728 pixels\) exceeds limit")
+        image = Image.open(path, formats=FORMATS)
+    with image as im:
+        original = im.size
+        if im.width != 2 * im.height:
+            raise PanoramaShapeError("Expected full 2:1 panorama")
+        if im.format == "JPEG":
+            if im.width > 16384:
+                raise PanoramaSizeError("JPEG exceeds 16384 x 8192")
+            # Preserve the worker's original thumbnail path for ordinary images.
+            if inspecting or im.width * im.height > 32_000_000:
+                im.draft("RGB", (1600, 800))
+                if im.width * im.height > 8_000_000:
+                    raise PanoramaReductionError("Expected a reduced JPEG decode")
+        elif im.width * im.height > 32_000_000:
+            raise PanoramaSizeError("Oversized non-JPEG panorama")
+        yield im, original
 
 
 def inspect_image(path, *, trial=False):
-    with Image.open(path, formats=FORMATS) as im:
-        width, height = im.size
-        if trial:
-            panorama_draft(im)
+    with open_source(path, panorama=trial, inspecting=True) as (im, (width, height)):
         if im.width * im.height > 32_000_000 or getattr(im, "n_frames", 1) != 1:
             raise ValueError("Oversized or multi-frame")
         exif = im.getexif()

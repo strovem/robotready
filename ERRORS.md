@@ -137,3 +137,5 @@ This file tracks runtime, tooling, network, or test issues encountered during au
 - **2026-12-23 · fix(studio): check complete archive installation and verify snapshot startup in release ZIP** The standalone two-file patch failed with ModuleNotFoundError on Windows. Use the full Studio ZIP. Native Windows folder dialog remains untested here.
 
 - **2026-12-23 · feat(panorama): preview five authorized local panoramas on the Eskişehir map** Native Windows dialogs and the real archive are untested. 8K JPEG needed scaled decoding before the ordinary 32 MP guard. Location conflicts and malformed inputs remain excluded.
+
+- **2026-12-23 · fix(panorama): decode 16K JPEG trials at reduced resolution and explain failures** The old 64 MP guard rejected a 134217728 pixel input. Pixel count alone does not confirm file type or integrity. No access to the user archive.
