@@ -160,3 +160,5 @@ This file records autonomous architectural, data-governance, and implementation 
 - **2026-12-20 · feat(map): compare robot constraints, missing evidence and changed segments on a fixed area** Join current and alternate assessments by segment identity on the same area. No NYC imputation, new models, or safety overrides.
 
 - **2026-12-23 · feat(archive): open completed panorama inventories with one scan and anonymous totals** Reuse temporary spatial inventory with watch 0 for finished downloads. Keep watched launcher for ongoing downloads.
+
+- **2026-12-23 · fix(studio): check complete archive installation and verify snapshot startup in release ZIP** Deliver the complete Studio build with its lake package and offline map. Check required components before invoking Python.

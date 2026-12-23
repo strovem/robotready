@@ -1,9 +1,13 @@
 @echo off
 setlocal DisableDelayedExpansion
 cd /d "%~dp0" || exit /b 1
-if not exist "backend\robotready\coverage.py" (
-  echo Bu dosyayi Kapsama-Baslat.cmd ile ayni klasore koyun.
-  goto fail
+for %%F in (backend\robotready\coverage.py backend\robotready\lake\coverage.py backend\robotready\api\app.py web\dist\assets\inventory.js) do (
+  if not exist "%%F" (
+    echo Eksik Studio dosyasi: %%F
+    echo RobotReady-Studio ZIP dosyasinin tumunu yeni bir klasore cikartin.
+    echo O klasordeki Arsiv-Baslat.cmd dosyasini acin.
+    goto fail
+  )
 )
 set "PY=%CD%\.venv\Scripts\python.exe"
 if not exist "%PY%" set "PY=%USERPROFILE%\robotready\.venv\Scripts\python.exe"

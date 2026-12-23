@@ -133,3 +133,5 @@ This file tracks runtime, tooling, network, or test issues encountered during au
 - **2026-12-20 · feat(map): compare robot constraints, missing evidence and changed segments on a fixed area** Both default profiles have 61 blocked and 2778 unknown in the center. No change in label cannot establish equal capability. Weight license metadata unresolved for Tile2Net.
 
 - **2026-12-23 · feat(archive): open completed panorama inventories with one scan and anonymous totals** No access to user HDD. Filenames cannot verify download integrity or physical traversability.
+
+- **2026-12-23 · fix(studio): check complete archive installation and verify snapshot startup in release ZIP** The standalone two-file patch failed with ModuleNotFoundError on Windows. Use the full Studio ZIP. Native Windows folder dialog remains untested here.

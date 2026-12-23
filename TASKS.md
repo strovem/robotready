@@ -184,3 +184,5 @@ Check off only when acceptance tests have actually run. If a gate cannot pass, m
 - **2026-12-20 · feat(map): compare robot constraints, missing evidence and changed segments on a fixed area** Collect independent width, step and incline evidence or licensed labels for a small Eskişehir validation set before adopting any new model.
 
 - **2026-12-23 · feat(archive): open completed panorama inventories with one scan and anonymous totals** Reconcile supported files, rejected names and unique locations before a five-image authorized preflight.
+
+- **2026-12-23 · fix(studio): check complete archive installation and verify snapshot startup in release ZIP** Confirm the aggregate counters on the Windows archive without sharing raw paths.

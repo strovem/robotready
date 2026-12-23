@@ -11,13 +11,13 @@ import subprocess
 import sys
 import tempfile
 import time
-from urllib.request import urlopen
+from urllib.request import Request, urlopen
 import zipfile
 
 from package_studio import validate
 
 
-def verify(archive: Path):
+def verify(archive: Path, *, snapshot=False):
     expected = archive.with_suffix(".zip.sha256").read_text().split()[0]
     if hashlib.sha256(archive.read_bytes()).hexdigest() != expected:
         raise ValueError("Archive checksum mismatch")
@@ -36,6 +36,17 @@ def verify(archive: Path):
                 raise ValueError("Unexpected CMD line endings")
         env = dict(os.environ, ROBOTREADY_PUBLIC_DEMO="0", ROBOTREADY_DB_PATH=":memory:",
                    ROBOTREADY_MODEL_DIR=str(path/"no-weights"), PYTHONPATH="")
+        command = [sys.executable, "-m", "robotready.local"]
+        if snapshot:
+            for name in ("Arsiv-Baslat.cmd", "backend/robotready/lake/coverage.py"):
+                if not (root / name).is_file():
+                    raise ValueError(f"Missing Studio component: {name}")
+            source = path / "Synthetic panorama names"
+            source.mkdir()
+            (source / "39.780000_30.510000.jpg").touch()
+            (source / "invalid.jpg").touch()
+            command = [sys.executable, "-m", "robotready.coverage", "--source", str(source),
+                       "--filename-order", "lat-lon", "--watch", "0"]
         with socket.socket() as blocker, (path/"startup.log").open("wb") as log:
             try:
                 blocker.bind(("127.0.0.1", 8765))
@@ -43,7 +54,7 @@ def verify(archive: Path):
             except OSError as exc:
                 if exc.errno != errno.EADDRINUSE and getattr(exc, "winerror", None) not in (10013,10048):
                     raise
-            process = subprocess.Popen([sys.executable, "-m", "robotready.local"], env=env,
+            process = subprocess.Popen(command, env=env,
                                        cwd=root/"backend", stdout=log, stderr=log)
             try:
                 for _ in range(200):
@@ -100,7 +111,14 @@ def verify(archive: Path):
                     raise ValueError("Expected local mode without weights")
                 if json.loads(get("v1/vision/evaluation"))["images"] != 470:
                     raise ValueError("Missing evaluation data")
-                print("Validated", revision, "on fallback port", match[1])
+                if snapshot:
+                    request = Request(match[0] + "v1/local/coverage", headers={"X-RobotReady-Local": "1"})
+                    with urlopen(request, timeout=10) as response:
+                        state = json.load(response)
+                    if (state["interval"] != 0 or state["pixels_read"] or state["unique"] != 1
+                            or state["counts"]["images"] != 2 or state["counts"]["accepted"] != 1):
+                        raise ValueError("Unexpected archive inventory")
+                print("Validated", command[2], revision, "on fallback port", match[1])
             finally:
                 process.terminate()
                 try:
@@ -113,4 +131,6 @@ def verify(archive: Path):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("archive", type=Path)
-    verify(parser.parse_args().archive.resolve())
+    archive = parser.parse_args().archive.resolve()
+    verify(archive)
+    verify(archive, snapshot=True)

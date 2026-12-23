@@ -259,3 +259,5 @@ Append dated entries with milestone, files changed, commands executed, outcomes,
 - **2026-12-20 · feat(map): compare robot constraints, missing evidence and changed segments on a fixed area** Cornell, RampNet and Tile2Net review in docs/ROBOTABILITY_TR.md. 242 backend tests, 5 web tests, dual Chromium runs with and without weights including desktop and mobile comparison passed.
 
 - **2026-12-23 · feat(archive): open completed panorama inventories with one scan and anonymous totals** Arsiv-Baslat.cmd selects the source once. REAL_VISION=1 pytest -q passed 243 tests, 8 coverage tests repeated after formatting. Verified Linux launch over Studio a0c5694 and 179686 synthetic names, no Windows hardware test.
+
+- **2026-12-23 · fix(studio): check complete archive installation and verify snapshot startup in release ZIP** 8 coverage tests passed. ZIP verification now starts both local and single-scan modes from clean extractions.
