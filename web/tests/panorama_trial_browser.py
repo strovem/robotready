@@ -20,10 +20,11 @@ root.mkdir()
 for i in range(6):
     Image.linear_gradient("L").resize((1024,512)).rotate(i * 20).save(
         root / f"39.77{i+3}000_30.514570.jpg")
+surface = os.getenv("TEST_SURFACE") == "1"
 rights = trial.Rights(source_root=str(root), source="synthetic", license="test",
-                      authorization="generated chart", local_processing=True, previews=True)
-trial.choose = lambda: (root, rights)
-trial.main()
+                      authorization="generated chart", local_processing=True, previews=True, inference=surface)
+trial.choose = lambda **kwargs: (root, rights)
+trial.main(surface=surface)
 """
 
 
@@ -53,6 +54,14 @@ def exercise(tmp):
                     page.get_by_text("← Önceki açı" if i == 7 else "Sonraki açı →").click()
                     expect(page.locator("#panorama-angle")).to_have_value(str(yaw))
                     page.wait_for_function("document.querySelector('#report img')?.naturalWidth === 240")
+                if os.getenv("TEST_SURFACE") == "1":
+                    expect(page.locator("#camera-layer option")).to_have_count(2)
+                    page.select_option("#camera-layer", "real")
+                    page.wait_for_function("document.querySelector('#report img')?.naturalWidth === 320")
+                    expect(page.locator("#report")).to_contain_text("SegFormer".lower())
+                    page.get_by_text("Sonraki açı →").click()
+                    expect(page.locator("#panorama-angle")).to_have_value("0")
+                    expect(page.locator("#camera-layer")).to_have_value("real")
                 assert not errors, errors
                 page.close()
                 print("Panorama trial passed", width)

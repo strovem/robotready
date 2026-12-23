@@ -9,6 +9,8 @@
 
 ## Yerel sokak görüntüleri
 
+**Kaldırım ve yol analizi** · Önizlemeden sonra ticari olmayan araştırmada `Panorama-AI.cmd` ile aynı klasörü seçin. Yerel AI ve türev görüntü hakları ayrıca onaylanır. [SegFormer ile beş panorama](docs/LOCAL_START_TR.md#yerel-yüzey-analizi)
+
 **5 panorama ile yerel deneme · 16K JPEG desteği** · Tam Studio ZIP dosyasını çıkartıp `Panorama-Dene.cmd` dosyasını açın. İzinli 2:1 arşivden Eskişehir merkez pilotunda en fazla beş kamera seçilir. Haritadaki mavi noktalardan altı yöne bakabilirsiniz. Model çalışmaz. [Deneme ve veri gizliliği](docs/LOCAL_START_TR.md#panorama-denemesi)
 
 **Pilot kapsamı** · Dosya konumlarını açarak tekil konumların kaçının analiz bölgelerinin dışında kaldığını görün. [En yoğun dış bölgeyi inceleyin](docs/LOCAL_START_TR.md#pilot-kapsamı).

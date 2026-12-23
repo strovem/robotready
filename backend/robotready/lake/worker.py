@@ -32,6 +32,9 @@ def configuration(source, region, mode, metadata=None, device="cpu", panorama=Fa
     pipeline = dict(version=1, mode=mode, device=device, weights=SHA256 if mode != "off" else {},
                     revisions=[MODEL_REVISION, Detector.revision, DepthProvider.revision],
                     region=region, network=digest(atlas.ROOT / (region+".json")))
+    if mode == "surface":
+        pipeline["weights"] = {name: SHA256[name] for name in ("model_quantized.onnx", "config.json")}
+        pipeline["revisions"] = [MODEL_REVISION]
     if overlays:
         if not rights.previews or mode == "off":
             raise ValueError("Model overlays require preview rights and active inference")
@@ -132,19 +135,23 @@ def process(home, config, row, providers):
     return json.dumps(result, allow_nan=False)
 
 
-def run(db, home, config, limit, batch, workers, retries):
+def run(db, home, config, limit, batch, workers, retries, *, progress=None):
     if (home / "PAUSE").exists() or not db.execute(
             "SELECT 1 FROM images WHERE state='pending' LIMIT 1").fetchone():
         return 0
     mode = config["pipeline"]["mode"]
     device = config["pipeline"]["device"]
-    providers = {} if mode == "off" else {"detector": Detector(device=device), "depth": DepthProvider(device=device)}
-    if mode == "research":
+    providers = {}
+    if mode in ("apache", "research"):
+        providers.update(detector=Detector(device=device), depth=DepthProvider(device=device))
+    elif mode not in ("surface", "off"):
+        raise ValueError("Unknown inference mode")
+    if mode in ("research", "surface"):
         providers["real"] = SegFormerONNXProvider(device=device)
     if not all(p.is_available() for p in providers.values()):
         raise RuntimeError("Required weights or execution provider unavailable. Queue preserved.")
     region = Region(config["pipeline"]["region"], panorama="panorama" in config["pipeline"])
-    if mode == "research":
+    if mode in ("research", "surface"):
         sidewalks.ensure_index(db)
     done = 0
     with ThreadPoolExecutor(workers) as pool:
@@ -168,7 +175,7 @@ def run(db, home, config, limit, batch, workers, retries):
                             result = jobs[r["sha"]].result()
                             db.execute("INSERT OR IGNORE INTO results(sha,observation) VALUES (?,?)",
                                        (r["sha"], result))
-                        if mode == "research":
+                        if mode in ("research", "surface"):
                             # Derive from this content only, keeping per-camera reviews intact.
                             prior = db.execute("SELECT sha FROM sidewalk_index_v1 WHERE image=?", (r["id"],)).fetchone()
                             if not prior or prior[0] != r["sha"]:
@@ -184,4 +191,6 @@ def run(db, home, config, limit, batch, workers, retries):
                     db.execute("UPDATE images SET state=?,error=?,changed=CURRENT_TIMESTAMP WHERE id=?",
                                (state, error, r["id"]))
             done += len(rows)
+            if progress:
+                progress(done)
     return done

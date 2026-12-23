@@ -151,3 +151,65 @@ def test_panorama_bounds_reject_oversize_headers(tmp_path):
         else:
             with pytest.raises(Image.DecompressionBombError):
                 inspect_image(path, trial=True)
+
+
+def test_surface_permissions_and_missing_weights(tmp_path, monkeypatch):
+    root, base, rights = fixture(tmp_path)
+    monkeypatch.setattr(trial, "sample", lambda _: pytest.fail("source scanned too early"))
+    monkeypatch.setenv("ROBOTREADY_PUBLIC_DEMO", "0")
+    monkeypatch.setenv("ROBOTREADY_ALLOW_RESEARCH", "1")
+    with pytest.raises(PermissionError):
+        trial.prepare(root, base, rights, surface=True)
+    allowed = rights.model_copy(update={"inference": True})
+    monkeypatch.setenv("ROBOTREADY_ALLOW_RESEARCH", "0")
+    with pytest.raises(PermissionError):
+        trial.prepare(root, base, allowed, surface=True)
+    monkeypatch.setenv("ROBOTREADY_ALLOW_RESEARCH", "1")
+    monkeypatch.setenv("ROBOTREADY_PUBLIC_DEMO", "1")
+    with pytest.raises(PermissionError):
+        trial.prepare(root, base, allowed, surface=True)
+    monkeypatch.setenv("ROBOTREADY_PUBLIC_DEMO", "0")
+    monkeypatch.setattr(trial.SegFormerONNXProvider, "diagnostic", lambda self: "missing weights")
+    with pytest.raises(RuntimeError, match="missing weights"):
+        trial.prepare(root, base, allowed, surface=True)
+    assert not base.exists()
+
+
+def test_real_surface_trial(tmp_path, monkeypatch):
+    import os
+    if os.getenv("REAL_VISION") != "1":
+        pytest.skip("requires pinned SegFormer weights")
+    from robotready.lake import worker
+
+    root, base, rights = fixture(tmp_path)
+    monkeypatch.setenv("ROBOTREADY_PUBLIC_DEMO", "0")
+    monkeypatch.setenv("ROBOTREADY_ALLOW_RESEARCH", "1")
+    Image.linear_gradient("L").resize((1024, 512)).save(root / "39.778906_30.514570.jpg")
+    preview, _ = trial.prepare(root, base, rights)
+    allowed = rights.model_copy(update={"inference": True})
+    for cls in ("Detector", "DepthProvider"):
+        monkeypatch.setattr(worker, cls, type(cls, (), {
+            "revision": "unused", "__init__": lambda *a, **k: pytest.fail("extra provider")}))
+    progress = []
+    home, report = trial.prepare(root, base, allowed, surface=True, progress=progress.append)
+    assert home != preview and progress == [1]
+    assert report["done"] == 1 and report["views"] == 6 and report["cached"] == 0
+    _, second = trial.prepare(root, base, allowed, surface=True)
+    assert second["cached"] == 1 and second["attempts"] == 0
+    monkeypatch.setenv("ROBOTREADY_LAKE", str(home))
+    monkeypatch.setenv("ROBOTREADY_LOCAL_PREVIEW", "1")
+    with TestClient(create_app(panorama_trial=True, surface_trial=True),
+                    base_url="http://127.0.0.1", client=("127.0.0.1", 88)) as c:
+        assert c.get("/v1/profiles").json()["surface_trial"]
+        c.headers.update({"X-RobotReady-Local": "1"})
+        url = "/v1/lake?region=" + trial.REGION
+        assert not c.get(url + "&layer=sidewalks").json()["manual_only"]
+        for yaw in range(0, 360, 60):
+            target = url + f"&image=1&yaw={yaw}"
+            view = c.get(target).json()
+            assert view["layers"] == ["real"] and len(view["models"]) == 1
+            assert "segformer" in view["models"][0]["id"]
+            assert view["segment"] is None and not view["routing_evidence"]
+            overlay = c.get(target + "&overlay=real").json()
+            assert overlay["preview"] and overlay["preview"] != view["preview"]
+            assert c.get(target + "&overlay=detector").status_code == 404

@@ -1532,7 +1532,9 @@ async function init() {
     field("lake-on").checked = true;
     await load("Eskişehir", false, pilot);
     if (ready && dataset === pilot)
-      hint("Panorama denemesi · Mavi kamera noktasını seçin. Yapay zekâ kapalı.");
+      hint(robots.surface_trial
+        ? "SegFormer · Mavi kamerayı açın, açı seçin ve Yüzey sınıfları katmanına bakın."
+        : "Panorama denemesi · Mavi kamera noktasını seçin. Yapay zekâ kapalı.");
   }
 }
 
@@ -1593,14 +1595,14 @@ async function cameraView(id: number, yaw?: number, overlay?: string) {
       angle.add(new Option("Panorama · tüm yönler", ""));
       for (const a of view.angles) angle.add(new Option(a + "°", String(a)));
       angle.value = String(view.yaw ?? "");
-      angle.onchange = () => void cameraView(id, angle.value ? Number(angle.value) : undefined);
+      angle.onchange = () => void cameraView(id, angle.value ? Number(angle.value) : undefined, angle.value ? overlay : undefined);
       const turns = add(out, "div", "");
       for (const step of [-1, 1]) {
         const turn = add(turns, "button", step < 0 ? "← Önceki açı" : "Sonraki açı →");
         turn.onclick = () => {
           const angles = view.angles!;
           const index = yaw == null ? (step < 0 ? 0 : -1) : angles.indexOf(yaw);
-          void cameraView(id, angles[(index + step + angles.length) % angles.length]);
+          void cameraView(id, angles[(index + step + angles.length) % angles.length], overlay);
         };
       }
       if (yaw != null) angle.focus();

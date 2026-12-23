@@ -72,8 +72,8 @@ def register(app, home: Path, get_profile):
                         suffix = f"-{yaw}"
                     layers = []
                     if pipeline.get("overlays") and cfg["rights"]["previews"] and (not angles or yaw is not None):
-                        layers = ["detector"]
-                        if pipeline["mode"] == "research":
+                        layers = [] if pipeline["mode"] == "surface" else ["detector"]
+                        if pipeline["mode"] in ("research", "surface"):
                             layers.append("real")
                     if overlay:
                         if overlay not in layers:
@@ -111,10 +111,10 @@ def register(app, home: Path, get_profile):
                 if layer == "sidewalks":
                     if not sidewalks.available(db):
                         return dict(points=[], truncated=False, routing_evidence=False,
-                                    manual_only=pipeline["mode"] != "research",
-                                    needs_backfill=pipeline["mode"] == "research")
+                                    manual_only=pipeline["mode"] not in ("research", "surface"),
+                                    needs_backfill=pipeline["mode"] in ("research", "surface"))
                     subquery = "SELECT 1 FROM sidewalk_index_v1 v WHERE v.image=i.id AND v.sha=i.sha"
-                    if pipeline["mode"] == "research":
+                    if pipeline["mode"] in ("research", "surface"):
                         incomplete = bool(db.execute(select + " AND NOT EXISTS (" + subquery + ") LIMIT 1",
                                                      params).fetchone())
                     select += " AND EXISTS (" + subquery + " AND v.active=1)"
@@ -125,7 +125,7 @@ def register(app, home: Path, get_profile):
                     points.append(dict(id=row["id"], lat=pose["lat"], lon=pose["lon"], status=row["status"]))
                 result = dict(points=points, truncated=len(rows)>100)
                 if layer == "sidewalks":
-                    result.update(needs_backfill=incomplete, routing_evidence=False, manual_only=pipeline["mode"] != "research")
+                    result.update(needs_backfill=incomplete, routing_evidence=False, manual_only=pipeline["mode"] not in ("research", "surface"))
                 return result
         except (sqlite3.Error, OSError, ValueError, KeyError, TypeError, OverflowError):
             raise HTTPException(503, "Local index unavailable") from None

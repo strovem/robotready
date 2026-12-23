@@ -190,3 +190,5 @@ Check off only when acceptance tests have actually run. If a gate cannot pass, m
 - **2026-12-23 · feat(panorama): preview five authorized local panoramas on the Eskişehir map** Check five authorized local examples on Windows before model inference or a bigger sample.
 
 - **2026-12-23 · fix(panorama): decode 16K JPEG trials at reduced resolution and explain failures** Check the Windows trial counters against authorized source images before enabling inference.
+
+- **2026-12-23 · feat(panorama): add opt-in CPU SegFormer surface overlays for five local samples** Compare sidewalk predictions with the original views on the five authorized local samples before increasing the trial size.

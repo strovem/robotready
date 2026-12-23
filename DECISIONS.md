@@ -166,3 +166,5 @@ This file records autonomous architectural, data-governance, and implementation 
 - **2026-12-23 · feat(panorama): preview five authorized local panoramas on the Eskişehir map** Derive six relative views per distinct content hash on one worker. Select a stable bounded sample from pilot filenames. Keep rights, previews and observations on local disk outside the source.
 
 - **2026-12-23 · fix(panorama): decode 16K JPEG trials at reduced resolution and explain failures** Apply native JPEG draft on both inspection and worker reads. Validate original 2:1 dimensions, reduced dimensions and normal Pillow limits. Preserve coordinates and original dimensions.
+
+- **2026-12-23 · feat(panorama): add opt-in CPU SegFormer surface overlays for five local samples** Use a separate CPU-only surface pipeline, with independent permission, explicit license and optional model download. Keep vision cues out of routing.

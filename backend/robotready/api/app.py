@@ -226,7 +226,7 @@ WEB_DIST = Path(__file__).resolve().parents[3] / "web" / "dist"
 def create_app(
     vision_provider: VisionProvider | None = None,
     store: RobotReadySQLiteStore | None = None,
-    *, inventory=None, panorama_trial: bool = False,
+    *, inventory=None, panorama_trial: bool = False, surface_trial: bool = False,
 ) -> FastAPI:
     """Construct the RobotReady FastAPI application."""
     real_vision: VisionProvider = (
@@ -410,6 +410,7 @@ def create_app(
     @app.get("/v1/profiles")
     def list_profiles() -> dict[str, object]:
         return {"profiles": list(profiles_by_id.values()), "profile_storage": profile_storage,
+                **({"surface_trial": True} if surface_trial and panorama_trial and local_layer else {}),
                 **({"panorama_trial": True} if panorama_trial and local_layer else {}),
                 **({"filename_inventory": True} if show_inventory else {})}
 
