@@ -213,3 +213,74 @@ def test_real_surface_trial(tmp_path, monkeypatch):
             overlay = c.get(target + "&overlay=real").json()
             assert overlay["preview"] and overlay["preview"] != view["preview"]
             assert c.get(target + "&overlay=detector").status_code == 404
+
+
+def test_benchmark_cap_and_prefix(tmp_path):
+    root, base, rights = fixture(tmp_path)
+    for i in range(135):
+        (root / f"39.778{i:03d}_30.514570.jpg").touch()
+    selection = trial.sample(root, trial.BENCHMARK)
+    assert len(selection) == 100
+    assert trial.sample(root) == selection[:5]
+    with pytest.raises(ValueError):
+        trial.prepare(root, base, rights, limit=101, surface=True)
+    with pytest.raises(ValueError):
+        trial.prepare(root, base, rights, limit=100)
+    assert not base.exists()
+
+
+def test_surface_benchmark_reuses_content_and_resumes(tmp_path, monkeypatch):
+    import os
+    if os.getenv("REAL_VISION") != "1":
+        pytest.skip("requires pinned SegFormer weights")
+    from robotready.lake import worker
+
+    root, base, rights = fixture(tmp_path)
+    rights = rights.model_copy(update={"inference": True})
+    monkeypatch.setenv("ROBOTREADY_PUBLIC_DEMO", "0")
+    monkeypatch.setenv("ROBOTREADY_ALLOW_RESEARCH", "1")
+    for i in range(101):
+        Image.new("RGB", (128, 64), "red").save(root / f"39.778{i:03d}_30.514570.jpg")
+    names = trial.sample(root, 100)
+    first, small = trial.prepare(root, base, rights, surface=True)
+    assert small["fresh"] == 1 and small["done"] == 5
+
+    # The original five names stay put. The next camera has new content.
+    Image.new("RGB", (128, 64), "blue").save(root / names[5])
+    processed = []
+    process = worker.process
+
+    def record(home, config, row, providers):
+        processed.append(row["path"])
+        return process(home, config, row, providers)
+
+    monkeypatch.setattr(worker, "process", record)
+    log = []
+
+    def interrupt(n):
+        if n == 3:
+            raise KeyboardInterrupt
+
+    with pytest.raises(KeyboardInterrupt):
+        trial.prepare(root, base, rights, surface=True, limit=100, progress=interrupt, notify=log.append)
+    assert any("alınan analiz: 1" in line for line in log)
+    assert not processed
+    home, report = trial.prepare(root, base, rights, surface=True, limit=100)
+    assert first != home and report["done"] == 100 and report["cached"] == 3
+    assert report["fresh"] == 1 and processed == [names[5]]
+    assert report["views"] == 12 and sum(report["locations"].values()) == 100
+    assert len(list((home / "thumbnails").rglob("*-real.jpg"))) == 12
+    with sqlite3.connect(first / "index.sqlite") as db:
+        assert db.execute("SELECT count(*) FROM images").fetchone()[0] == 5
+    with sqlite3.connect(home / "index.sqlite") as db:
+        assert db.execute("SELECT count(*) FROM matches WHERE segment IS NOT NULL").fetchone()[0] == 0
+    _, repeat = trial.prepare(root, base, rights, surface=True, limit=100)
+    assert repeat["cached"] == 100 and repeat["fresh"] == repeat["attempts"] == 0
+
+
+def test_trial_metrics_no_paths(tmp_path):
+    from robotready.lake.trial_metrics import peak_mib, results_mib
+    (tmp_path / "fixture").write_bytes(bytes(1024))
+    assert results_mib(tmp_path) == 1 / 1024
+    value = peak_mib()
+    assert value is None or value > 0

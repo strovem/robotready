@@ -141,3 +141,5 @@ This file tracks runtime, tooling, network, or test issues encountered during au
 - **2026-12-23 · fix(panorama): decode 16K JPEG trials at reduced resolution and explain failures** The old 64 MP guard rejected a 134217728 pixel input. Pixel count alone does not confirm file type or integrity. No access to the user archive.
 
 - **2026-12-23 · feat(panorama): add opt-in CPU SegFormer surface overlays for five local samples** User-supplied panoramas and native Windows prompts not tested locally. No accuracy claim. Research-only SegFormer weights excluded from the ZIP.
+
+- **2026-12-23 · feat(panorama): benchmark 100 local cameras with five-sample reuse and resume** No local user data or native Windows prompts tested. Unmatched cameras do not prove absence of sidewalks. Full source selection and validation reruns on resume.

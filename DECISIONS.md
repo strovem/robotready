@@ -168,3 +168,5 @@ This file records autonomous architectural, data-governance, and implementation 
 - **2026-12-23 · fix(panorama): decode 16K JPEG trials at reduced resolution and explain failures** Apply native JPEG draft on both inspection and worker reads. Validate original 2:1 dimensions, reduced dimensions and normal Pillow limits. Preserve coordinates and original dimensions.
 
 - **2026-12-23 · feat(panorama): add opt-in CPU SegFormer surface overlays for five local samples** Use a separate CPU-only surface pipeline, with independent permission, explicit license and optional model download. Keep vision cues out of routing.
+
+- **2026-12-23 · feat(panorama): benchmark 100 local cameras with five-sample reuse and resume** Separate 100-sample lake with bounded selection. Reuse validated prior exact results and regenerate geographic association only. Report timing, location counts and process resources.

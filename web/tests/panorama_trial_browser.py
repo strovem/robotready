@@ -17,18 +17,21 @@ from robotready import panorama_trial as trial
 
 root = Path(os.environ["LOCALAPPDATA"]) / "synthetic"
 root.mkdir()
-for i in range(6):
-    Image.linear_gradient("L").resize((1024,512)).rotate(i * 20).save(
-        root / f"39.77{i+3}000_30.514570.jpg")
-surface = os.getenv("TEST_SURFACE") == "1"
+bench = os.getenv("TEST_BENCHMARK") == "1"
+# Many camera locations but six distinct charts keep real-model CI bounded.
+for i in range(105 if bench else 6):
+    Image.linear_gradient("L").resize((1024,512)).rotate((i % 6) * 20).save(
+        root / f"39.77{3000+i*10:04d}_30.514570.jpg")
+surface = bench or os.getenv("TEST_SURFACE") == "1"
 rights = trial.Rights(source_root=str(root), source="synthetic", license="test",
                       authorization="generated chart", local_processing=True, previews=True, inference=surface)
 trial.choose = lambda **kwargs: (root, rights)
-trial.main(surface=surface)
+trial.main(surface=surface, limit=100 if bench else 5)
 """
 
 
 def exercise(tmp):
+    count = 100 if os.getenv("TEST_BENCHMARK") == "1" else 5
     server = subprocess.Popen([os.getenv("BACKEND_PYTHON", sys.executable), "-c", FIXTURE],
         cwd=Path(__file__).resolve().parents[2] / "backend", stdout=subprocess.PIPE, text=True,
         env=dict(os.environ, LOCALAPPDATA=tmp, ROBOTREADY_PUBLIC_DEMO="0", ROBOTREADY_DB_PATH=":memory:"))
@@ -42,19 +45,19 @@ def exercise(tmp):
                 errors = []
                 page.on("pageerror", lambda e: errors.append(str(e)))
                 page.goto(url)
-                expect(page.locator("#lake-info")).to_contain_text("5 kamera konumu")
+                expect(page.locator("#lake-info")).to_contain_text(f"{count} kamera konumu")
                 if not page.locator("#lake-list").is_visible():
                     page.click("#show")
                 page.click("#lake-list")
                 buttons = page.locator("#report button")
-                expect(buttons).to_have_count(5)
+                expect(buttons).to_have_count(count)
                 buttons.first.click()
                 expect(page.locator("#panorama-angle option")).to_have_count(7)
                 for i, yaw in enumerate((0, 60, 120, 180, 240, 300, 0, 300)):
                     page.get_by_text("← Önceki açı" if i == 7 else "Sonraki açı →").click()
                     expect(page.locator("#panorama-angle")).to_have_value(str(yaw))
                     page.wait_for_function("document.querySelector('#report img')?.naturalWidth === 240")
-                if os.getenv("TEST_SURFACE") == "1":
+                if count == 100 or os.getenv("TEST_SURFACE") == "1":
                     expect(page.locator("#camera-layer option")).to_have_count(2)
                     page.select_option("#camera-layer", "real")
                     page.wait_for_function("document.querySelector('#report img')?.naturalWidth === 320")

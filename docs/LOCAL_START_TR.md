@@ -199,3 +199,22 @@ Okunamayan dosyalar biçim, boyut, küçültme, konum veya dosya erişimi hatas�
 6. Kaldırım ipucu sayacı benzersiz görüntü içeriklerinin açılarında modelin özetinde kaldırım etiketi bulunanları sayar. Özet en az %0,5 piksel payına sahip ilk 12 sınıfı içerir. Görüş alanları örtüşür. Sıfır bulgu, kaldırımın bulunmadığını kanıtlamaz. Kamera konumu ve tahminler hiçbir yolu geçişe açmaz. Süre tarama ve model başlatmayı da içerir. Önbellekten açılan oturumu ilk analizle karıştırmayın.
 
 Diğer platformlarda CPU modelini kurmak için araştırma koşullarını kontrol ettikten sonra backend dizininde etkin Python ortamıyla `python -m robotready.providers.vision.setup_model --weights-only` komutunu kullanabilirsiniz. Deneme komutu `python -m robotready.panorama_trial --surface`. ROBOTREADY_ALLOW_RESEARCH=0 veya ROBOTREADY_PUBLIC_DEMO=1 olduğunda bu deneme çalışmaz. Tarayıcı testinde TEST_SURFACE=1 gerçek modelle sentetik görüntüler kullanır.
+
+### 100 panoramalık yerel AI denemesi
+
+1. Beşli denemede görüntü ve katmanları kontrol edin. Eski sunucuyu Ctrl+C ile kapatın. Tam Studio ZIP dosyasını yeni klasöre çıkartın ve **Panorama-100.cmd** dosyasını açın. Windows'ta önceki Python ve model dizinleri aranır. Diğer sistemlerde backend dizininden `python -m robotready.panorama_trial --surface --benchmark` kullanın.
+2. Aynı arşivi seçin. Görüntüleri yerel olarak işleme ve türev üretme izninin bu daha geniş örneği de kapsadığını doğrulayın. SegFormer ağırlıkları yalnızca ticari olmayan araştırma içindir. Uygunluk devam ediyorsa kaynak ve izin bilgilerini öncekiyle aynı biçimde girin. Koşullar değiştiyse güncel bilgileri kullanın. Beyanınız değişince eski sonuçlar taşınmaz.
+3. Program Eskişehir merkez pilot sınırları içindeki enlem_boylam adlarını tarar. Göreli dosya adı özetlerine göre en fazla 100 dosya seçer. Arşiv değişmediyse ilk beş ad önceki denemeyle aynıdır. Geçersiz dosyanın yerine yeni bir dosya açılmaz. Sonuçlar şehrin tamamını temsil etmez.
+4. Yüzlük deneme `%LOCALAPPDATA%\RobotReady\Panorama5\surface-100-v1` altında kendi dizinini kullanır. İlk beşli denemeye yazmaz. İlk çalıştırmada kaynak, izin, model, ağ sürümü, dosya yolu, dosya içeriği ve türevlerin varlığı eşleşirse önceki AI çıktıları alınır. Coğrafi adaylar yeniden hesaplanır. Eski konum düzeltmeleri ve elle yapılan değerlendirmeler taşınmaz. Eski analiz bulunamazsa işleme sıfırdan başlar.
+5. Terminalde dosya kontrolünden sonra işlem sırası ilerler. Ctrl+C ile durdurabilirsiniz. Aynı klasör, dosya seçimi ve izin beyanıyla aynı başlatıcıyı tekrar açın. Dosyalar yeniden kontrol edilir. Tamamlanan çıkarımlar yeniden kullanılabilir. Yarım kalan panorama baştan işlenebilir. Bilgisayar uykuya geçerse çalışma bekleyebilir.
+6. Terminalde yeni verilen yerel adresi açın. Önceki penceredeki port farklı olabilir. Mavi kameraların açılarını ve **Yüzey sınıfları** katmanını inceleyin. Yüzler ve plakalar maskelenmez. Sunucuyu tünelle paylaşmayın.
+
+**Sayaçlar**
+
+- Önceki oturumdan hazır sayısı yalnızca yüzlük dizindeki tamamlanan kayıtları gösterir. Beşli denemeden alınan analiz sayısı bu oturumda içe aktarılan benzersiz sonuçlardır.
+- Yeni analiz, bu çalıştırmada yeni kaydedilen benzersiz içerik sonucudur. Aynı içeriğe sahip birden fazla kamera tek analiz kullanabilir. 100 ayrı içeriğin tamamı işlenirse 600 ayrı açı oluşur. Tekrar eden açıların görüş alanları örtüşür.
+- Kuyruk hızı, yeni analiz sayısını kuyruk süresine böler. Süreye işçi hazırlığı ve coğrafi karşılaştırma dahildir. Kaynak taraması ve kontrolü yalnızca toplam sürede yer alır. Yeni analiz yoksa hız gösterilmez.
+- En yüksek RAM, ölçülebiliyorsa sunucu başlamadan önce Python işleminin gördüğü en yüksek yerleşik bellek miktarıdır. Sonuç boyutu yüzlük çalışma dizinindeki sonuç dosyalarının toplamıdır. Tarayıcı belleği ve kaynak arşiv bu sayılara girmez.
+- Yakında yol adayı yok sayısı yüklü yaya ağındaki arama yarıçapına göredir. GPS hassasiyeti bilinmiyorsa yarıçap 25 metredir. Belirsiz eşleşmede en az bir aday vardır fakat kamera görüşü ve kaldırım tarafı doğrulanmamıştır. İki durumda da görüntüden otomatik geçiş kararı üretilmez.
+
+**Tekrarlanabilir kontrol** · Backend dizininde `REAL_VISION=1 pytest -q tests/test_panorama_trial.py` önbellek ve kesinti testlerini içerir. Proje kökünde `TEST_BENCHMARK=1 python web/tests/panorama_trial_browser.py` kurulu model ve Chromium ile 100 sentetik kamera kaydını test eder. Bu testte hız için altı farklı sentetik görüntü kullanılır. Model başarımı ölçülmez.

@@ -15,7 +15,10 @@ if not exist "%PY%" (
   echo Once README.md icindeki Windows Python kurulumunu tamamlayin.
   goto fail
 )
-echo 5 panorama - SegFormer-B0 - CPU - Yalnizca ticari olmayan arastirma.
+set "TRIAL="
+if /i "%~1"=="--benchmark" set "TRIAL=--benchmark"
+if defined TRIAL (echo En fazla 100 panorama - Ctrl+C ile durdurabilirsiniz.) else (echo En fazla 5 panorama.)
+echo SegFormer-B0 - CPU - Yalnizca ticari olmayan arastirma.
 echo Lisans: https://huggingface.co/nvidia/segformer-b0-finetuned-ade-512-512
 if not defined ROBOTREADY_MODEL_DIR if exist "models\weights\segformer_b0_ade20k\model_quantized.onnx" set "ROBOTREADY_MODEL_DIR=%CD%\models\weights\segformer_b0_ade20k"
 if not defined ROBOTREADY_MODEL_DIR set "ROBOTREADY_MODEL_DIR=%USERPROFILE%\robotready\models\weights\segformer_b0_ade20k"
@@ -28,7 +31,7 @@ if not errorlevel 1 exit /b 1
 "%PY%" -m robotready.providers.vision.setup_model --weights-only || goto fail
 :start
 echo Klasor ve izin pencerelerini takip edin. Fotograflar yuklenmez.
-"%PY%" -m robotready.panorama_trial --surface
+"%PY%" -m robotready.panorama_trial --surface %TRIAL%
 if not errorlevel 1 exit /b 0
 goto fail
 :disabled

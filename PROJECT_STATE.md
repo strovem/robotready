@@ -267,3 +267,5 @@ Append dated entries with milestone, files changed, commands executed, outcomes,
 - **2026-12-23 · fix(panorama): decode 16K JPEG trials at reduced resolution and explain failures** REAL_VISION=1 pytest -q passed 250 tests with two dependency warnings. Five synthetic 16384 x 8192 JPEGs reproduced 0 ready before the change, then 5 ready and 30 views in the same lake. Reopening reused results.
 
 - **2026-12-23 · feat(panorama): add opt-in CPU SegFormer surface overlays for five local samples** Windows user reported 5 previews and 30 angles in 16.1 s, without inference. New surface trial tested with REAL_VISION=1 pytest -q (252 passed), 5 web tests, typecheck and Chromium 1365/390 with real CPU SegFormer on synthetic 16K panoramas.
+
+- **2026-12-23 · feat(panorama): benchmark 100 local cameras with five-sample reuse and resume** Real SegFormer synthetic run with 100 unique panoramas, 600 views, resumed after 8 cameras. Backend tests 255 passed. Chromium 1365/390 checked 100 pins with six distinct charts.
