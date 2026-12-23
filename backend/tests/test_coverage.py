@@ -138,3 +138,33 @@ def test_pilot_union_and_gap():
     db, stats = build([], "lat-lon")
     db.close()
     assert stats["pilots"]["target"] is None
+
+
+def test_completed_archive_snapshot(tmp_path, monkeypatch, capsys):
+    from robotready import coverage
+
+    monkeypatch.delenv("ROBOTREADY_PUBLIC_DEMO", raising=False)
+    name = "private_39.787446_30.507917.jpg"
+    (tmp_path / name).touch()
+    (tmp_path / name.replace("private", "copy")).touch()
+    (tmp_path / "private.jpg").touch()
+    (tmp_path / "temp.jpg.part").touch()
+    monkeypatch.setattr("sys.argv", ["coverage", "--source", str(tmp_path),
+                                     "--filename-order", "lat-lon", "--watch", "0"])
+
+    def serve(app, *, access_log):
+        assert not access_log
+        with TestClient(app, base_url="http://127.0.0.1", client=("127.0.0.1", 88)) as client:
+            data = client.get(URL, headers=HEADERS).json()
+            assert data["interval"] == 0 and data["unique"] == 1
+            assert data["pilots"]["inside"] + data["pilots"]["outside"] == 1
+
+    monkeypatch.setattr(coverage, "serve", serve)
+    coverage.main()
+    output = capsys.readouterr().out
+    for line in ("Desteklenen dosya: 3", "Koordinatı okunan dosya: 2",
+                 "Koordinatı okunamayan dosya: 1", "Farklı konum: 1",
+                 "Aynı konumdaki ek dosya: 1", "Ad biçimi: 1"):
+        assert line in output
+    for private in ("private", "39.787446", "30.507917", str(tmp_path)):
+        assert private not in output

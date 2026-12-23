@@ -156,3 +156,15 @@ Yeni ZIP paketini ayrı bir klasöre çıkarın. Önceki sürüm açıksa kendi 
 ### Pilot kapsamı
 
 Kapsama-Baslat.cmd ile klasörü seçin. Harita filtrelerinde Dosya konumları kutusunu açın, sonra Pilot kapsamı satırını genişletin. Özet tüm klasörü kapsar. Aynı koordinattaki dosyalar tek konumdur. Örtüşen pilot sayılarını toplamayın. En yoğun dış bölgeye git düğmesi pilotların dışında en çok farklı kamera konumu bulunan 0,01° kareyi açar. Tüm konumlar pilotlardaysa düğme görünmez. Bu karedeki sokakları analiz ağına almak için ayrıca OSM ağı hazırlanmalıdır.
+
+### Tek tarama
+
+İndirme tamamlandığında Kapsama-Baslat.cmd penceresini Ctrl+C ile durdurun. Aynı Studio klasöründe `Arsiv-Baslat.cmd` dosyasına çift tıklayıp enlem_boylam sırasındaki panorama klasörünü seçin. Terminalde çıkan yeni yerel adresi açın. Harita filtrelerinden Tüm konumlara git düğmesini kullanın. Klasör değiştiğinde kapatıp tekrar seçin. Bu başlatıcı geçici dizini her açılışta yeniden kurar. Oturum boyunca klasörü tekrar taramaz. Studio kurulumu ve web derlemesi için üstteki Dosya konumları bölümünü kullanın.
+
+Desteklenen dosya sayısı, farklı konumlar ile aynı konumdaki ek dosyalar ve koordinatı okunamayan dosyaların toplamıdır. Geçici .part dosyaları ve desteklenmeyen uzantılar dahil edilmez. Beklenen arşiv sayısıyla önce desteklenen dosya sayısını karşılaştırın. Fark varsa ana klasörü ve dosya uzantılarını kontrol edin. Aynı konumda farklı çekimler bulunabilir. Bu özetle dosya silmeyin. Pilot sınırları içinde sayılan konumlar henüz yollara atanmadı. Özet görüntüleri açmaz, arşivin eksiksiz olduğunu kanıtlamaz.
+
+Diğer sistemlerde derlenmiş Studio’nun backend dizininden aynı denetimi çalıştırabilirsiniz.
+
+```sh
+python -m robotready.coverage --source "/path/to/panoramas" --filename-order lat-lon --watch 0
+```

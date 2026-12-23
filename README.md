@@ -11,6 +11,8 @@
 
 **Pilot kapsamı** · Dosya konumlarını açarak tekil konumların kaçının analiz bölgelerinin dışında kaldığını görün. [En yoğun dış bölgeyi inceleyin](docs/LOCAL_START_TR.md#pilot-kapsamı).
 
+**İndirme tamamlandıysa** · Windows’ta `Arsiv-Baslat.cmd` ile klasörü seçin. Dosya adları bir kez taranır. Terminaldeki özet farklı konumları, okunamayan adları ve pilot sınırları dışındaki konum sayısını gösterir. [Tek tarama](docs/LOCAL_START_TR.md#tek-tarama)
+
 **İndirme sırasında** · Windows'ta `Kapsama-Baslat.cmd` dosyasını açın, panorama klasörünü seçin ve terminaldeki yerel adrese gidin. **Harita filtreleri → Tüm konumlara git** seçeneği, enlem_boylam biçimindeki dosya adlarını görüntüleri açmadan haritada gösterir. [Klasör izleme ve yakın çekim adayları](docs/LOCAL_START_TR.md#dosya-konumları).
 
 **Kaldırım incelemesi** · Yerel kamera noktalarındaki “Eşleşmemiş kaldırım ipuçları” filtresiyle yaya ağına bağlanmamış görüntüleri bulun. [Eski arşivi yeniden analiz etmeden açma ve düzeltme adımları](docs/LOCAL_START_TR.md#kesime-bağlanmamış-kaldırım-ipuçları).

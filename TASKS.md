@@ -182,3 +182,5 @@ Check off only when acceptance tests have actually run. If a gate cannot pass, m
 - **2026-12-20 · feat(map): measure unique camera coverage and focus the busiest area outside pilots** Validate the highest-density outside area with an authorized snapshot before adding an adjacent pedestrian pack.
 
 - **2026-12-20 · feat(map): compare robot constraints, missing evidence and changed segments on a fixed area** Collect independent width, step and incline evidence or licensed labels for a small Eskişehir validation set before adopting any new model.
+
+- **2026-12-23 · feat(archive): open completed panorama inventories with one scan and anonymous totals** Reconcile supported files, rejected names and unique locations before a five-image authorized preflight.

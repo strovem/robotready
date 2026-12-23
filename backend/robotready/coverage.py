@@ -3,9 +3,34 @@ import argparse
 import os
 from pathlib import Path
 import sqlite3
+from time import perf_counter
 
 from .lake.coverage import Inventory, ORDERS
 from .local import main as serve
+
+
+def archive_summary(info, elapsed):
+    """Print only aggregate counters, never bounds, filenames or individual points."""
+    counts, pilots = info["counts"], info["pilots"]
+    lines = [
+        f"Arşiv özeti · tek tarama ({elapsed:.1f} sn)",
+        f"Desteklenen dosya: {counts['images']}",
+        f"Koordinatı okunan dosya: {counts['accepted']}",
+        f"Koordinatı okunamayan dosya: {counts['images'] - counts['accepted']}",
+    ]
+    for key, label in (("unrecognized", "Ad biçimi"), ("multiple_values", "Fazla sayı"),
+                       ("order_mismatch", "Eksen sırası"),
+                       ("outside_or_inconsistent", "Bölge veya eksen uyuşmazlığı")):
+        if counts.get(key):
+            lines.append(f"  {label}: {counts[key]} dosya")
+    lines.extend([
+        f"Farklı konum: {info['unique']}",
+        f"Aynı konumdaki ek dosya: {info['repeated']}",
+        f"Pilot sınırları içinde: {pilots['inside']} konum",
+        f"Pilot sınırları dışında: {pilots['outside']} konum",
+    ])
+    lines.append("Yalnızca dosya adları sayıldı. Görüntü bütünlüğü ve yol uygunluğu kontrol edilmedi.")
+    return "\n".join(lines)
 
 
 def main():
@@ -34,8 +59,13 @@ def main():
     from .api.app import create_app
     print("Dosya adları taranıyor. Fotoğraflar açılmaz.", flush=True)
     try:
+        start = perf_counter()
         with Inventory(args.source.resolve(), args.filename_order, args.watch).running() as catalog:
-            print(f"{catalog.info['unique']} farklı konum. Haritada Dosya konumları bölümünü açın.", flush=True)
+            if not args.watch:
+                print(archive_summary(catalog.info, perf_counter() - start), flush=True)
+            else:
+                print(f"{catalog.info['unique']} farklı konum.", flush=True)
+            print("Haritada Dosya konumları bölümünü açın.", flush=True)
             serve(create_app(inventory=catalog), access_log=False)
     except (OSError, sqlite3.Error):
         parser.error("Klasör ve geçici depolama erişimini kontrol edin.")
