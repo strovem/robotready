@@ -9,6 +9,8 @@
 
 ## Yerel sokak görüntüleri
 
+**5 panorama ile yerel deneme** · Tam Studio ZIP dosyasını çıkartıp `Panorama-Dene.cmd` dosyasını açın. İzinli 2:1 arşivden Eskişehir merkez pilotunda en fazla beş kamera seçilir. Haritadaki mavi noktalardan altı yöne bakabilirsiniz. Model çalışmaz. [Deneme ve veri gizliliği](docs/LOCAL_START_TR.md#panorama-denemesi)
+
 **Pilot kapsamı** · Dosya konumlarını açarak tekil konumların kaçının analiz bölgelerinin dışında kaldığını görün. [En yoğun dış bölgeyi inceleyin](docs/LOCAL_START_TR.md#pilot-kapsamı).
 
 **İndirme tamamlandıysa** · Windows’ta `Arsiv-Baslat.cmd` ile klasörü seçin. Dosya adları bir kez taranır. Terminaldeki özet farklı konumları, okunamayan adları ve pilot sınırları dışındaki konum sayısını gösterir. [Tek tarama](docs/LOCAL_START_TR.md#tek-tarama)

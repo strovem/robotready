@@ -42,7 +42,7 @@ async function requestJsonImpl<T>(url: string, init?: RequestInit): Promise<T> {
 export const requestJson = requestJsonImpl;
 
 export async function fetchProfiles() {
-  return requestJson<{ profiles: RobotProfile[]; profile_storage:string; filename_inventory?: boolean }>("/v1/profiles");
+  return requestJson<{ profiles: RobotProfile[]; profile_storage:string; filename_inventory?: boolean; panorama_trial?: boolean }>("/v1/profiles");
 }
 
 export async function fetchDatasets(): Promise<DatasetSummary[]> {

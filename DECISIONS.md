@@ -162,3 +162,5 @@ This file records autonomous architectural, data-governance, and implementation 
 - **2026-12-23 · feat(archive): open completed panorama inventories with one scan and anonymous totals** Reuse temporary spatial inventory with watch 0 for finished downloads. Keep watched launcher for ongoing downloads.
 
 - **2026-12-23 · fix(studio): check complete archive installation and verify snapshot startup in release ZIP** Deliver the complete Studio build with its lake package and offline map. Check required components before invoking Python.
+
+- **2026-12-23 · feat(panorama): preview five authorized local panoramas on the Eskişehir map** Derive six relative views per distinct content hash on one worker. Select a stable bounded sample from pilot filenames. Keep rights, previews and observations on local disk outside the source.

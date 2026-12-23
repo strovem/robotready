@@ -8,7 +8,7 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 
 from PIL import Image, ImageOps
-from .inventory import Pose, digest, inventory, permissions, FORMATS
+from .inventory import Pose, digest, inventory, permissions, FORMATS, panorama_draft
 from .spatial import Region
 from .panorama import SPEC, perspectives
 from .store import index
@@ -100,6 +100,8 @@ def process(home, config, row, providers):
     if path.resolve() != path or digest(path) != row["sha"]:
         raise ValueError("Reindex changed input")
     with Image.open(path, formats=FORMATS) as im:
+        if "panorama" in config["pipeline"] and im.width * im.height > 32_000_000:
+            panorama_draft(im)
         if im.width * im.height > 32_000_000:
             raise ValueError("Image too large")
         if "panorama" in config["pipeline"] and im.width != 2*im.height:

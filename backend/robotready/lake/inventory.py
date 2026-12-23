@@ -68,13 +68,26 @@ def permissions(root, metadata=None):
     return rights
 
 
-def inspect_image(path):
+def panorama_draft(im):
+    """Request a reduced JPEG decode before any full pixel allocation."""
+    if im.width != 2 * im.height or im.width * im.height > 64_000_000:
+        raise ValueError("Expected a 2:1 panorama up to 64 MP")
+    if im.format == "JPEG":
+        im.draft("RGB", (1600, 800))
+    if im.width * im.height > 32_000_000:
+        raise ValueError("Decoder did not reduce the image")
+
+
+def inspect_image(path, *, trial=False):
     with Image.open(path, formats=FORMATS) as im:
+        width, height = im.size
+        if trial:
+            panorama_draft(im)
         if im.width * im.height > 32_000_000 or getattr(im, "n_frames", 1) != 1:
             raise ValueError("Oversized or multi-frame")
         exif = im.getexif()
         gps = exif.get_ifd(34853)
-        meta = dict(format=im.format, width=im.width, height=im.height, exif=bool(exif),
+        meta = dict(format=im.format, width=width, height=height, exif=bool(exif),
                     orientation=exif.get(274), local_time=exif.get(306))
         # No maker notes, camera serial, free text or embedded thumbnails.
         im.load()
@@ -134,7 +147,18 @@ def reconcile_name(stem, order, pose, exif, meta, counts):
     return pose
 
 
-def inventory(root, consume=None, limit=None, metadata=None, *, manifest_limit=None, filename_order=None):
+def selected_files(root, names):
+    """Revalidate each selected relative path before access, without a second walk."""
+    for name in names:
+        path = root / name
+        if (Path(name).anchor or ".." in Path(name).parts or not path.is_relative_to(root)
+                or path.resolve(strict=True) != path or not path.is_file()):
+            raise ValueError("Invalid sample path")
+        yield path
+
+
+def inventory(root, consume=None, limit=None, metadata=None, *, manifest_limit=None,
+              filename_order=None, trial_names=None):
     """No access to image contents unless an operator has documented rights."""
     counts = Counter()
     try:
@@ -149,7 +173,8 @@ def inventory(root, consume=None, limit=None, metadata=None, *, manifest_limit=N
         db.execute("CREATE TABLE seen(hash TEXT PRIMARY KEY)")
         if rights:
             manifest(db, metadata or root, manifest_limit)
-        for path in files(root):
+        paths = files(root) if trial_names is None else selected_files(root, trial_names)
+        for path in paths:
             ext = path.suffix.lower()
             counts["files"] += 1
             counts["bytes"] += path.stat().st_size
@@ -166,7 +191,7 @@ def inventory(root, consume=None, limit=None, metadata=None, *, manifest_limit=N
                     sha = digest(path)
                     if not db.execute("INSERT OR IGNORE INTO seen VALUES (?)", (sha,)).rowcount:
                         counts["duplicates"] += 1
-                    meta, pose = inspect_image(path)
+                    meta, pose = inspect_image(path, trial=trial_names is not None)
                     counts[meta["format"]] += 1
                     counts["exif"] += int(meta["exif"])
                     counts["max_width"] = max(meta["width"], counts["max_width"])

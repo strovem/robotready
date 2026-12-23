@@ -135,3 +135,5 @@ This file tracks runtime, tooling, network, or test issues encountered during au
 - **2026-12-23 · feat(archive): open completed panorama inventories with one scan and anonymous totals** No access to user HDD. Filenames cannot verify download integrity or physical traversability.
 
 - **2026-12-23 · fix(studio): check complete archive installation and verify snapshot startup in release ZIP** The standalone two-file patch failed with ModuleNotFoundError on Windows. Use the full Studio ZIP. Native Windows folder dialog remains untested here.
+
+- **2026-12-23 · feat(panorama): preview five authorized local panoramas on the Eskişehir map** Native Windows dialogs and the real archive are untested. 8K JPEG needed scaled decoding before the ordinary 32 MP guard. Location conflicts and malformed inputs remain excluded.

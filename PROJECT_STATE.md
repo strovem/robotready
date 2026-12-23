@@ -261,3 +261,5 @@ Append dated entries with milestone, files changed, commands executed, outcomes,
 - **2026-12-23 · feat(archive): open completed panorama inventories with one scan and anonymous totals** Arsiv-Baslat.cmd selects the source once. REAL_VISION=1 pytest -q passed 243 tests, 8 coverage tests repeated after formatting. Verified Linux launch over Studio a0c5694 and 179686 synthetic names, no Windows hardware test.
 
 - **2026-12-23 · fix(studio): check complete archive installation and verify snapshot startup in release ZIP** 8 coverage tests passed. ZIP verification now starts both local and single-scan modes from clean extractions.
+
+- **2026-12-23 · feat(panorama): preview five authorized local panoramas on the Eskişehir map** Preview-only trial. REAL_VISION=1 pytest -q passed 248 tests with 2 warnings, typecheck/build and 5 web tests passed. Synthetic Playwright passed at 1365 and 390 pixels, including wraparound.

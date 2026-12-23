@@ -170,3 +170,15 @@ Diğer sistemlerde derlenmiş Studio’nun backend dizininden aynı denetimi ça
 ```sh
 python -m robotready.coverage --source "/path/to/panoramas" --filename-order lat-lon --watch 0
 ```
+
+### Panorama denemesi
+
+1. Kurulu Python ortamınızla tam **RobotReady-Studio** paketini kullanın. Önceki sunucuyu kendi penceresinde Ctrl+C ile kapatın. Yeni klasörde **Panorama-Dene.cmd** dosyasını çift tıklayın. Linux/macOS üzerinde derlenmiş Studio’nun backend dizininden Tk desteği bulunan Python ile `python -m robotready.panorama_trial` çalışır.
+2. Tam küresel 2:1 panorama klasörünü seçin. Görüntülerin kaynağını ve yerel işleme ile türev önizleme yetkisinin dayanağını girin. Gizli bilgi girmeyin. Yalnızca yetkiniz varsa onaylayın. Erişim veya dosyaya sahip olma tek başına izin sağlamaz. Yazılım beyanınızı kaydeder, doğruluğunu bağımsız olarak teyit edemez.
+3. Enlem_boylam biçimli adlar merkez pilotunun dikdörtgenine göre süzülür. Göreli dosya adlarının SHA-256 sıralamasında en küçük beş değer seçilir. Bu seçim temsili bir doğruluk örneklemi değildir. Dosya adları bir kez taranır. En fazla beş dosyanın içeriği okunur. Bozuk, döndürülmüş, 2:1 olmayan ve konumu çelişkili örneklerin yerine sıradaki dosyalar açılmaz. EXIF konumu varsa adla karşılaştırılır. Bu deneme ayrı bir koordinat tablosunu kullanmaz.
+4. Terminaldeki yerel adresi açın. Varsayılan Studio Türkiye görünümünü korur. Deneme oturumu Eskişehir merkez pilotunu ve mavi kameraları açar. Bir noktayı veya **Yerel kamera noktaları → Görüntüleri incele** listesini seçin. **360° bakış açısı** menüsünden ya da önceki/sonraki açı düğmelerinden ilerleyin. 0° kaynak merkezidir. Altı yatay görünüm 60° aralıklı ve 80° görüş açılıdır. Yönler pusulaya göre ölçülmedi. En çok 30 farklı açı önizlemesi oluşur. Aynı içerik tek kez işlenir. Geçiş onayı ve model çıkarımı yoktur.
+5. Önizlemeler, kaynak yolları, izin metni, özetlenmiş görüntüler ve konumlar Windows'ta `%LOCALAPPDATA%\RobotReady\Panorama5` altında, diğer sistemlerde LOCALAPPDATA tanımlı değilse kullanıcı dizininde RobotReady/Panorama5 altında kalır. Yüzler ve plakalar maskelenmez. Sunucuyu tünelle paylaşmayın. Çıktı veya izin dosyalarını göndermeyin. Oturumu Ctrl+C ile durdurun. Aynı kaynak dizini, seçim ve beyanla yeniden açıldığında dosyalar kontrol edilir ve tamamlanmış görünümler yeniden üretilmez. Dizin, seçilen adlar veya beyan değişirse ayrı sonuç klasörü oluşur. Kaynak arşivi taşımadan önce denemeyi kapatın.
+
+Deneme tek işçi kullanır. JPEG için küçültülmüş çözme ile en fazla 64 milyon kaynak pikseli, diğer biçimlerde ve çözme sonrasında en fazla 32 milyon piksel desteklenir. 2:1 oranı tek başına projeksiyonu kanıtlamaz. Kartografik konum, çekim zamanı, yol genişliği ve kaldırım tarafı doğrulanmış kabul edilmez. Yapay zekâ için ayrı yetki ve ayrı sonuç dizini gereklidir.
+
+Sentetik doğrulama için backend içinde `pytest -q tests/test_panorama_trial.py`, derlenmiş proje kökünde Playwright ve Chromium ile `python web/tests/panorama_trial_browser.py` çalıştırın. İkinci test klasör ve izin diyaloglarını sentetik bir beyanla değiştirir. Özel Python ve Chromium yollarını BACKEND_PYTHON ve CHROMIUM ile belirleyebilirsiniz.

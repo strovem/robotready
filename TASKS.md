@@ -186,3 +186,5 @@ Check off only when acceptance tests have actually run. If a gate cannot pass, m
 - **2026-12-23 · feat(archive): open completed panorama inventories with one scan and anonymous totals** Reconcile supported files, rejected names and unique locations before a five-image authorized preflight.
 
 - **2026-12-23 · fix(studio): check complete archive installation and verify snapshot startup in release ZIP** Confirm the aggregate counters on the Windows archive without sharing raw paths.
+
+- **2026-12-23 · feat(panorama): preview five authorized local panoramas on the Eskişehir map** Check five authorized local examples on Windows before model inference or a bigger sample.

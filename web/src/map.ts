@@ -861,9 +861,9 @@ async function load(name: string, keep = false, requested = "") {
     if (token !== generation) return;
     edges = data.segments;
     $("lake").hidden = !data.local_layer;
-    void loadCameras();
     context = ctx;
     ready = true;
+    void loadCameras();
     $("extra").hidden = false;
     $("dsm-label").hidden = dataset !== pilot;
     updateElevation();
@@ -1528,6 +1528,12 @@ async function init() {
       $("matches").replaceChildren();
     }
   });
+  if (robots.panorama_trial) {
+    field("lake-on").checked = true;
+    await load("Eskişehir", false, pilot);
+    if (ready && dataset === pilot)
+      hint("Panorama denemesi · Mavi kamera noktasını seçin. Yapay zekâ kapalı.");
+  }
 }
 
 type Camera = { id: number; lat: number; lon: number; status: string };
@@ -1588,6 +1594,15 @@ async function cameraView(id: number, yaw?: number, overlay?: string) {
       for (const a of view.angles) angle.add(new Option(a + "°", String(a)));
       angle.value = String(view.yaw ?? "");
       angle.onchange = () => void cameraView(id, angle.value ? Number(angle.value) : undefined);
+      const turns = add(out, "div", "");
+      for (const step of [-1, 1]) {
+        const turn = add(turns, "button", step < 0 ? "← Önceki açı" : "Sonraki açı →");
+        turn.onclick = () => {
+          const angles = view.angles!;
+          const index = yaw == null ? (step < 0 ? 0 : -1) : angles.indexOf(yaw);
+          void cameraView(id, angles[(index + step + angles.length) % angles.length]);
+        };
+      }
       if (yaw != null) angle.focus();
       add(out, "small", "0° görüntünün ortasıdır. Açılar sağa doğru artar. Kuzey yönü bilinmiyor.");
       if (view.yaw == null) add(out, "p", "Yön bazındaki bulguları görmek için bir açı seçin.");
