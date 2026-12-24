@@ -130,6 +130,23 @@ def has_unmapped_sidewalk_tag(tags: Mapping[str, Any]) -> bool:
     return any(val in ("yes", "designated", "permissive") for val in side_vals)
 
 
+def is_pedestrian_or_sidewalk_candidate_way(tags: Mapping[str, Any]) -> bool:
+    """Return True for explicit pedestrian ways or roads carrying unmapped sidewalk=* tags."""
+    highway = str(tags.get("highway", "")).strip().lower()
+    area = str(tags.get("area", "")).strip().lower()
+    if not highway or area == "yes":
+        return False
+    if highway in EXPLICIT_PEDESTRIAN_HIGHWAYS:
+        return True
+    if highway == "cycleway":
+        foot = str(tags.get("foot", "")).strip().lower()
+        access = str(tags.get("access", "")).strip().lower()
+        return foot in {"designated", "yes", "permissive"} and access not in RESTRICTED_ACCESS
+    if highway in MOTOR_ONLY_HIGHWAYS:
+        return False
+    return has_unmapped_sidewalk_tag(tags)
+
+
 def _osm_pedestrian_allowed(tags: Mapping[str, Any]) -> tuple[bool | None, str | None]:
     foot = str(tags.get("foot", "")).strip().lower()
     access = str(tags.get("access", "")).strip().lower()
@@ -187,6 +204,7 @@ def import_osm_json_elements(
     osm_payload: Mapping[str, Any],
     *,
     split_edges: bool = False,
+    pedestrian_only: bool = False,
     dataset_id: str = "osm_sultanahmet_pedestrian_v1",
     name: str = "Imported OSM Pedestrian Micro-Area (Sultanahmet)",
     source_reference: str = "https://api.openstreetmap.org/api/0.6/map.json?bbox=28.9775,41.0078,28.9785,41.0086",
@@ -259,6 +277,8 @@ def import_osm_json_elements(
             continue
         highway = str(tags["highway"]).strip().lower()
         if highway in MOTOR_ONLY_HIGHWAYS:
+            continue
+        if pedestrian_only and not is_pedestrian_or_sidewalk_candidate_way(tags):
             continue
 
         way_node_ids = [int(nid) for nid in way.get("nodes", [])]

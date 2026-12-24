@@ -164,4 +164,7 @@ This file tracks runtime, tooling, network, or test issues encountered during au
 
 - **2026-12-24 · fix(test): assert mid-run corruption isolation by filename rather than scan order** `test_mid_run_backup_and_single_corrupt_file_isolation` previously assumed `ORDER BY id` matched sorted filenames across `os.scandir` filesystems (caught by CI run `51646413717`); updated to assert by `path`.
 
+- **2026-12-24 · feat(geo): add regional OSM pedestrian merge, topology audit and parallel-edge verification** Regional Geofabrik PBF extract and optional `osmium`/`shapely` packages are absent from this VM, so regional merging was exercised on the three committed Eskişehir pilot extracts (4,366 nodes, 4,413 segments) and synthetic multi-pack fixtures. All 4,348 non-blocked regional edges remain `unknown` (`compatible=0`). Initial `network_audit.py` draft referenced `topo['isolated_nodes']` instead of `integ['isolated_nodes']`, and initial test fixtures used raw float ratings / `MANUAL_SURVEY` / 139 instead of 140 raw shared OSM nodes (`OSM_N_2228926200` is present in both raw JSON files); all were fixed and re-verified.
+
+
 

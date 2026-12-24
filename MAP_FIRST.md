@@ -72,3 +72,16 @@ The destination must be new to avoid mixing snapshots. A release build independe
 - Validation from repository root with Playwright and Chromium after a regional build uses `python web/tests/street_browser.py` and `python web/tests/coverage_browser.py`. The first requires a street bundle covering Eskişehir. The tests use temporary synthetic filenames and support CHROMIUM and BACKEND_PYTHON environment overrides.
 
 The Eskişehir regional trial crop has SHA256 c8748ee0b492a1f57f7726f4fd572b9b12a9c1a790ce16dff5c68490b7fdd644. It produced 1,709 display cells, 9,212 major, 37,477 local and 24,482 detailed highway ways. The 71,171 retained way records include adjacent areas outside the city and are not pedestrian assessment units.
+
+## Regional topology audit and multi-pack merge
+
+Display street cells under `web/src/atlas/streets` remain strictly visual and are never promoted to pedestrian routing edges. To inspect a packaged pilot extract, merge overlapping pilot packs without adding a new overlapping `.meta` entry under `data/osm/atlas/`, or check a raw OSM element JSON file from `backend`:
+
+```sh
+python -m robotready.network_audit inspect --pack osm_city_eskisehir --strict-integrity
+python -m robotready.network_audit merge --packs osm_city_eskisehir osm_city_eskisehir_kuzey osm_city_eskisehir_sazova --strict-integrity
+python -m robotready.network_audit audit-file --file extract.json --pedestrian-only --strict-integrity
+```
+
+`scripts/map_city.py` runs the same `audit_topology()` integrity gate before writing any new city pack and aborts if bare vehicle roads, `sidewalk=separate` carriageways, carriageway widths, or invalid topology appear.
+

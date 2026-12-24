@@ -127,3 +127,19 @@ An offline `synthetic_fixture` probe via `python -m robotready.reference_eval ev
 - `flag_checks_passed=5/5`; reason histogram: `centerline=2`, `competing_edges=3`, `junction=1`, `missing_heading=2`, `panorama=1`, `side_conflict=1`
 
 These metrics test software policy consistency on synthetic geometry probes only (`synthetic_only=true`, `ground_truth_for_city=false`, `routing_evidence=false`). Real human-verified Windows annotations, physical field survey labels, and regional OSM street cell packs remain unverified in this environment.
+
+### Regional Eskişehir OSM topology and parallel-edge audit (`network-topology-v1`)
+
+Measured offline on Linux using `python -m robotready.network_audit` with `--strict-integrity` (`narrow_robot_v1`, zero network access, zero display-line promotion) over the three committed ODbL-1.0 Eskişehir pilot extracts (Geofabrik `turkey-261216.osm.pbf`):
+
+| Pack / Union | Nodes | Segments | Length (m) | Dedicated / Centerline | Components (max) | Exploratory SCC (max) | Junctions / Dead ends | Parallel footway pairs (`≤20 m, ≤25°`) | Centerline-near-footway | Blocked / Unknown / Compatible | Integrity |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| `osm_city_eskisehir` | 2,834 | 2,839 | 45,239.29 | 2,717 / 122 | 128 (311) | 188 (311) | 362 / 430 | 1,546 | 6 | 61 / 2,778 / 0 | PASS |
+| `osm_city_eskisehir_kuzey` | 226 | 214 | 4,096.75 | 214 / 0 | 15 (93) | 19 (93) | 15 / 43 | 60 | 0 | 4 / 210 / 0 | PASS |
+| `osm_city_eskisehir_sazova` | 1,445 | 1,494 | 15,451.65 | 1,472 / 22 | 22 (512) | 24 (512) | 151 / 71 | 892 | 0 | 2 / 1,492 / 0 | PASS |
+| 3-pack union (`osm_city_eskisehir_regional`) | 4,366 | 4,413 | 63,613.46 | 4,269 / 144 | 157 (512) | 221 (512) | 517 / 522 | 2,443 | 6 | 65 / 4,348 / 0 | PASS |
+
+The 3-pack merge deduplicated `140` shared raw OSM nodes (including boundary node `OSM_N_2228926200`, unused in Kuzey's clipped segment list), `668` unique ways (`7` cross-boundary ways stitched without renumbering), `0` invented bridges, and `0` topological multi-edge node pairs (`isolated_nodes=0`, `display_lines_promoted=0`). Sazova remained disconnected from Center/Kuzey. All `7` cross-boundary ways already had 100% of their nodes inside Center, and the sole topological component linking Center-exclusive (`17` nodes) to Kuzey-exclusive (`24` nodes) nodes crosses `blocked` segments (`steps` ways `435172642`/`435172644` and restricted `footway` `882554433`), so `strict` returns `no_path`, `exploration_unverified` returns `no_path`, and `gaps.diagnose()` returns `blocked`.
+
+Offline synthetic tests in `backend/tests/test_regional_topology.py` additionally verify display-road filtering (`bare_vehicle_roads`, `sidewalk=separate`, `cycleway` without `foot`, `area=yes`), conflict rejection on mixed snapshots, missing-node non-bridging, and preservation of topological parallel edges across `plan_route()`, Pareto `find_alternative_routes()`, and `gaps.diagnose()`. Full-province regional PBF expansion requires an external OSM extract and optional `osmium`/`shapely` packages, which are absent from this VM; `routing_verified=false` remains true across all extracts.
+

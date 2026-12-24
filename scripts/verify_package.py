@@ -40,7 +40,8 @@ def verify(archive: Path, *, snapshot=False):
         check_streets = snapshot and (root / "web/dist/assets/atlas/streets/index.json").is_file()
         if snapshot:
             for name in ("Arsiv-Baslat.cmd", "backend/robotready/lake/coverage.py",
-                         "backend/robotready/lake/reference_set.py", "backend/robotready/reference_eval.py"):
+                         "backend/robotready/lake/reference_set.py", "backend/robotready/reference_eval.py",
+                         "backend/robotready/providers/geo/topology.py", "backend/robotready/network_audit.py"):
                 if not (root / name).is_file():
                     raise ValueError(f"Missing Studio component: {name}")
             source = path / "Synthetic panorama names"

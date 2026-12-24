@@ -8,6 +8,7 @@ import osmium
 from robotready.providers.geo.atlas import ROOT
 from robotready.providers.geo.city import is_pedestrian_or_sidewalk_candidate_way as candidate
 from robotready.providers.geo.osm_importer import import_osm_json_elements
+from robotready.providers.geo.topology import audit_topology
 
 FIELDS = set("name highway bicycle segregated footway foot access crossing kerb surface barrier tactile_paving "
              "smoothness step_count oneway:foot lit width incline step:height kerb:height construction".split())
@@ -71,6 +72,9 @@ def build(path, key, name, source, bbox, region=None):
     ds = import_osm_json_elements(payload, dataset_id=key, name=name, source_reference=source, split_edges=True)
     if not 0 < len(ds.segments) <= 5000:
         raise ValueError("Choose an extract with 1–5000 edges")
+    audit = audit_topology(ds)
+    if not audit["integrity"]["passed"]:
+        raise ValueError(f"Topology integrity check failed: {audit['integrity']}")
     print(len(ds.segments),len(places),len(lines))
     ROOT.mkdir(exist_ok=True)
     meta = dict(name=name, source=source, bbox=bbox)

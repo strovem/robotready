@@ -19,22 +19,8 @@ from .osm_importer import (
     RESTRICTED_ACCESS,
     has_unmapped_sidewalk_tag,
     import_osm_json_elements,
+    is_pedestrian_or_sidewalk_candidate_way,
 )
-
-
-def is_pedestrian_or_sidewalk_candidate_way(tags) -> bool:
-    """Return True for explicit pedestrian ways or roads carrying unmapped sidewalk=* tags."""
-    highway = str(tags.get("highway", "")).strip().lower()
-    if not highway:
-        return False
-    if highway in EXPLICIT_PEDESTRIAN_HIGHWAYS:
-        return True
-    if highway == "cycleway":
-        return (tags.get("foot") in {"designated", "yes", "permissive"}
-                and tags.get("access") not in RESTRICTED_ACCESS)
-    if highway in MOTOR_ONLY_HIGHWAYS:
-        return False
-    return has_unmapped_sidewalk_tag(tags)
 
 
 def load_pbf(path: Path, source: str):

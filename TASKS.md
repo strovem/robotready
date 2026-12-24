@@ -213,3 +213,6 @@ Check off only when acceptance tests have actually run. If a gate cannot pass, m
 
 - **2026-12-24 · feat(review): add human-verified reference schema and abstention evaluator for complex streets** Next, run `reference_eval export-notes` / `validate` / `evaluate` on saved local Windows `street-notes-v1.sqlite` reviews when available, or advance offline to roadmap 9.3 (Eskişehir regional OSM pedestrian topology and parallel-edge checks without auto-converting vehicle centerlines) or 9.5 (multi-profile observation replay and route comparison).
 
+- **2026-12-24 · feat(geo): add regional OSM pedestrian merge, topology audit and parallel-edge verification** Next, advance offline to roadmap 9.5 (re-evaluate identical observations across robot profiles with explicit unknown segments, bottlenecks, distance, and estimated energy in route comparisons); when a regional PBF extract and `osmium`/`shapely` are available locally, run `scripts/map_city.py` and `robotready.network_audit` over the expanded Eskişehir extract.
+
+

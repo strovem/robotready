@@ -9,6 +9,8 @@
 
 ## Yerel sokak görüntüleri
 
+**Bölgesel OSM topoloji ve paralel kenar denetimi** · `python -m robotready.network_audit` ile paketleri kayıpsız birleştirip bütünlük, paralel koridor ve görüntülenen yol izolasyonunu (`network-topology-v1`) denetleyebilirsiniz. [Ayrıntılar](MAP_FIRST.md#regional-topology-audit-and-multi-pack-merge)
+
 **Referans kümesi ve belirsizlik denetimi** · `python -m robotready.reference_eval` ile paralel sokaklar, kavşaklar ve karşı kaldırımlar için `reference-set-v1` taslağı oluşturup çekinme/hatalı atama oranlarını konumsuz olarak ölçebilirsiniz. [Kılavuz](docs/LOCAL_START_TR.md#referans-kümesi-taslağı-ve-belirsizlik-denetimi)
 
 **Sokak seçilmemiş açılara dönme** · İnceleme raporunda mevcut notu açıp diğer yönleri karşılaştırabilirsiniz. Yalnızca emin olduğunuz sokağı kaydedin. [Önceki notları gözden geçirme](docs/LOCAL_START_TR.md#sokak-seçilmemiş-açılar)
