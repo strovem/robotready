@@ -174,3 +174,5 @@ This file records autonomous architectural, data-governance, and implementation 
 - **2026-12-24 · feat(map): inspect offline street candidates from saved panorama trials** Read the existing trial and OSM display cells locally. Keep street candidates in memory, separate from pedestrian assignments, model evidence and routes. No re-inference.
 
 - **2026-12-24 · feat(review): save private per-angle sidewalk notes and optional street sides** Explicit local note mode uses separate append-only SQLite storage per trial. A relative yaw never chooses a geographic street side. Keep unknowns and exclude annotations from automatic decisions.
+
+- **2026-12-24 · feat(review): guide a small street audit and export aggregate agreement metrics** Use current saved annotations only. Compare distinct visible distances on multiple-way choices separately from SegFormer cues. Export aggregates only and keep suggested camera IDs local.

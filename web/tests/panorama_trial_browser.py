@@ -1,4 +1,5 @@
 """Exercise the complete local trial except the native Windows folder/rights dialogs."""
+import json
 import os
 from pathlib import Path
 import re
@@ -112,6 +113,21 @@ def exercise(tmp):
                     expect(buttons).to_have_count(count)
                     expect(page.locator("#report")).to_contain_text("1 açı incelendi")
                     expect(page.locator("#report")).to_contain_text("Çok aday")
+                    if not page.locator("#review-report").is_visible():
+                        page.click("#show")
+                    page.click("#review-report")
+                    expect(page.locator("#report")).to_contain_text("Henüz karşılaştırılabilir not yok")
+                    with page.expect_download() as download:
+                        page.click("#review-export")
+                    summary = json.loads(download.value.path().read_text())
+                    assert summary["annotated"] == (1 if width == 1365 else 2)
+                    assert summary["nearest"]["agreement"] is None
+                    assert "queue" not in summary and "image" not in summary and "way" not in summary
+                    page.click("#review-next")
+                    expect(page.locator("#note-decision")).to_have_value("")
+                    expect(page.locator("#street-context button").first).to_be_visible()
+                    page.get_by_text("Rapora dön", exact=True).click()
+                    expect(page.locator("#review-next")).to_be_visible()
                 assert not errors, errors
                 page.close()
                 print("Panorama trial passed", width)

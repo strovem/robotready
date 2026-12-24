@@ -1667,6 +1667,8 @@ function noteEditor(box: HTMLElement, id: number, yaw: number, annotation: Annot
   }
   submit.onclick = () => void save(false);
   reset.onclick = () => void save(true);
+  const back = add(box, "button", "Rapora dön");
+  back.onclick = () => { if (!busy) void reviewReport(); };
   render();
   return selectWay;
 }
@@ -1733,13 +1735,99 @@ function lake<T>(query: Record<string,string>) {
   const params = new URLSearchParams({region: dataset, ...query});
   return requestJson<T>("/v1/lake?" + params, {headers: {"X-RobotReady-Local": "1"}});
 }
-async function cameraView(id: number, yaw?: number, overlay?: string) {
+type TrialReport = {
+  summary: {
+    groups: Record<"single" | "multiple" | "other", {cameras: number; reviewed: number}>;
+    annotated: number; with_side: number; target_per_group: number;
+    nearest: {same: number; different: number; tied: number; unspecified: number;
+      uncertain: number; agreement: number | null; unavailable: number; single: number};
+    sidewalk_cue: {both: number; neither: number; human_only: number; model_only: number; missing: number; uncertain: number};
+  };
+  queue: {image: number; yaw: number; count: number; gap_m: number | null}[];
+};
+
+async function reviewReport() {
+  open("lake", "İnceleme raporu");
+  const token = inspection, out = $("report");
+  const loading = add(out, "p", "Notlar okunuyor…");
+  try {
+    const {summary, queue} = await lake<TrialReport>({review_report:"true"});
+    if (token !== inspection) return;
+    loading.remove();
+    const {groups, nearest, sidewalk_cue: cue} = summary;
+    const progress = (g: {cameras: number; reviewed: number}) => g.reviewed + " / " + g.cameras;
+    add(out, "small", "Tüm deneme · En az bir notu olan kameralar");
+    table(out, {"Tek aday":progress(groups.single), "Çok aday":progress(groups.multiple),
+      "Diğer":progress(groups.other), "Notlu açı":summary.annotated, "Taraf belirtilen açı":summary.with_side});
+    const goal = summary.target_per_group;
+    if (queue.length) {
+      add(out, "h3", "Sıradaki inceleme");
+      add(out, "small", "Her gruptan " + goal + " kamera hedefi. Önerilen açıdan başlayıp yönü değiştirebilirsin.");
+      const next = (parent: HTMLElement, item: TrialReport["queue"][number]) => {
+        const desc = item.gap_m == null ? "Tek aday" :
+          item.count + " aday · İlk iki mesafe farkı " + fmt(item.gap_m) + " m";
+        const button = add(parent, "button", "#" + item.image + " · " + item.yaw + "°");
+        add(button, "small", desc);
+        button.onclick = () => void cameraView(item.image, item.yaw, undefined, true);
+        return button;
+      };
+      next(out, queue[0]).id = "review-next";
+      if (queue.length > 1) {
+        const rest = add(out, "details", "");
+        add(rest, "summary", "Diğer öneriler (" + (queue.length - 1) + ")");
+        for (const item of queue.slice(1)) next(rest, item);
+      }
+    } else {
+      add(out, "p", groups.single.reviewed >= goal && groups.multiple.reviewed >= goal
+        ? "İlk inceleme hedefi tamamlandı." : "Önerilebilecek başka notsuz önizleme yok.");
+    }
+    add(out, "h3", "En yakın sokakla uyum");
+    const compared = nearest.same + nearest.different;
+    add(out, "p", nearest.agreement == null ? "Henüz karşılaştırılabilir not yok." :
+      nearest.same + " / " + compared + " açı · %" + fmt(nearest.agreement * 100) + " uyum");
+    add(out, "small", "Yalnızca çok adaylı, sokak seçilmiş ve kararı belirli açılar karşılaştırılır. Eşit mesafeler hariçtir.");
+    table(out, {"Farklı sokak":nearest.different, "Eşit mesafe":nearest.tied,
+      "Sokak seçilmedi":nearest.unspecified, "Belirsiz karar":nearest.uncertain,
+      "Tek adaylı açı":nearest.single, "Eksik veya adaysız":nearest.unavailable});
+    const visual = add(out, "details", "");
+    add(visual, "summary", "SegFormer ve kaldırım notları");
+    table(visual, {"İkisinde de var":cue.both, "Yalnız insan":cue.human_only,
+      "Yalnız model":cue.model_only, "İkisinde de yok":cue.neither,
+      "Belirsiz not":cue.uncertain, "Model özeti eksik":cue.missing});
+    add(visual, "small", "Model özetinde kaldırım etiketi ve aynı açının görünürlük notu karşılaştırılır. Görünmemesi kaldırımın bulunmadığını göstermez.");
+    add(out, "small", "Açılar örtüşebilir. Seçeneklerin sırası incelemeyi etkileyebilir. Bu sayılar doğruluk veya geçiş onayı vermez.");
+    const download = add(out, "button", "Sayısal özeti indir (.json)");
+    download.id = "review-export";
+    download.onclick = () => {
+      const link = document.createElement("a");
+      link.download = "RobotReady-inceleme.json";
+      link.href = URL.createObjectURL(new Blob([JSON.stringify(summary, null, 2)], {type:"application/json"}));
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    };
+    add(out, "small", "Dosyada fotoğraf, konum, kamera numarası veya sokak adı bulunmaz.");
+  } catch {
+    if (token === inspection) loading.textContent = "Rapor açılamadı. İnceleme modunu ve izin kaydını kontrol edin.";
+  }
+}
+
+const reportButton = add($("lake"), "button", "İnceleme raporu");
+reportButton.id = "review-report";
+reportButton.className = "link";
+reportButton.hidden = true;
+reportButton.onclick = () => void reviewReport();
+
+async function cameraView(id: number, yaw?: number, overlay?: string, locate = false) {
   open("lake", "Yerel görüntü · " + id);
   const token = inspection, out = $("report");
   try {
     const view = await lake<View>({image: String(id), ...(overlay ? {overlay} : {}), ...(yaw == null ? {} : {yaw: String(yaw)})});
     if (token !== inspection) return;
     if (view.annotation) {
+      if (locate) {
+        const pt: XY = [view.pose.lat, view.pose.lon];
+        frameRoute([pt, pt]);
+      }
       add(out, "button", "Tüm deneme kameraları").onclick = async () => {
         try {
           const all = await lake<{points: Camera[]}>({layer:"cameras"});
@@ -1912,6 +2000,7 @@ function cameraList(points: Camera[], title: string) {
 async function loadCameras() {
   const version = ++cameraVersion;
   cameras.clearLayers();
+  reportButton.hidden = true;
   $("lake-list").hidden = true;
   $("lake-info").textContent = "";
   $("lake-kind").hidden = !field("lake-on").checked;
@@ -1920,7 +2009,7 @@ async function loadCameras() {
   const sidewalk = layer === "sidewalks";
   const [west,south,east,north] = map.getBounds().toBBoxString().split(",");
   try {
-    const data = await lake<{points: Camera[]; truncated: boolean; needs_backfill?: boolean; manual_only?: boolean}>({west,south,east,north,layer});
+    const data = await lake<{points: Camera[]; truncated: boolean; needs_backfill?: boolean; manual_only?: boolean; review_available?: boolean}>({west,south,east,north,layer});
     if (version !== cameraVersion) return;
     $("lake-info").textContent = data.truncated ? "100 nokta gösteriliyor. Daha yakına gelin." :
       data.points.length + " kamera konumu · Geçiş onayı vermez.";
@@ -1936,6 +2025,7 @@ async function loadCameras() {
         fillOpacity: 1, bubblingMouseEvents: false, className: "lake-pin"})
         .on("click", () => void cameraView(p.id)).addTo(cameras);
     }
+    reportButton.hidden = !data.review_available;
     $("lake-list").hidden = !data.points.length;
     $("lake-list").onclick = () => cameraList(data.points, sidewalk ? "Kaldırım ipuçları" : "Görünür kamera noktaları");
   } catch {

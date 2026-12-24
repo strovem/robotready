@@ -253,3 +253,17 @@ Kayıt yeri ilgili denemenin `results/assessments/street-notes-v1.sqlite` dosyas
 Önerilen ilk kontrol tek adaylı beş ve çok adaylı beş kamerada birer açı incelemektir. Bu küçük örnek iş akışını sınar. Şehir geneli doğruluk ölçümü için bağımsız etiketler ve temsili örnekleme gerekir.
 
 Tarayıcı testi bölgesel harita, yerel model ve Chromium ile `TEST_BENCHMARK=1 TEST_STREETS=1 TEST_NOTES=1 python web/tests/panorama_trial_browser.py` komutuyla çalışır.
+
+### İnceleme raporu
+
+1. Önceki CMD penceresini Ctrl+C ile kapatın. Yeni Studio ZIP'ini ayrı bir klasöre çıkartın. Aynı Windows hesabında **Panorama-Incele.cmd** dosyasını açın. İzniniz sürüyorsa E ve Enter'a basın. CMD'de o an yazan yerel adrese gidin. Fotoğraf ve model dosyalarını taşımanız gerekmez.
+2. Eskişehir pilotunda **Yerel kamera noktaları** açıkken **İnceleme raporu** düğmesine basın. Harita yakınlaştırılmış olsa da rapor kayıtlı denemenin tamamını kapsar. Okuma modunda rapor kapalıdır.
+3. **Sıradaki inceleme** altındaki kamera düğmesine basın. Önce orijinal açı önizlemesini inceleyin. Yön değiştirilebilir. Sokağı ayırt edebiliyorsanız seçin. Kaldırım gözlemini kaydedin. Sokak veya taraf bilinmiyorsa boş bırakın. **Notu kaydet** onayından sonra **Rapora dön** ile güncel sayıları alın.
+4. İlk kontrol için tek adaylı beş ve çok adaylı beş ayrı kameradan en az birer açı yeterlidir. Mevcut notlar da sayılır. Belirsiz bir not ilerlemeye dahildir. Hedefe ulaşmak doğru eşleşmenin doğrulandığı anlamına gelmez.
+5. **Sayısal özeti indir (.json)** düğmesi `RobotReady-inceleme.json` dosyasını üretir. Raporu paylaşmak isterseniz bu dosya yeterlidir. Kamera listesi ve yerel veritabanı özel kalır.
+
+**Seçim yöntemi** · Rapor yalnızca henüz notu olmayan, önizleme dosyası ve harita adayları bulunan kameraları önerir. Daha az incelenen gruptan başlayıp gruplar arasında geçiş yapar. Çok adaylılarda en yakın iki mesafe farkının küçük ve büyük olduğu durumlar dönüşümlü seçilir. Gösterilen mesafeler eşitse bu kamera sona bırakılır. Önerilen açı kamera sıra numarasına göre seçilir. Modelin tahminini kullanmaz. Bu örnekleme rastgele veya şehri temsil eden bir örnekleme değildir.
+
+**Sokak uyumu** · Payda, birden fazla adayın olduğu, ilk iki mesafenin farklı göründüğü, sokak seçimi yapılmış ve kaldırım kararı belirsiz olmayan notlu açılardır. Pay, seçilen OSM çizgisinin en yakın çizgi olduğu açılardır. Aynı sokak ismi birden fazla çizgiye ait olabilir. Kullanıcının gördüğü aday sırası tercihi etkileyebilir. Sıfır karşılaştırmada oran hesaplanmaz.
+
+**Kaldırım ipucu** · SegFormer'ın kayıtlı özetindeki kaldırım etiketi, aynı açının insan notuyla karşılaştırılır. Etiketin özet dışında kalması mümkündür. Yalnızca modelin veya yalnızca insanın işaretlediği açılar ayrıca sayılır. Görünmeyen kaldırım, kaldırımın olmadığı anlamına gelmez. Bağımsız saha etiketi, model doğruluğu ve geçiş onayı sağlanmaz.

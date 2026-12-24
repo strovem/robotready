@@ -126,10 +126,16 @@ def test_local_street_notes_reopen_and_conflicts(tmp_path, monkeypatch):
     url = "/v1/lake" + query
     view = url + "&image=1&yaw=0"
     path = "/v1/lake/street-notes" + query
+    report = url + "&review_report=true"
     with client(False) as c:
+        assert c.get(report).status_code == 404
         assert "annotation" not in c.get(view).json()
         assert c.post(path, json={}).status_code == 404
     with client() as c:
+        start = c.get(report).json()
+        assert start["summary"]["nearest"]["agreement"] is None
+        assert start["queue"][0]["image"] == 1 and start["queue"][0]["yaw"] == 0
+        assert c.get(report, headers={"x-forwarded-for": "127.0.0.1"}).status_code == 404
         key = c.get(view).json()["annotation"]["version"]
         note = dict(image=1, yaw=0, version=key, revision=0, decision="visible", way="1", side="NE")
         assert c.post(path, json=note, headers={"origin": "http://other"}).status_code == 403
@@ -148,13 +154,22 @@ def test_local_street_notes_reopen_and_conflicts(tmp_path, monkeypatch):
         notes = data["annotation"]["notes"]
         assert notes["0"]["side"] == "NE" and notes["60"]["way"] is None
         assert c.get(url).json()["points"][0]["reviewed_views"] == 2
+        info = c.get(report).json()
+        assert not info["queue"]
+        assert info["summary"]["annotated"] == 2
+        assert info["summary"]["nearest"]["agreement"] == 1
+        assert info["summary"]["nearest"]["uncertain"] == 1
+        assert info["summary"]["sidewalk_cue"]["missing"] == 1
         reset = note | dict(revision=notes["0"]["revision"], decision="reset", way=None, side=None)
         assert c.post(path, json=reset).is_success
         assert c.get(url).json()["points"][0]["reviewed_views"] == 1
+        assert c.get(report).json()["summary"]["nearest"]["agreement"] is None
         ctx[(1,pose)]["source_sha256"] = "different"
         assert c.get(view).json()["annotation"]["notes"] == {}
+        assert c.get(report).json()["summary"]["annotated"] == 0
         assert c.post(path, json=note).status_code == 409
         record.unlink()
+        assert c.get(report).status_code == 503
         assert c.post(path, json=note).status_code == 503
     with sqlite3.connect(home/"assessments"/"street-notes-v1.sqlite") as db:
         assert db.execute("SELECT count(*) FROM notes").fetchone()[0] == 3

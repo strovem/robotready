@@ -147,3 +147,5 @@ This file tracks runtime, tooling, network, or test issues encountered during au
 - **2026-12-24 · feat(map): inspect offline street candidates from saved panorama trials** A missing pedestrian candidate can reflect limited map coverage. Five supplied coordinates had multiple display ways within 25 m. No confirmed matches or Windows shell validation.
 
 - **2026-12-24 · feat(review): save private per-angle sidewalk notes and optional street sides** Camera coverage is not match accuracy. Native Windows launcher and real user annotations not exercised here. Existing sessions stay read-only unless the notes launcher is selected.
+
+- **2026-12-24 · feat(review): guide a small street audit and export aggregate agreement metrics** No independent ground truth or measured local agreement. The queue is purposive and views can overlap. An empty comparison has a null ratio. Native Windows prompts not validated here.

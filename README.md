@@ -9,6 +9,8 @@
 
 ## Yerel sokak görüntüleri
 
+**İnceleme raporu** · Kayıtlı yüzlük denemeyi yeni Studio paketindeki `Panorama-Incele.cmd` ile açın. Sol panelde **İnceleme raporu** üzerinden önerilen açıları inceleyip yalnızca toplu sayıları içeren JSON dosyasını indirebilirsiniz. [Raporu okuma](docs/LOCAL_START_TR.md#inceleme-raporu)
+
 **100 panorama ile ölçüm** · Beşli AI denemesinden sonra `Panorama-100.cmd` ile aynı klasörü seçin. Uygun kayıtlar yeniden kullanılır. İşlem durursa aynı başlatıcıyla devam edin. [Ölçüm ve sonuçları okuma](docs/LOCAL_START_TR.md#100-panoramalık-yerel-ai-denemesi)
 
 **Kayıtlı 100 kamerayı sokaklarla karşılaştırma** · Tam Studio paketindeki `Panorama-Sokak.cmd` mevcut yerel sonuçları açar. Arşivi yeniden taramaz. [Sokak adaylarını inceleme](docs/LOCAL_START_TR.md#kayıtlı-panorama-ve-sokak-adayları)

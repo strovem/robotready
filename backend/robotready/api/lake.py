@@ -28,7 +28,7 @@ def guard(request):
 def register(app, home: Path, get_profile, street_context=None, notes=False):
     @app.get("/v1/lake")
     def read(request: Request, region: str, segment: str | None = None, image: int | None = None,
-             layer: Literal["cameras", "sidewalks"] = "cameras",
+             layer: Literal["cameras", "sidewalks"] = "cameras", review_report: bool = False,
              overlay: Literal["real", "detector"] | None = None,
              profile_id: str | None = None, yaw: int | None = None, west: float = 25, east: float = 46, south: float = 35, north: float = 43):
         guard(request)
@@ -45,6 +45,13 @@ def register(app, home: Path, get_profile, street_context=None, notes=False):
                 if (region != pipeline["region"] or pipeline["network"] != digest(atlas.ROOT/(region+".json"))
                         or permissions(Path(cfg["source"]), Path(cfg["metadata"])).model_dump() != cfg["rights"]):
                     raise HTTPException(409)
+                if review_report:
+                    if not notes or not street_context or pipeline["mode"] != "surface":
+                        raise HTTPException(404)
+                    if not cfg["rights"]["previews"] or not cfg["rights"]["inference"]:
+                        raise HTTPException(409)
+                    from robotready.lake import street_report
+                    return street_report.build(db, home, cfg["hash"], street_context)
                 if segment:
                     data = summary(db, segment)
                     return replay(data, get_profile(profile_id)) if profile_id is not None else data
@@ -141,6 +148,8 @@ def register(app, home: Path, get_profile, street_context=None, notes=False):
                     for key, point in keys.items():
                         point["reviewed_views"] = counts.get(key, 0)
                 result = dict(points=points, truncated=len(rows)>100)
+                if notes and street_context:
+                    result["review_available"] = True
                 if layer == "sidewalks":
                     result.update(needs_backfill=incomplete, routing_evidence=False, manual_only=pipeline["mode"] not in ("research", "surface"))
                 return result

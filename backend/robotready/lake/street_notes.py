@@ -96,3 +96,20 @@ def progress(home, keys):
         return dict(db.execute(f"""SELECT version,count(*) FROM notes WHERE decision!='reset'
             AND id IN (SELECT max(id) FROM notes WHERE version IN ({params}) GROUP BY version,yaw)
             GROUP BY version""", tuple(keys)))
+
+
+def snapshot(home, keys):
+    """Read the latest active decisions for one bounded trial in a single snapshot."""
+    path = _path(home)
+    if not keys or not path.exists():
+        return {}
+    params = ",".join("?" for _ in keys)
+    with closing(sqlite3.connect(path.as_uri() + "?mode=ro", uri=True, timeout=2)) as db:
+        db.execute("PRAGMA trusted_schema=OFF")
+        rows = db.execute(f"""SELECT version,yaw,decision,way,side FROM notes
+            WHERE decision!='reset' AND id IN (
+                SELECT max(id) FROM notes WHERE version IN ({params}) GROUP BY version,yaw)""", tuple(keys))
+        result = {}
+        for key, yaw, decision, way, side in rows:
+            result.setdefault(key, {})[yaw] = dict(decision=decision, way=way, side=side)
+        return result

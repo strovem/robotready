@@ -198,3 +198,5 @@ Check off only when acceptance tests have actually run. If a gate cannot pass, m
 - **2026-12-24 · feat(map): inspect offline street candidates from saved panorama trials** Compare street candidate counts for the local sample and manually check parallel ways and intersections before scaling.
 
 - **2026-12-24 · feat(review): save private per-angle sidewalk notes and optional street sides** Review a small mix of single and multiple street candidates. Check ambiguous sides and independent annotations before increasing the trial.
+
+- **2026-12-24 · feat(review): guide a small street audit and export aggregate agreement metrics** Check the exported summary after a small mix of single and multiple street candidates. Assess omissions before larger runs.
