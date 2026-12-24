@@ -112,3 +112,14 @@ Per-view results stay separate to avoid summing duplicate detections or attribut
 From backend run `python -m robotready.lake names --source "/private/archive" --limit 100`. This walks directory entries without opening images or writing a catalog. Counts include candidate axis order and pack bounding boxes, which can overlap. The parser accepts exactly two positive two-digit decimal degrees with 4–15 fractional digits each, decimal dots or commas and separators such as spaces, underscores, commas or semicolons. A coarse envelope (35–43 N and 25–46 E) checks plausibility only. No border or GPS validation is implied.
 
 Confirm the format independently. Supply `--filename-order lat-lon` or `--filename-order lon-lat` consistently for authorized preflight, scan, run and subsequent operations in a fresh lake. Omit the option to keep existing manifest and EXIF behavior. See DATA_CONTRACT.md for conflict handling. Filename-only checks do not replace integrity checks on a completed download.
+
+### Crash recovery and moved external disks
+
+`store.lock(home)` relies on the OS to release `writer.lock` after a hard process exit; the next `writer()` call resets leftover `state='running'` rows back to `pending` (`attempts=max(0, attempts-1)`) while keeping `done` rows and results intact. When an external source or metadata folder moves to a new path or drive letter, update only `source_root` in `rights.json` and run from `backend`:
+
+```sh
+python -m robotready.lake relocate --source "/new/path/to/archive" --home "/path/to/lake" --metadata "/new/path/to/meta"
+```
+
+The command verifies identical permissions, unchanged pipeline/model/network hashes, and SHA-256 digests of every indexed file before updating `config.document`. If the model revision changed, create a new lake rather than relocating; prior `results` and `street-notes-v1.sqlite` entries remain isolated under the previous hash.
+

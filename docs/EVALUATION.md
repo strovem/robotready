@@ -103,4 +103,17 @@ These runs use synthetic filenames and synthetic street cells only; real regiona
 
 A synthetic Linux CLI smoke test of `python -m robotready.sample_audit --filename-order lat-lon --streets --streets-dir <synthetic> --budget 50 --exclude-control` over 120 generated filenames (18 cells of `0.01°`, 99 pilot-inside / 21 pilot-outside, 72 locations matching the read-only `panorama_trial.sample(root, 100)` control group) completed in `0.04 s` with zero image reads, held out all 72 control locations (`overlap_locations=0`, `overlap_files=0`), selected `48 / 48` eligible locations across `9 / 18` cells (`max_per_cell=10`, `median_per_cell=5.0`, `cell_evenness=0.9636`, `stratum_evenness=0.9887`). Unit tests in `backend/tests/test_sample_audit.py` separately verify duplicate file selection, representation/oversampling ratios, missing-`rights.json` / wrong-`source_root` rejection, header errors (`PanoramaShapeError`, `UnidentifiedImageError`, orientation flags, EXIF GPS conflicts, duplicate content hashes), private manifest path safety, and privacy allowlists. No real Windows archive was inspected.
 
+### Durable worker resilience and relocation
+
+`backend/tests/test_worker_resilience.py` (5 passed in 7.57 s on Linux with synthetic 2:1 panoramas and `mode="off"`, zero weights) exercises:
+
+- Pause/resume via `home/PAUSE` without re-processing completed hashes (2 done, pause, 4 remaining processed once).
+- Hard subprocess termination (`os._exit(42)`) while holding `writer.lock`, OS lock release, reset of 2 `running` rows to `pending` (`attempts=0`), and resumption with zero duplicate work on the 2 `done` rows.
+- External disk move (`disk_a`/`meta_a` → `disk_b`/`meta_b`): rejection of mismatched `source_root`, escalated permissions (`inference=True`), missing files, and mutated SHA-256 digests without mutating SQLite config, followed by clean CLI `relocate` (no path leaks in stdout or `events.detail`) and resumed completion of remaining jobs.
+- Model revision upgrade (`rev-v1` → `rev-v2`): different pipeline hash, rejection by `writer()` and `relocate()`, zero cross-revision reuse in `trial_cache.seed()`, and strict isolation of `street_notes` under the prior version key.
+- Mid-run single corrupt file isolation (`state='failed'`, `error='ValueError'`) alongside healthy `done` rows and a verified SQLite `backup()` (`PRAGMA integrity_check == 'ok'`).
+
+Windows drive-letter moves (`msvcrt.locking`) and power-loss HDD durability were not exercised on physical Windows hardware.
+
+
 

@@ -162,4 +162,16 @@ The optional `sampled` query parameter defaults to `false` and filters `points.s
 - **Permission-gated header audit:** Image files are never opened unless `--inspect-headers` is passed **and** a valid `Rights` document (`local_processing=true`, exact matching absolute `source_root`) is verified first. Header inspection reuses the 16K-safe `inspect_image(..., trial=True)` reader and `reconcile_name()` to count formats, readability errors, duplicate content hashes, orientation flags (`5–8`), and EXIF-vs-filename location conflicts (`> 10 m`), with `ai_ran=false` and zero persisted thumbnails or databases.
 - **Privacy boundaries:** `export_audit()` uses an explicit allowlist omitting coordinates, `bounds`, cell indices, filenames, paths, content hashes, and point IDs. Optional `--private-manifest` refuses symlink destinations and any path inside/overlapping `source_root`, writes only relative paths (`private_local_only=true`, `do_not_commit=true`), and stays strictly separate from `sample-audit-v1`.
 
+### Lake relocation and model-version isolation
+
+`python -m robotready.lake relocate --source NEW --home LAKE [--metadata NEW_META]` rebinds `config.source` and `config.metadata` inside an existing `index.sqlite` under the exclusive non-blocking `store.lock(home)` without losing completed results or manual reviews. Relocation refuses to mutate the database unless:
+
+- `new_source`, `new_metadata`, and `home` remain disjoint, outside Git, and free of unsafe symlinks/hardlinks.
+- `new_rights` matches the stored permission scope on every field except `source_root` (`source`, `license`, `authorization`, `local_processing`, `previews`, `inference`) and binds to `new_source` when `source_root` was used or detached metadata is supplied.
+- The recomputed `pipeline` dictionary and SHA-256 `hash` (region, network digest, mode, device, model revisions, weights, overlays, panorama spec, filename order) match the stored configuration exactly. A model version change always requires a fresh lake; `trial_cache.seed()` refuses cross-revision imports and `street_notes.version()` isolates prior notes under the previous pipeline hash.
+- Every indexed file with a stored SHA-256 digest exists at `new_source` (non-symlink, inside root) and matches its content digest verbatim.
+
+Any `state='running'` rows from a prior crash are reset to `pending` with `attempts=max(0, attempts-1)`. Returned CLI JSON and `events` rows (`action='relocate'`) record only `verified_files`, `pipeline_hash`, state counts, and unique results — never absolute paths or filenames.
+
+
 

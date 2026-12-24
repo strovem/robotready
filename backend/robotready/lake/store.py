@@ -44,16 +44,22 @@ def setup(root, home):
 
 
 @contextmanager
-def writer(home, config):
+def lock(home):
     # OS releases this lock after a crash. Readers use a separate read-only URI.
-    with (home / "writer.lock").open("a+b") as lock:
+    with (home / "writer.lock").open("a+b") as handle:
         if os.name == "nt":
             import msvcrt
-            lock.seek(0)
-            msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+            handle.seek(0)
+            msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
         else:
             import fcntl
-            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        yield
+
+
+@contextmanager
+def writer(home, config):
+    with lock(home):
         db = sqlite3.connect(home / "index.sqlite")
         try:
             db.row_factory = sqlite3.Row

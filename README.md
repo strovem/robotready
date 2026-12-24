@@ -41,7 +41,7 @@
 
 İlk örnek için `backend` dizininde `python -m robotready.lake preflight --source "D:/Ornek" --metadata "D:/Belge" --limit 10` komutunu kullanın. Paylaşılabilir çıktı yalnızca ön kontrol özetidir.
 
-[Windows hızlı başlangıç](docs/LOCAL_START_TR.md) · [İzinler, envanter, kesintiden devam ve özel harita katmanı](docs/FOUNDATION.md) · [Teknoloji araştırması](docs/TECHNOLOGY_RESEARCH.md). Görüntü arşivi Git dışında kalır. Haritadaki kamera noktaları robot geçiş onayı vermez.
+[Windows hızlı başlangıç](docs/LOCAL_START_TR.md) · [İzinler, envanter, kesintiden devam, disk taşıma ve özel harita katmanı](docs/FOUNDATION.md) · [Teknoloji araştırması](docs/TECHNOLOGY_RESEARCH.md). Görüntü arşivi Git dışında kalır. Haritadaki kamera noktaları robot geçiş onayı vermez.
 
 ## Türkiye haritası
 

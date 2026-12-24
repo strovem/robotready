@@ -11,7 +11,7 @@ from . import sidewalks
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("action", choices="names preflight discover scan run status review rematch sidewalks sidewalk-review semantic priorities candidates backup retry".split())
+    p.add_argument("action", choices="names preflight discover scan run status review rematch sidewalks sidewalk-review semantic priorities candidates backup retry relocate".split())
     p.add_argument("--source", type=Path, required=True)
     p.add_argument("--home", type=Path, default=os.getenv("ROBOTREADY_LAKE"))
     p.add_argument("--metadata", type=Path, help="Private sidecar directory bound by source_root")
@@ -74,12 +74,22 @@ def main():
     from .worker import scan, configuration, run
     from .spatial import Region, rematch, review
     home = a.home.resolve()
-    config = configuration(root, a.region, a.mode, metadata, a.device, a.panorama, a.filename_order, a.overlays)
     if home == metadata or home in metadata.parents or metadata in home.parents:
         p.error("Metadata and output must be separate directories")
+    start = perf_counter()
+    if a.action == "relocate":
+        import sqlite3
+        from .relocate import relocate
+        try:
+            report = relocate(home, root, metadata)
+        except (PermissionError, ValueError, OSError, sqlite3.Error) as exc:
+            p.error(str(exc))
+        report["seconds"] = round(perf_counter() - start, 4)
+        print(json.dumps(report, ensure_ascii=False))
+        return
+    config = configuration(root, a.region, a.mode, metadata, a.device, a.panorama, a.filename_order, a.overlays)
     setup(root, home)
     report = {}
-    start = perf_counter()
     with writer(home, config) as db:
         if a.action == "scan":
             report = scan(db, root, a.limit, a.batch, metadata, a.filename_order)
