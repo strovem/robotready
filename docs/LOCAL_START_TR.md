@@ -267,3 +267,15 @@ Tarayıcı testi bölgesel harita, yerel model ve Chromium ile `TEST_BENCHMARK=1
 **Sokak uyumu** · Payda, birden fazla adayın olduğu, ilk iki mesafenin farklı göründüğü, sokak seçimi yapılmış ve kaldırım kararı belirsiz olmayan notlu açılardır. Pay, seçilen OSM çizgisinin en yakın çizgi olduğu açılardır. Aynı sokak ismi birden fazla çizgiye ait olabilir. Kullanıcının gördüğü aday sırası tercihi etkileyebilir. Sıfır karşılaştırmada oran hesaplanmaz.
 
 **Kaldırım ipucu** · SegFormer'ın kayıtlı özetindeki kaldırım etiketi, aynı açının insan notuyla karşılaştırılır. Etiketin özet dışında kalması mümkündür. Yalnızca modelin veya yalnızca insanın işaretlediği açılar ayrıca sayılır. Görünmeyen kaldırım, kaldırımın olmadığı anlamına gelmez. Bağımsız saha etiketi, model doğruluğu ve geçiş onayı sağlanmaz.
+
+### Sokak seçilmemiş açılar
+
+İlk beşer kamerayı incelemiş olsanız da sokak karşılaştırması için yeterli seçim bulunmayabilir. Raporda `agreement: null` görünmesi karşılaştırılabilecek kayıt olmadığını gösterir.
+
+1. Tam Studio paketini yeni klasöre çıkartın. Önceki denemeyi çalıştırdığınız Windows hesabında **Panorama-Incele.cmd** dosyasını açın. Önceki denemeyi seçin. Yerel kullanım izni sürüyorsa E ve Enter ile devam edin. Fotoğraflar tekrar analiz edilmez. İndirdiğiniz JSON dosyasını uygulamaya yüklemeniz gerekmez.
+2. **İnceleme raporu** → **Sokak seçilmemiş açılar** bölümünden bir kayıt açın. Yalnızca birden fazla sokak adayı bulunan, kaldırımı görünüyor veya görünmüyor diye not edilmiş, sokak seçilmemiş ve küçük önizlemesi bulunan açılar açılabilir. Tek adaylı kameralarda ve belirsiz notlarda sokak seçmeniz gerekmez.
+3. Üstteki açıyı karşılaştırmak için **Aynı kameranın diğer açılarına bak** bölümünü açabilirsiniz. Yönler aynı panoramadan gelir. Bu bölümdeki açılar notun hedefini değiştirmez. 0° kuzey kabul edilmez.
+4. Bir adaya tıklayınca mor çizgi haritada vurgulanır. Adaylar alfabetik sıralanır ve kamera mesafeleri yazılmaz. Bir OSM çizgisini ayırt edebiliyorsanız **Sokak seçimini kaydet** ile aynı açıdaki mevcut nota ekleyin. Kaldırım kararı korunur. Taraf bilgisi üretilmez. Kayıt hâlâ kişisel bir gözlemdir. Yaya ağı, robot puanı ve rota değişmez.
+5. Emin değilseniz **Kaydetmeden dön** düğmesini kullanın. Bu durumda kayıt listede kalır. Tüm sokakları seçmeniz gerekmez. Eşit gösterilen ilk iki mesafe oran hesabına alınmaz.
+
+Paylaşılabilecek JSON yalnızca toplu sonuçları içerir. Liste yerel deneme dosyalarından yeniden oluşturulur. Fotoğraflar, kamera numaraları, sokak isimleri ve koordinatlar dışa aktarılmaz.

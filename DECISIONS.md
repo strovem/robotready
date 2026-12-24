@@ -176,3 +176,5 @@ This file records autonomous architectural, data-governance, and implementation 
 - **2026-12-24 · feat(review): save private per-angle sidewalk notes and optional street sides** Explicit local note mode uses separate append-only SQLite storage per trial. A relative yaw never chooses a geographic street side. Keep unknowns and exclude annotations from automatic decisions.
 
 - **2026-12-24 · feat(review): guide a small street audit and export aggregate agreement metrics** Use current saved annotations only. Compare distinct visible distances on multiple-way choices separately from SegFormer cues. Export aggregates only and keep suggested camera IDs local.
+
+- **2026-12-24 · feat(review): revisit missing street choices without replacing sidewalk judgments** Show incomplete street decisions separately from new sample recommendations. Hide distances and sort candidate names alphabetically in this editor. Preserve the original view, decision, note revision and export boundaries.

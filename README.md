@@ -9,6 +9,8 @@
 
 ## Yerel sokak görüntüleri
 
+**Sokak seçilmemiş açılara dönme** · İnceleme raporunda mevcut notu açıp diğer yönleri karşılaştırabilirsiniz. Yalnızca emin olduğunuz sokağı kaydedin. [Önceki notları gözden geçirme](docs/LOCAL_START_TR.md#sokak-seçilmemiş-açılar)
+
 **İnceleme raporu** · Kayıtlı yüzlük denemeyi yeni Studio paketindeki `Panorama-Incele.cmd` ile açın. Sol panelde **İnceleme raporu** üzerinden önerilen açıları inceleyip yalnızca toplu sayıları içeren JSON dosyasını indirebilirsiniz. [Raporu okuma](docs/LOCAL_START_TR.md#inceleme-raporu)
 
 **100 panorama ile ölçüm** · Beşli AI denemesinden sonra `Panorama-100.cmd` ile aynı klasörü seçin. Uygun kayıtlar yeniden kullanılır. İşlem durursa aynı başlatıcıyla devam edin. [Ölçüm ve sonuçları okuma](docs/LOCAL_START_TR.md#100-panoramalık-yerel-ai-denemesi)

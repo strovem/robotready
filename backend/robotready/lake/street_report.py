@@ -39,6 +39,7 @@ def summarize(records):
     choice = dict(same=0, different=0, single=0, uncertain=0, unspecified=0, tied=0, unavailable=0)
     vision = dict(both=0, neither=0, model_only=0, human_only=0, missing=0, uncertain=0)
     waiting = {"single": [], "multiple": []}
+    revisit = []
     annotated = sides = 0
     for image, context, views, notes, preview_angles in records:
         count = 0 if context["incomplete"] else context["count"]
@@ -56,7 +57,11 @@ def summarize(records):
         for yaw, note in active.items():
             annotated += 1
             sides += int(bool(note["side"]))
-            choice[_comparison(context, note)] += 1
+            category = _comparison(context, note)
+            choice[category] += 1
+            # Keep these local links separate from new cameras and the shareable summary.
+            if category == "unspecified" and note["way"] is None and yaw in preview_angles:
+                revisit.append(dict(image=image, yaw=yaw, count=count))
             if note["decision"] == "uncertain":
                 vision["uncertain"] += 1
                 continue
@@ -82,7 +87,7 @@ def summarize(records):
     summary = dict(schema="street-review-v1", unit="camera_angle", scope="saved_local_trial",
                    groups=groups, target_per_group=TARGET, annotated=annotated, with_side=sides,
                    nearest=choice, sidewalk_cue=vision, routing_evidence=False, ground_truth=False)
-    return dict(summary=summary, queue=queue)
+    return dict(summary=summary, queue=queue, revisit=sorted(revisit, key=lambda item: (item["image"], item["yaw"])))
 
 
 def _previews(home, sha, views):

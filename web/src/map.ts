@@ -1673,7 +1673,7 @@ function noteEditor(box: HTMLElement, id: number, yaw: number, annotation: Annot
   return selectWay;
 }
 
-function showStreets(out: HTMLElement, streets: StreetContext, camera: XY, pick?: (way: string | null) => void) {
+function showStreets(out: HTMLElement, streets: StreetContext, camera: XY, pick?: (way: string | null) => void, revisit = false) {
   const section = add(out, "section", "");
   section.id = "street-context";
   add(section, "h3", "OSM sokak adayları · " + streets.radius_m + " m");
@@ -1681,13 +1681,16 @@ function showStreets(out: HTMLElement, streets: StreetContext, camera: XY, pick?
   if (!streets.count && !streets.incomplete)
     add(section, "p", "Bu mesafede ana veya yerel sokak çizgisi bulunamadı.");
   if (!streets.count) return;
-  add(section, "small", pick && !streets.incomplete ? "Sokağı seçerek haritada göster. Seçimi inceleme notuyla kaydedebilirsin." :
+  if (revisit) add(section, "small", "Adaylar alfabetik sırada. Çizgiyi haritada kontrol etmek için bir sokağa dokun.");
+  else add(section, "small", pick && !streets.incomplete ? "Sokağı seçerek haritada göster. Seçimi inceleme notuyla kaydedebilirsin." :
     "Kameradan çizgiye yaklaşık uzaklık. Seçim yalnızca haritada gösterir. Kaldırım tarafı bilinmiyor.");
   if (streets.count > streets.candidates.length)
     add(section, "small", streets.count + " çizgiden en yakın " + streets.candidates.length + " tanesi gösteriliyor.");
-  for (const street of streets.candidates) {
+  const choices = revisit ? [...streets.candidates].sort((a,b) =>
+    (a.name || "Adsız yol").localeCompare(b.name || "Adsız yol", "tr") || a.way.localeCompare(b.way)) : streets.candidates;
+  for (const street of choices) {
     const button = add(section, "button", (street.name || "Adsız yol") + " · " +
-      street.distance_m.toLocaleString("tr-TR") + " m · #" + street.way);
+      (revisit ? "" : street.distance_m.toLocaleString("tr-TR") + " m · ") + "#" + street.way);
     button.setAttribute("aria-pressed", "false");
     button.onclick = () => {
       streetPreview.clearLayers();
@@ -1743,15 +1746,109 @@ type TrialReport = {
       uncertain: number; agreement: number | null; unavailable: number; single: number};
     sidewalk_cue: {both: number; neither: number; human_only: number; model_only: number; missing: number; uncertain: number};
   };
+  revisit: {image: number; yaw: number; count: number}[];
   queue: {image: number; yaw: number; count: number; gap_m: number | null}[];
 };
+
+async function revisitStreet(item: TrialReport["revisit"][number]) {
+  const {image, yaw} = item;
+  open("lake", "Sokak seçimi · #" + image + " · " + yaw + "°");
+  const token = inspection, out = $("report");
+  const back = () => { add(out, "button", "Kaydetmeden dön").onclick = () => void reviewReport(); };
+  const getAngle = (a: number) => lake<View>({image:String(image), yaw:String(a)});
+  try {
+    const view = await getAngle(yaw);
+    if (token !== inspection) return;
+    const {annotation, streets, preview} = view;
+    const note = annotation?.notes[yaw];
+    if (!note || !annotation || !streets || streets.incomplete || streets.count < 2 || !preview ||
+        note.way || !["visible", "not_visible"].includes(note.decision)) {
+      add(out, "p", "Kayıt değişmiş veya önizleme kullanılamıyor. Raporu yenile.");
+      back();
+      return;
+    }
+    const pt: XY = [view.pose.lat, view.pose.lon];
+    frameRoute([pt, pt]);
+    const picture = (parent: HTMLElement, a: number, data: string) => {
+      const img = add(parent, "img", "") as HTMLImageElement;
+      img.alt = "Kamera " + image + " · " + a + "°";
+      img.style.width = "100%";
+      img.src = "data:image/jpeg;base64," + data;
+      return img;
+    };
+    add(out, "p", "Kayıtlı not · " + noteLabels[note.decision]);
+    const target = picture(out, yaw, preview);
+    target.id = "revisit-image";
+    const others = add(out, "details", "") as HTMLDetailsElement;
+    add(others, "summary", "Aynı kameranın diğer açılarına bak");
+    others.ontoggle = async () => {
+      if (!others.open) return;
+      others.ontoggle = null;
+      add(others, "small", "Yalnızca karşılaştırma için. Seçim üstteki " + yaw + "° açısına kaydedilir. Açılar pusula yönü vermez.");
+      for (const a of view.angles.filter(a => a !== yaw)) {
+        if (inspection !== token) return;
+        const ref = await getAngle(a).catch(() => null);
+        if (inspection !== token) return;
+        add(others, "small", a + "°" + (ref?.preview ? "" : " · Önizleme yok"));
+        if (ref?.preview) picture(others, a, ref.preview);
+      }
+    };
+    let selected: string | null = null;
+    let busy = false;
+    const status = document.createElement("p");
+    status.setAttribute("role", "status");
+    const save = document.createElement("button");
+    save.id = "save-street";
+    save.textContent = "Sokak seçimini kaydet";
+    save.className = "primary";
+    const update = (way: string | null) => {
+      if (busy) return;
+      selected = way;
+      const picked = streets.candidates.find(c => c.way === way);
+      status.textContent = picked ? (picked.name || "Adsız yol") + " · #" + way + " · " + yaw + "°" :
+        "Sokağı ayırt edemiyorsan kaydetmeden dön. Eski notun korunur.";
+      save.disabled = !picked || !target.naturalWidth;
+    };
+    showStreets(out, streets, pt, update, true);
+    out.append(status, save);
+    const cancel = add(out, "button", "Kaydetmeden dön") as HTMLButtonElement;
+    cancel.onclick = () => void reviewReport();
+    update(null);
+    target.onload = () => update(selected);
+    target.onerror = () => { save.disabled = true; status.textContent = "Önizleme açılamadı."; };
+    save.onclick = async () => {
+      if (!selected || busy || !target.naturalWidth) return;
+      busy = true;
+      save.disabled = cancel.disabled = true;
+      out.querySelectorAll<HTMLButtonElement>("#street-context button").forEach(b => b.disabled = true);
+      try {
+        await requestJson("/v1/lake/street-notes?region=" + encodeURIComponent(dataset), {
+          method:"POST", headers:{"X-RobotReady-Local":"1", "Content-Type":"application/json"},
+          body:JSON.stringify({image, yaw, decision:note.decision, side:null, way:selected,
+            version:annotation.version, revision:note.revision})
+        });
+        if (token === inspection) {
+          void loadCameras();
+          void reviewReport();
+        }
+      } catch {
+        status.textContent = "Seçim kaydedilemedi. Raporu yeniden açıp kaydı kontrol et.";
+        cancel.disabled = false;
+      }
+    };
+  } catch {
+    if (token !== inspection) return;
+    add(out, "p", "Kayıtlı açı açılamadı.");
+    back();
+  }
+}
 
 async function reviewReport() {
   open("lake", "İnceleme raporu");
   const token = inspection, out = $("report");
   const loading = add(out, "p", "Notlar okunuyor…");
   try {
-    const {summary, queue} = await lake<TrialReport>({review_report:"true"});
+    const {summary, queue, revisit = []} = await lake<TrialReport>({review_report:"true"});
     if (token !== inspection) return;
     loading.remove();
     const {groups, nearest, sidewalk_cue: cue} = summary;
@@ -1781,6 +1878,18 @@ async function reviewReport() {
       add(out, "p", groups.single.reviewed >= goal && groups.multiple.reviewed >= goal
         ? "İlk inceleme hedefi tamamlandı." : "Önerilebilecek başka notsuz önizleme yok.");
     }
+    if (nearest.unspecified) {
+      const section = add(out, "section", "");
+      section.id = "street-revisit";
+      add(section, "h3", "Sokak seçilmemiş açılar · " + nearest.unspecified);
+      add(section, "small", "Sadece ayırt edebildiğin sokakları seç. Kaldırım notların değişmez.");
+      for (const item of revisit) {
+        const button = add(section, "button", "#" + item.image + " · " + item.yaw + "° · " + item.count + " aday");
+        button.onclick = () => void revisitStreet(item);
+      }
+      if (nearest.unspecified > revisit.length)
+        add(section, "p", (nearest.unspecified - revisit.length) + " açı için önizleme bulunamadı.");
+    }
     add(out, "h3", "En yakın sokakla uyum");
     const compared = nearest.same + nearest.different;
     add(out, "p", nearest.agreement == null ? "Henüz karşılaştırılabilir not yok." :
@@ -1789,6 +1898,9 @@ async function reviewReport() {
     table(out, {"Farklı sokak":nearest.different, "Eşit mesafe":nearest.tied,
       "Sokak seçilmedi":nearest.unspecified, "Belirsiz karar":nearest.uncertain,
       "Tek adaylı açı":nearest.single, "Eksik veya adaysız":nearest.unavailable});
+    const total = cue.both + cue.neither + cue.model_only + cue.human_only;
+    if (total) add(out, "p", "Kaldırım görünürlüğü · " + (cue.both + cue.neither) + " / " + total +
+      " açıda insan notu ve model özeti uyumlu. Belirsiz notlar ve eksik özetler hariç.");
     const visual = add(out, "details", "");
     add(visual, "summary", "SegFormer ve kaldırım notları");
     table(visual, {"İkisinde de var":cue.both, "Yalnız insan":cue.human_only,

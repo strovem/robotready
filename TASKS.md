@@ -200,3 +200,5 @@ Check off only when acceptance tests have actually run. If a gate cannot pass, m
 - **2026-12-24 · feat(review): save private per-angle sidewalk notes and optional street sides** Review a small mix of single and multiple street candidates. Check ambiguous sides and independent annotations before increasing the trial.
 
 - **2026-12-24 · feat(review): guide a small street audit and export aggregate agreement metrics** Check the exported summary after a small mix of single and multiple street candidates. Assess omissions before larger runs.
+
+- **2026-12-24 · feat(review): revisit missing street choices without replacing sidewalk judgments** Check the updated aggregate report only if reviewers can identify streets. Keep unidentifiable cases unassigned and assess whether additional context is needed before expanding the sample.

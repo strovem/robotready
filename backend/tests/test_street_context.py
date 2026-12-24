@@ -164,12 +164,16 @@ def test_local_street_notes_reopen_and_conflicts(tmp_path, monkeypatch):
         assert c.post(path, json=reset).is_success
         assert c.get(url).json()["points"][0]["reviewed_views"] == 1
         assert c.get(report).json()["summary"]["nearest"]["agreement"] is None
+        last = c.get(view).json()["annotation"]["notes"]["0"]["revision"]
+        assert c.post(path, json=note | dict(way=None, side=None, revision=last)).is_success
+        assert c.get(report).json()["revisit"] == [{"image":1, "yaw":0, "count":2}]
         ctx[(1,pose)]["source_sha256"] = "different"
         assert c.get(view).json()["annotation"]["notes"] == {}
         assert c.get(report).json()["summary"]["annotated"] == 0
+        assert not c.get(report).json()["revisit"]
         assert c.post(path, json=note).status_code == 409
         record.unlink()
         assert c.get(report).status_code == 503
         assert c.post(path, json=note).status_code == 503
     with sqlite3.connect(home/"assessments"/"street-notes-v1.sqlite") as db:
-        assert db.execute("SELECT count(*) FROM notes").fetchone()[0] == 3
+        assert db.execute("SELECT count(*) FROM notes").fetchone()[0] == 4

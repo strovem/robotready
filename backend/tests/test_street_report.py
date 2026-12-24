@@ -50,3 +50,33 @@ def test_balanced_queue_uses_previewed_unreviewed_cameras_and_stops():
     queue = summarize(rows)["queue"]
     assert len(queue) == 9 and queue[0]["image"] == 11
     assert all(q["image"] != 1 for q in queue)
+
+
+def test_completed_review_can_revisit_unassigned_angles_without_more_sampling():
+    rows = [record(i, None, decision="uncertain" if i < 3 else "visible") for i in range(1, 6)]
+    rows += [record(i, 2, decision="visible" if i < 9 else "not_visible") for i in range(6, 11)]
+    result = summarize(rows)
+    assert result["queue"] == []
+    assert result["summary"]["nearest"]["agreement"] is None
+    assert result["summary"]["nearest"]["unspecified"] == 5
+    assert result["revisit"] == [dict(image=i, yaw=60, count=2) for i in range(6, 11)]
+    assert "revisit" not in result["summary"]
+    rows[5] = record(6, 2, "22", "visible")
+    updated = summarize(rows)
+    assert updated["summary"]["nearest"]["agreement"] == 0
+    assert updated["summary"]["sidewalk_cue"] == result["summary"]["sidewalk_cue"]
+    assert len(updated["revisit"]) == 4
+
+
+def test_revisit_requires_current_eligible_preview_and_keeps_angles_separate():
+    missing = record(1, decision="visible")[:-1] + ([],)
+    incomplete = record(2, decision="visible")
+    incomplete[1]["incomplete"] = True
+    multiple = record(3, decision="not_visible")
+    multiple[2][120] = dict(multiple[2][60], yaw=120)
+    multiple[3][120] = dict(multiple[3][60])
+    multiple[4].append(120)
+    result = summarize([missing, incomplete, multiple, record(4, decision="uncertain"),
+                        record(5, decision="reset"), record(6, 0, "21", "visible")])
+    assert result["revisit"] == [dict(image=3, yaw=60, count=2), dict(image=3, yaw=120, count=2)]
+    assert result["summary"]["nearest"]["unspecified"] == 3

@@ -116,18 +116,56 @@ def exercise(tmp):
                     if not page.locator("#review-report").is_visible():
                         page.click("#show")
                     page.click("#review-report")
-                    expect(page.locator("#report")).to_contain_text("Henüz karşılaştırılabilir not yok")
+                    if width == 1365:
+                        expect(page.locator("#report")).to_contain_text("Henüz karşılaştırılabilir not yok")
                     with page.expect_download() as download:
                         page.click("#review-export")
                     summary = json.loads(download.value.path().read_text())
-                    assert summary["annotated"] == (1 if width == 1365 else 2)
-                    assert summary["nearest"]["agreement"] is None
+                    assert summary["annotated"] == (1 if width == 1365 else 3)
+                    if width == 1365:
+                        assert summary["nearest"]["agreement"] is None
                     assert "queue" not in summary and "image" not in summary and "way" not in summary
                     page.click("#review-next")
                     expect(page.locator("#note-decision")).to_have_value("")
                     expect(page.locator("#street-context button").first).to_be_visible()
                     page.get_by_text("Rapora dön", exact=True).click()
                     expect(page.locator("#review-next")).to_be_visible()
+                    page.click("#review-next")
+                    page.get_by_text("Tüm deneme kameraları", exact=True).click()
+                    buttons.filter(has_text=re.compile(r"[2-9] sokak çizgisi")).first.click()
+                    page.select_option("#panorama-angle", "120")
+                    page.select_option("#note-decision", "visible")
+                    box.get_by_text("Notu kaydet").click()
+                    expect(box).to_contain_text("Bu açıya kaydedildi")
+                    box.get_by_text("Rapora dön").click()
+                    revisit = page.locator("#street-revisit button")
+                    expect(revisit).to_have_count(1)
+                    expect(revisit).to_contain_text("120°")
+                    with page.expect_download() as download:
+                        page.click("#review-export")
+                    before = json.loads(download.value.path().read_text())
+                    assert "revisit" not in before and before["nearest"]["unspecified"] == 1
+                    revisit.click()
+                    page.get_by_role("button", name="Kaydetmeden dön", exact=True).click()
+                    expect(revisit).to_have_count(1)
+                    revisit.click()
+                    expect(page.locator("#save-street")).to_be_disabled()
+                    page.get_by_text("Aynı kameranın diğer açılarına bak").click()
+                    expect(page.locator("#report details img")).to_have_count(5)
+                    page.get_by_text("Aynı kameranın diğer açılarına bak").click()
+                    candidates = page.locator("#street-context button")
+                    assert all(" m · #" not in s for s in candidates.all_text_contents())
+                    candidates.first.click()
+                    expect(page.locator(".street-context-line")).to_have_count(1)
+                    page.click("#save-street")
+                    expect(page.locator("#review-export")).to_be_visible()
+                    expect(revisit).to_have_count(0)
+                    with page.expect_download() as download:
+                        page.click("#review-export")
+                    after = json.loads(download.value.path().read_text())
+                    assert after["nearest"]["unspecified"] == 0
+                    assert after["annotated"] == before["annotated"]
+                    assert after["sidewalk_cue"] == before["sidewalk_cue"]
                 assert not errors, errors
                 page.close()
                 print("Panorama trial passed", width)
