@@ -162,3 +162,6 @@ This file tracks runtime, tooling, network, or test issues encountered during au
 
 - **2026-12-24 · feat(review): add human-verified reference schema and abstention evaluator for complex streets** Verified offline on Linux with synthetic geometry fixtures, synthetic `street-notes-v1.sqlite` trials, and synthetic poses on `osm_city_eskisehir` only. No real human-verified Windows annotations, physical field survey labels, or regional OSM street cell packs exist in this VM. Draft category assignment (`single_street` vs `parallel_streets` from 25 m street count) is provisional and requires manual review for intersections and opposite sidewalks. Subprocess CLI tests in `test_reference_set.py` initially failed with `ModuleNotFoundError` when invoked from repo root and were fixed to run with `cwd=backend` matching project CLI conventions.
 
+- **2026-12-24 · fix(test): assert mid-run corruption isolation by filename rather than scan order** `test_mid_run_backup_and_single_corrupt_file_isolation` previously assumed `ORDER BY id` matched sorted filenames across `os.scandir` filesystems (caught by CI run `51646413717`); updated to assert by `path`.
+
+

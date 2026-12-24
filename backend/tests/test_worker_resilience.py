@@ -265,10 +265,10 @@ def test_mid_run_backup_and_single_corrupt_file_isolation(tmp_path):
         middle = sorted(src.glob("*.jpg"))[1]
         middle.write_bytes(b"corrupted-mid-run")
         assert worker.run(db, home, cfg, 10, 3, 1, 0) == 3
-        rows = db.execute("SELECT path, state, error FROM images ORDER BY id").fetchall()
-        assert rows[0]["state"] == "done"
-        assert rows[1]["state"] == "failed" and rows[1]["error"] == "ValueError"
-        assert rows[2]["state"] == "done"
+        rows = db.execute("SELECT path, state, error FROM images ORDER BY path").fetchall()
+        by_path = {row["path"]: (row["state"], row["error"]) for row in rows}
+        assert by_path[middle.name] == ("failed", "ValueError")
+        assert [v for k, v in by_path.items() if k != middle.name] == [("done", None), ("done", None)]
         copy_path = tmp_path / "mid_backup.sqlite"
         backup(db, copy_path)
     with sqlite3.connect(copy_path) as check_db:
