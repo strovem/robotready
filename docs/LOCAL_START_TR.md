@@ -208,6 +208,17 @@ python -m robotready.coverage --source "/path/to/panoramas" --filename-order lat
 
 Pilot içi/dışı ve dört sokak grubu (`single`, `multiple`, `none`, `missing`) birleştirilerek 8 tabaka oluşturulur; çakışan pilotlardaki konumlar yalnızca bir kez sayılır. Küçük tabakanın artan kotası diğer tabakalara aktarılır. `0,01°` derece hücreleri eşit alanlı metrekare değildir. Seçilen 1.000 konum, 1.000 doğrulanmış kaldırım veya robot rotası anlamına gelmez; tabaka oranları şehir geneline doğrudan yansıtılmaz.
 
+### Örneklem temsil ve hata denetimi
+
+1. Çevrimdışı sokak katmanlı Studio paketinde `Orneklem-Denetle.cmd` dosyasını açıp arşiv klasörünü seçin. Bu başlatıcı mevcut 100’lük kontrol grubunu ayırarak (`--exclude-control`) yalnızca dosya adlarından konumsuz özet üretir; görüntüleri açmaz ve AI çalıştırmaz.
+2. Kaynak kurulumunda `backend` dizininden JSON çıktı ve isteğe bağlı özel eşleştirme listesi için şu komutu kullanın (özel liste kaynak klasörün **dışında** olmalıdır):
+
+```sh
+python -m robotready.sample_audit --source "/path/to/panoramas" --filename-order lat-lon --streets --budget 100 --exclude-control --output sample-audit.json
+```
+
+3. İzinli alt kümede dosya başlığı, 2:1 oranı, yinelenen içerik, EXIF dönüşü ve konum çelişkisi saymak için `--inspect-headers` (gerekirse `--metadata /yol/rights-klasoru`) ekleyin. Geçerli `rights.json` doğrulaması olmadan hiçbir dosya açılmaz; AI çalıştırılmaz ve küçük görüntü kaydedilmez. `sample-audit-v1` çıktısında koordinat, sınır, dosya yolu, dosya adı ve içerik özeti yer almaz.
+
 ### Panorama denemesi
 
 1. Kurulu Python ortamınızla tam **RobotReady-Studio** paketini kullanın. Önceki sunucuyu kendi penceresinde Ctrl+C ile kapatın. Yeni klasörde **Panorama-Dene.cmd** dosyasını çift tıklayın. Linux/macOS üzerinde derlenmiş Studio’nun backend dizininden Tk desteği bulunan Python ile `python -m robotready.panorama_trial` çalışır.

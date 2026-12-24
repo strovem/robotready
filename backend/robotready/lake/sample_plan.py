@@ -109,7 +109,8 @@ def allocate_cells(cells: list[tuple[bytes, int, int, int]], quota: int) -> list
     return [(cells[idx][1], cells[idx][2], taken[idx]) for idx in range(len(cells)) if taken[idx] > 0]
 
 
-def select(db, budget: int = DEFAULT_BUDGET, seed: str = DEFAULT_SEED, stop=None) -> dict:
+def select(db, budget: int = DEFAULT_BUDGET, seed: str = DEFAULT_SEED, stop=None,
+           *, exclude_ids=None) -> dict:
     """Two-pass bounded selection marking points.sampled in the temporary coverage SQLite index."""
     validate_options(budget, seed)
     if db.execute("SELECT 1 FROM points WHERE street IS NULL LIMIT 1").fetchone():
@@ -118,75 +119,91 @@ def select(db, budget: int = DEFAULT_BUDGET, seed: str = DEFAULT_SEED, stop=None
     candidates = {stratum: 0 for stratum in STRATA}
     candidate_cells = {stratum: 0 for stratum in STRATA}
     cell_heaps: dict[str, list[_MaxItem]] = {stratum: [] for stratum in STRATA}
+    excluding = exclude_ids is not None
+    filter_sql = " WHERE id NOT IN (SELECT id FROM excluded_points)" if excluding else ""
 
-    # Pass 1: aggregate by stratum and 0.01° cell in SQLite, keeping at most `budget` cells per stratum.
-    rows = db.execute("""
-        SELECT pilot, street,
-               CAST(lon*100 AS INTEGER) - (lon*100 < CAST(lon*100 AS INTEGER)) AS cx,
-               CAST(lat*100 AS INTEGER) - (lat*100 < CAST(lat*100 AS INTEGER)) AS cy,
-               COUNT(*) AS cnt
-        FROM points
-        GROUP BY 1, 2, 3, 4
-    """)
-    for pilot, street, cx, cy, count in rows:
-        if stop and stop.is_set():
-            raise InterruptedError
-        stratum = f"{'inside' if pilot else 'outside'}:{street}"
-        if stratum not in candidates:
-            raise ValueError(f"Unknown stratum: {stratum}")
-        candidates[stratum] += count
-        candidate_cells[stratum] += 1
-        key = (cell_rank(seed, stratum, cx, cy), cx, cy)
-        heap = cell_heaps[stratum]
-        if len(heap) < budget:
-            heappush(heap, _MaxItem(key, count))
-        elif key < heap[0].key:
-            heapreplace(heap, _MaxItem(key, count))
+    try:
+        if excluding:
+            db.execute("DROP TABLE IF EXISTS excluded_points")
+            db.execute("CREATE TEMP TABLE excluded_points(id INTEGER PRIMARY KEY)")
+            db.executemany(
+                "INSERT OR IGNORE INTO excluded_points VALUES(?)",
+                ((int(pid),) for pid in exclude_ids),
+            )
 
-    unique_candidate_cells = db.execute("""
-        SELECT COUNT(*) FROM (
-            SELECT 1 FROM points
-            GROUP BY CAST(lon*100 AS INTEGER) - (lon*100 < CAST(lon*100 AS INTEGER)),
-                     CAST(lat*100 AS INTEGER) - (lat*100 < CAST(lat*100 AS INTEGER))
-        )
-    """).fetchone()[0]
-
-    stratum_quotas = allocate_strata(candidates, budget)
-    cell_targets: dict[tuple[int, str, int, int], int] = {}
-    selected_cells = {stratum: 0 for stratum in STRATA}
-    for stratum in STRATA:
-        quota = stratum_quotas[stratum]
-        if quota <= 0:
-            continue
-        pilot_int = 1 if stratum.startswith("inside:") else 0
-        street = stratum.split(":", 1)[1]
-        ordered_cells = sorted(
-            (item.key[0], item.key[1], item.key[2], item.value)
-            for item in cell_heaps[stratum]
-        )
-        allocated = allocate_cells(ordered_cells, quota)
-        selected_cells[stratum] = len(allocated)
-        for cx, cy, target in allocated:
-            cell_targets[(pilot_int, street, cx, cy)] = target
-
-    # Pass 2: stream points once with no ORDER BY; total retained heap entries <= budget <= 1000.
-    bucket_heaps: dict[tuple[int, str, int, int], list[_MaxItem]] = {}
-    if cell_targets:
-        for pid, lon, lat, pilot, street in db.execute("SELECT id, lon, lat, pilot, street FROM points"):
+        # Pass 1: aggregate by stratum and 0.01° cell in SQLite, keeping at most `budget` cells per stratum.
+        rows = db.execute(f"""
+            SELECT pilot, street,
+                   CAST(lon*100 AS INTEGER) - (lon*100 < CAST(lon*100 AS INTEGER)) AS cx,
+                   CAST(lat*100 AS INTEGER) - (lat*100 < CAST(lat*100 AS INTEGER)) AS cy,
+                   COUNT(*) AS cnt
+            FROM points{filter_sql}
+            GROUP BY 1, 2, 3, 4
+        """)
+        for pilot, street, cx, cy, count in rows:
             if stop and stop.is_set():
                 raise InterruptedError
-            bucket = (pilot, street, cell_index(lon), cell_index(lat))
-            target = cell_targets.get(bucket)
-            if target is None:
-                continue
-            key = (point_rank(seed, lon, lat), lat + 0.0, lon + 0.0)
-            heap = bucket_heaps.get(bucket)
-            if heap is None:
-                bucket_heaps[bucket] = [_MaxItem(key, pid)]
-            elif len(heap) < target:
-                heappush(heap, _MaxItem(key, pid))
+            stratum = f"{'inside' if pilot else 'outside'}:{street}"
+            if stratum not in candidates:
+                raise ValueError(f"Unknown stratum: {stratum}")
+            candidates[stratum] += count
+            candidate_cells[stratum] += 1
+            key = (cell_rank(seed, stratum, cx, cy), cx, cy)
+            heap = cell_heaps[stratum]
+            if len(heap) < budget:
+                heappush(heap, _MaxItem(key, count))
             elif key < heap[0].key:
-                heapreplace(heap, _MaxItem(key, pid))
+                heapreplace(heap, _MaxItem(key, count))
+
+        unique_candidate_cells = db.execute(f"""
+            SELECT COUNT(*) FROM (
+                SELECT 1 FROM points{filter_sql}
+                GROUP BY CAST(lon*100 AS INTEGER) - (lon*100 < CAST(lon*100 AS INTEGER)),
+                         CAST(lat*100 AS INTEGER) - (lat*100 < CAST(lat*100 AS INTEGER))
+            )
+        """).fetchone()[0]
+
+        stratum_quotas = allocate_strata(candidates, budget)
+        cell_targets: dict[tuple[int, str, int, int], int] = {}
+        selected_cells = {stratum: 0 for stratum in STRATA}
+        for stratum in STRATA:
+            quota = stratum_quotas[stratum]
+            if quota <= 0:
+                continue
+            pilot_int = 1 if stratum.startswith("inside:") else 0
+            street = stratum.split(":", 1)[1]
+            ordered_cells = sorted(
+                (item.key[0], item.key[1], item.key[2], item.value)
+                for item in cell_heaps[stratum]
+            )
+            allocated = allocate_cells(ordered_cells, quota)
+            selected_cells[stratum] = len(allocated)
+            for cx, cy, target in allocated:
+                cell_targets[(pilot_int, street, cx, cy)] = target
+
+        # Pass 2: stream points once with no ORDER BY; total retained heap entries <= budget <= 1000.
+        bucket_heaps: dict[tuple[int, str, int, int], list[_MaxItem]] = {}
+        if cell_targets:
+            for pid, lon, lat, pilot, street in db.execute(
+                f"SELECT id, lon, lat, pilot, street FROM points{filter_sql}"
+            ):
+                if stop and stop.is_set():
+                    raise InterruptedError
+                bucket = (pilot, street, cell_index(lon), cell_index(lat))
+                target = cell_targets.get(bucket)
+                if target is None:
+                    continue
+                key = (point_rank(seed, lon, lat), lat + 0.0, lon + 0.0)
+                heap = bucket_heaps.get(bucket)
+                if heap is None:
+                    bucket_heaps[bucket] = [_MaxItem(key, pid)]
+                elif len(heap) < target:
+                    heappush(heap, _MaxItem(key, pid))
+                elif key < heap[0].key:
+                    heapreplace(heap, _MaxItem(key, pid))
+    finally:
+        if excluding:
+            db.execute("DROP TABLE IF EXISTS excluded_points")
 
     selected_ids = [item.value for heap in bucket_heaps.values() for item in heap]
     with db:

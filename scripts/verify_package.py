@@ -55,6 +55,11 @@ def verify(archive: Path, *, snapshot=False):
                     raise ValueError("Missing Studio component: backend/robotready/lake/sample_plan.py")
                 if "--sample" not in (root / "Arsiv-Orneklem.cmd").read_text():
                     raise ValueError("Missing sample plan launcher")
+                for comp in ("backend/robotready/lake/sample_audit.py", "backend/robotready/sample_audit.py"):
+                    if not (root / comp).is_file():
+                        raise ValueError(f"Missing Studio component: {comp}")
+                if "--exclude-control" not in (root / "Orneklem-Denetle.cmd").read_text():
+                    raise ValueError("Missing sample audit launcher")
                 command.append("--streets")
         with socket.socket() as blocker, (path/"startup.log").open("wb") as log:
             try:

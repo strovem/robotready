@@ -99,3 +99,8 @@ Both grids populated 7 of 8 strata (`inside:missing` empty):
 
 These runs use synthetic filenames and synthetic street cells only; real regional OSM street distribution, directory traversal, Windows HDD latency, image decoding, browser rendering, and field accuracy were not measured.
 
+### Sample subset audit (`sample-audit-v1`)
+
+A synthetic Linux CLI smoke test of `python -m robotready.sample_audit --filename-order lat-lon --streets --streets-dir <synthetic> --budget 50 --exclude-control` over 120 generated filenames (18 cells of `0.01°`, 99 pilot-inside / 21 pilot-outside, 72 locations matching the read-only `panorama_trial.sample(root, 100)` control group) completed in `0.04 s` with zero image reads, held out all 72 control locations (`overlap_locations=0`, `overlap_files=0`), selected `48 / 48` eligible locations across `9 / 18` cells (`max_per_cell=10`, `median_per_cell=5.0`, `cell_evenness=0.9636`, `stratum_evenness=0.9887`). Unit tests in `backend/tests/test_sample_audit.py` separately verify duplicate file selection, representation/oversampling ratios, missing-`rights.json` / wrong-`source_root` rejection, header errors (`PanoramaShapeError`, `UnidentifiedImageError`, orientation flags, EXIF GPS conflicts, duplicate content hashes), private manifest path safety, and privacy allowlists. No real Windows archive was inspected.
+
+

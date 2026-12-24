@@ -25,6 +25,8 @@
 
 **Pilot kapsamı** · Dosya konumlarını açarak tekil konumların kaçının analiz bölgelerinin dışında kaldığını görün. [En yoğun dış bölgeyi inceleyin](docs/LOCAL_START_TR.md#pilot-kapsamı).
 
+**Örneklem temsil ve hata denetimi** · `Orneklem-Denetle.cmd` ile 100’lük kontrol grubunu ayırıp konumsuz temsil, çeşitlilik ve (izinliyse) başlık hata raporu alın. [Denetim kılavuzu](docs/LOCAL_START_TR.md#örneklem-temsil-ve-hata-denetimi)
+
 **Coğrafi örneklem planı** · Çevrimdışı sokak paketi bulunan Studio’da `Arsiv-Orneklem.cmd` dosyasını açın. Fotoğrafları açmadan ve AI kuyruğuna eklemeden en fazla 1.000 konumu tabakalı olarak planlayın. [Örneklem filtresi ve konumsuz özet](docs/LOCAL_START_TR.md#coğrafi-örneklem-planı)
 
 **Arşivin sokak kapsamı** · Çevrimdışı sokak paketi bulunan Studio’da `Arsiv-Sokak.cmd` dosyasını açın. Fotoğrafları açmadan tekil konumları 25 m içindeki OSM sokak adaylarına göre süzün. [Harita filtresi ve konumsuz özet](docs/LOCAL_START_TR.md#sokak-kapsamı)

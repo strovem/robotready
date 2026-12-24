@@ -206,3 +206,5 @@ Check off only when acceptance tests have actually run. If a gate cannot pass, m
 - **2026-12-24 · feat(coverage): audit offline street candidates across a filename-only archive** Next, use coverage strata to propose a bounded, geographically distributed evaluation sample without requiring additional manual votes or starting bulk inference.
 
 - **2026-12-24 · feat(sample): plan a bounded stratified geographic evaluation sample without AI or image reads** Next, inspect the real archive's coordinate-free `RobotReady-sokak-kapsami.json` and `RobotReady-orneklem-plani.json` summaries on Windows, then evaluate representation and errors on a permitted subset while keeping the 100-camera trial as a separate control group.
+
+- **2026-12-24 · feat(sample): audit permitted sample subsets for representation, diversity and file errors** Next, run `Arsiv-Sokak.cmd`, `Arsiv-Orneklem.cmd`, and `Orneklem-Denetle.cmd` on Windows against the real archive to inspect the coordinate-free summaries before deciding on any permitted `--inspect-headers` check or small reference annotation set (parallel streets, intersections, opposite sidewalks).
