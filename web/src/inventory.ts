@@ -7,13 +7,25 @@ const streetLabels = {
 };
 type Street = keyof typeof streetLabels;
 const kinds = Object.keys(streetLabels) as Street[];
-type Position = { street?: Street; id: number | null; lon: number; lat: number; files: number; bounds?: [number, number, number, number] };
+type StratumSummary = { candidates: number; selected: number; candidate_cells: number; selected_cells: number };
+type SamplePlan = {
+  schema: string; method: string; allocation_rule: string; cell_deg: number; equal_area_cells: boolean;
+  seed: string; budget: number; locations: number; selected: number;
+  candidate_cells: number; selected_cells: number;
+  strata: Record<string, StratumSummary>; empty_strata: string[];
+  missing_map_locations: number; missing_map_selected: number;
+  bounds: [number, number, number, number] | null;
+  pixels_read: boolean; assigned: boolean; routing_evidence: boolean;
+  queued_for_ai: boolean; direct_city_projection_valid: boolean;
+};
+type Position = { street?: Street; sampled?: boolean; id: number | null; lon: number; lat: number; files: number; bounds?: [number, number, number, number] };
 type Point = Position & { locations: number };
 type Snapshot = {
   streets?: {
     radius_m: number; source_sha256: string | null;
     groups: Record<Street, { count: number; outside: number; bounds: [number, number, number, number] | null }>;
   };
+  sample?: SamplePlan;
   pilots: {
     inside: number; outside: number; overlap: number;
     regions: {name: string; count: number}[];
@@ -49,6 +61,8 @@ export function setupInventory(map: Leaflet.Map, controls: Controls) {
   const toggle = el("inventory-on") as HTMLInputElement;
   const stats = el("inventory-stats"), list = el("inventory-list"), out = el("report");
   const audit = el("street-audit"), filter = el("street-filter") as HTMLSelectElement;
+  const sampleBox = el("sample-plan"), sampleOnly = el("sample-only") as HTMLInputElement;
+  const sampleReset = el("sample-reset");
   let generation = 0, version = 0, timer = 0, poll = 0;
   el("inventory").hidden = false;
 
@@ -85,6 +99,55 @@ export function setupInventory(map: Leaflet.Map, controls: Controls) {
     };
   }
 
+  function showSample(data: Snapshot) {
+    const sample = data.sample;
+    sampleBox.hidden = !sample;
+    if (!sample) {
+      sampleOnly.checked = false;
+      sampleReset.hidden = true;
+      return;
+    }
+    const visible = data.points.reduce((sum, p) => sum + p.locations, 0);
+    sampleReset.hidden = !sampleOnly.checked;
+    el("sample-summary").textContent = fmt(sample.selected) + " / " + fmt(sample.budget) +
+      " seçili · " + fmt(sample.selected_cells) + " / " + fmt(sample.candidate_cells) +
+      " hücre (0,01°) · " + fmt(visible) + " görünür · " +
+      fmt(sample.empty_strata.length) + " boş tabaka";
+    el("sample-export").onclick = () => {
+      // Explicit allowlist. Never include bounds, coordinates, cells, private IDs or filenames.
+      const summary = {
+        schema: sample.schema,
+        method: sample.method,
+        allocation_rule: sample.allocation_rule,
+        cell_deg: sample.cell_deg,
+        equal_area_cells: false,
+        seed: sample.seed,
+        budget: sample.budget,
+        locations: sample.locations,
+        selected: sample.selected,
+        candidate_cells: sample.candidate_cells,
+        selected_cells: sample.selected_cells,
+        source: "© OpenStreetMap contributors · ODbL",
+        source_sha256: data.streets?.source_sha256 ?? null,
+        radius_m: data.streets?.radius_m ?? null,
+        strata: Object.fromEntries(Object.entries(sample.strata).map(([k, v]) => [k, {
+          candidates: v.candidates, selected: v.selected,
+          candidate_cells: v.candidate_cells, selected_cells: v.selected_cells,
+        }])),
+        empty_strata: [...sample.empty_strata],
+        missing_map_locations: sample.missing_map_locations,
+        missing_map_selected: sample.missing_map_selected,
+        pixels_read: false, assigned: false, routing_evidence: false,
+        queued_for_ai: false, direct_city_projection_valid: false,
+      };
+      const a = document.createElement("a");
+      a.download = "RobotReady-orneklem-plani.json";
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(summary, null, 2)], {type: "application/json"}));
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    };
+  }
+
   function line(text: string, action?: () => void) {
     const item = document.createElement(action ? "button" : "p");
     item.textContent = text;
@@ -105,6 +168,7 @@ export function setupInventory(map: Leaflet.Map, controls: Controls) {
     const current = controls.show("Yakın çekim adayları");
     line(location(p) + " · " + fmt(p.files) + " dosya");
     if (p.street) line("OSM · 25 m · " + streetLabels[p.street] + ". Yol ataması yapılmadı.");
+    if (p.sampled) line("Tabakalı örneklem planında seçili (yalnızca konum; AI kuyruğuna eklenmedi).");
     line("Mesafe ve açı iki konum arasındadır. Kamera yönü, konum doğruluğu ve çekim sırası bilinmiyor.");
     const select = document.createElement("select");
     select.setAttribute("aria-label", "Arama yarıçapı");
@@ -135,13 +199,18 @@ export function setupInventory(map: Leaflet.Map, controls: Controls) {
     if (!toggle.checked) return;
     const [west, south, east, north] = map.getBounds().toBBoxString().split(",");
     try {
-      const data = await read<Snapshot>({west, south, east, north, street: filter.value || "all"});
+      const query: Record<string, string> = {
+        west, south, east, north, street: filter.value || "all",
+      };
+      if (sampleOnly.checked) query.sampled = "true";
+      const data = await read<Snapshot>(query);
       if (token !== generation) return;
       if (data.interval && !poll) poll = window.setInterval(() => {
         if (toggle.checked && !document.hidden) void refresh();
       }, 30000);
       if (data.version !== version) controls.dismiss();
       showAudit(data);
+      showSample(data);
       version = data.version;
       const {images, accepted} = data.counts;
       stats.textContent = (data.failed ? "Son tarama başarısız. Önceki sonuçlar · " : "") +
@@ -176,6 +245,7 @@ export function setupInventory(map: Leaflet.Map, controls: Controls) {
               void inspect(p, data.version);
             });
       };
+      const pinColor = sampleOnly.checked ? "#00776a" : "#bd3488";
       for (const p of data.points) {
         const label = (p.id ? location(p) : fmt(p.locations) + " konum") + " · " + fmt(p.files) + " dosya";
         if (!p.id) {
@@ -188,11 +258,12 @@ export function setupInventory(map: Leaflet.Map, controls: Controls) {
           continue;
         }
         L.circleMarker([p.lat, p.lon], {radius: 6, weight: 2, color: "#fff",
-          fillColor: "#bd3488", fillOpacity: 0.9, bubblingMouseEvents: false})
+          fillColor: pinColor, fillOpacity: 0.9, bubblingMouseEvents: false})
           .bindTooltip(label).on("click", () => void inspect(p, data.version)).addTo(pins);
       }
       const bounds = data.streets && filter.value !== "all" ?
-        data.streets.groups[filter.value as Street].bounds : data.bounds;
+        data.streets.groups[filter.value as Street].bounds :
+        sampleOnly.checked && data.sample ? data.sample.bounds : data.bounds;
       if (fit && bounds) {
         const [w, s, e, n] = bounds;
         controls.dismiss();
@@ -203,6 +274,7 @@ export function setupInventory(map: Leaflet.Map, controls: Controls) {
       if (token !== generation) return;
       el("pilot-coverage").hidden = true;
       audit.hidden = true;
+      sampleBox.hidden = true;
       stats.textContent = "Konum dizinine erişilemedi. Tekrar deneyin.";
       pins.clearLayers();
       list.hidden = true;
@@ -214,8 +286,22 @@ export function setupInventory(map: Leaflet.Map, controls: Controls) {
     list.hidden = true;
     void refresh(true);
   };
+  sampleOnly.onchange = () => {
+    controls.dismiss();
+    pins.clearLayers();
+    list.hidden = true;
+    void refresh(true);
+  };
+  sampleReset.onclick = () => {
+    sampleOnly.checked = false;
+    controls.dismiss();
+    pins.clearLayers();
+    list.hidden = true;
+    void refresh(true);
+  };
   el("inventory-fit").onclick = () => {
     filter.value = "all";
+    sampleOnly.checked = false;
     toggle.checked = true;
     void refresh(true);
   };
@@ -227,6 +313,7 @@ export function setupInventory(map: Leaflet.Map, controls: Controls) {
     list.hidden = true;
     el("pilot-coverage").hidden = true;
     audit.hidden = true;
+    sampleBox.hidden = true;
     stats.textContent = "";
   };
   map.on("moveend", () => {

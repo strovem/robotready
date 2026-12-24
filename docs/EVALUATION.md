@@ -78,3 +78,24 @@ One Linux run with Python 3.12 and the OSM pack from source SHA-256 `c8748ee0b49
 | 179,686 | 10.001 s | 212.34 ms | 67,360 KiB | 100/100 |
 
 RSS includes reference checks. Timings exclude browser rendering. Each run compares a deterministic sample with the existing camera lookup. Both paths use the same street source and distance function. Agreement checks the implementation only. Ground truth, physical accessibility, archive distribution, and Windows HDD throughput were not measured. Browser smoke tests in `web/tests/coverage_browser.py` exercise the additional filter and summary download when the offline pack is present.
+
+### Stratified geographic sample plan
+
+Measured on Linux (Python 3.12.16) without the regional OSM PBF/cell pack in Git, using `--synthetic-streets` (two temporary 20-scale cells containing synthetic single and parallel ways plus omitted neighbor cells to populate missing-map boundary rows) and `--sample 1000` with default seed `robotready-sample-v1`:
+
+```sh
+python scripts/benchmark_inventory.py --count 41527 --synthetic-streets --sample 1000
+python scripts/benchmark_inventory.py --count 179686 --synthetic-streets --sample 1000
+```
+
+| Synthetic names | Build + audit + sample | Overview ms | Sample overview ms | Detail ms | Neighbor mean ms | Peak RSS KiB | Selected / cells | Reference checks |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 41,527 | 3.529 s | 69.27 | 34.57 | 0.50 | 0.202 | 48,320 | 1,000 / 6 of 6 | 100/100 |
+| 179,686 | 15.065 s | 369.39 | 194.91 | 0.55 | 0.212 | 57,324 | 1,000 / 24 of 24 | 100/100 |
+
+Both grids populated 7 of 8 strata (`inside:missing` empty):
+- **41,527**: `inside:single` 2,619→143, `inside:multiple` 873→143, `inside:none` 9,474→143, `outside:single` 1,881→143, `outside:multiple` 627→142, `outside:none` 24,553→143, `outside:missing` 1,500→143.
+- **179,686**: `inside:single` 2,619→143, `inside:multiple` 873→143, `inside:none` 115,039→143, `outside:single` 1,881→143, `outside:multiple` 627→142, `outside:none` 57,147→143, `outside:missing` 1,500→143.
+
+These runs use synthetic filenames and synthetic street cells only; real regional OSM street distribution, directory traversal, Windows HDD latency, image decoding, browser rendering, and field accuracy were not measured.
+

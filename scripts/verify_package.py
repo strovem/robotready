@@ -51,6 +51,10 @@ def verify(archive: Path, *, snapshot=False):
             if check_streets:
                 if "--streets" not in (root / "Arsiv-Sokak.cmd").read_text():
                     raise ValueError("Missing street audit launcher")
+                if not (root / "backend/robotready/lake/sample_plan.py").is_file():
+                    raise ValueError("Missing Studio component: backend/robotready/lake/sample_plan.py")
+                if "--sample" not in (root / "Arsiv-Orneklem.cmd").read_text():
+                    raise ValueError("Missing sample plan launcher")
                 command.append("--streets")
         with socket.socket() as blocker, (path/"startup.log").open("wb") as log:
             try:

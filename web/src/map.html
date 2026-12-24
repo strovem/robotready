@@ -45,6 +45,13 @@
 <button class="link" id="street-export">Konumsuz özeti indir (.json)</button>
 <small>Tek aday da eşleşme sayılmaz. Bu filtre sadece pembe konumları süzer. Kaldırım ve geçiş durumu bilinmiyor.</small>
 </div>
+<div id="sample-plan" hidden>
+<label class="legend"><i style="background:#00776a"></i>Yalnızca örneklem planı<input type="checkbox" id="sample-only"></label>
+<small id="sample-summary" role="status"></small>
+<button class="link" id="sample-reset" hidden>Örneklem filtresini sıfırla</button>
+<button class="link" id="sample-export">Örneklem özetini indir (.json)</button>
+<small>0,01° derece hücreleri eşit alan değildir. Tabaka oranları şehir geneline yansıtılmaz. AI kuyruğuna eklenmedi ve kaldırım doğrulaması sayılmaz.</small>
+</div>
 <details id="pilot-coverage" hidden>
 <summary>Pilot kapsamı</summary>
 <small id="pilot-totals"></small>

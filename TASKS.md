@@ -204,3 +204,5 @@ Check off only when acceptance tests have actually run. If a gate cannot pass, m
 - **2026-12-24 · feat(review): revisit missing street choices without replacing sidewalk judgments** Check the updated aggregate report only if reviewers can identify streets. Keep unidentifiable cases unassigned and assess whether additional context is needed before expanding the sample.
 
 - **2026-12-24 · feat(coverage): audit offline street candidates across a filename-only archive** Next, use coverage strata to propose a bounded, geographically distributed evaluation sample without requiring additional manual votes or starting bulk inference.
+
+- **2026-12-24 · feat(sample): plan a bounded stratified geographic evaluation sample without AI or image reads** Next, inspect the real archive's coordinate-free `RobotReady-sokak-kapsami.json` and `RobotReady-orneklem-plani.json` summaries on Windows, then evaluate representation and errors on a permitted subset while keeping the 100-camera trial as a separate control group.

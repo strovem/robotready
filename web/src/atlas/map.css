@@ -691,3 +691,4 @@ dd {
 .profile-grid td {border-bottom:1px solid var(--line);padding:7px 2px;text-align:right}
 .profile-grid td:first-child {text-align:left}
 .profile-grid tr:first-child {color:var(--accent);font-weight:700}
+#sample-plan {margin-top:8px;padding-top:6px;border-top:1px solid var(--line)}

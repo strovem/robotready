@@ -194,6 +194,20 @@ python -m robotready.coverage --source "/path/to/panoramas" --filename-order lat
 
 Fotoğraflar açılmaz ve AI çalışmaz. Konum dizini geçicidir. Taşıma sonrası yeni klasörü seçin. Özel oturumu tünelle paylaşmayın. Çevrimiçi harita katmanını kapalı tutun.
 
+### Coğrafi örneklem planı
+
+1. Çevrimdışı sokak katmanlı Studio paketini yeni bir klasöre çıkarın ve `Arsiv-Orneklem.cmd` dosyasını açarak arşiv klasörünü seçin. Fotoğraflar açılmaz, mevcut 5/100 denemeleri ve yerel notlar değişmez, AI kuyruğuna hiçbir iş eklenmez.
+2. Terminalde verilen yerel adresi açın. Harita filtrelerinde **Tüm konumlara git** ardından **Yalnızca örneklem planı** kutusunu işaretleyin. Seçilen konumlar turkuaz noktalarla gösterilir; **Örneklem filtresini sıfırla** veya **Tüm konumlara git** tüm konuma döner.
+3. **Örneklem özetini indir (.json)** düğmesi `RobotReady-orneklem-plani.json` dosyasını üretir. Özet yalnızca yöntem, tohum, bütçe, aday/seçilen konum ve `0,01°` hücre sayıları, tabaka toplamları ve boş/eksik harita gruplarını içerir. Koordinat, sınır, hücre indeksi, dosya yolu, dosya adı ve nokta kimliği dışa aktarılmaz.
+
+Kaynak kurulumunda backend dizininden eşdeğer komut aşağıdadır (isteğe bağlı `--streets-dir` ile ayrı sokak hücresi klasörü ve `--sample-seed` ile sabit tohum verilebilir):
+
+```sh
+python -m robotready.coverage --source "/path/to/panoramas" --filename-order lat-lon --watch 0 --streets --sample 1000
+```
+
+Pilot içi/dışı ve dört sokak grubu (`single`, `multiple`, `none`, `missing`) birleştirilerek 8 tabaka oluşturulur; çakışan pilotlardaki konumlar yalnızca bir kez sayılır. Küçük tabakanın artan kotası diğer tabakalara aktarılır. `0,01°` derece hücreleri eşit alanlı metrekare değildir. Seçilen 1.000 konum, 1.000 doğrulanmış kaldırım veya robot rotası anlamına gelmez; tabaka oranları şehir geneline doğrudan yansıtılmaz.
+
 ### Panorama denemesi
 
 1. Kurulu Python ortamınızla tam **RobotReady-Studio** paketini kullanın. Önceki sunucuyu kendi penceresinde Ctrl+C ile kapatın. Yeni klasörde **Panorama-Dene.cmd** dosyasını çift tıklayın. Linux/macOS üzerinde derlenmiş Studio’nun backend dizininden Tk desteği bulunan Python ile `python -m robotready.panorama_trial` çalışır.

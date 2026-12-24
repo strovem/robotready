@@ -108,7 +108,7 @@ def check(tmp):
                     expect(page.locator("#report")).to_contain_text("İlişkili kesim")
                     expect(page.locator("#location-reasons")).to_contain_text(
                         "GPS hata payı bilinmiyor" if pano else "Birden fazla kesim")
-                buttons.first.click()
+                buttons.filter(has_text=seg).first.click()
                 expect(page.locator("#report")).to_contain_text("Veri güveni")
                 expect(page.locator("#report")).to_contain_text("Yerel gözlemler")
                 expect(page.locator("#review-limits")).to_contain_text("0.75 m")

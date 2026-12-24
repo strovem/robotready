@@ -185,7 +185,8 @@ def register_inventory(app, inventory):
     def coverage(request: Request, response: Response, west: float = -180, south: float = -90,
                  east: float = 180, north: float = 90, point: int | None = Query(None, ge=1, le=2**63-1),
                  version: int | None = None, radius: int = Query(35, ge=1, le=150),
-                 street: Literal["all", "single", "multiple", "none", "missing"] = "all"):
+                 street: Literal["all", "single", "multiple", "none", "missing"] = "all",
+                 sampled: bool = False):
         guard(request)
         response.headers["Cache-Control"] = "private, no-store"
         if not -180 <= west < east <= 180 or not -90 <= south < north <= 90:
@@ -200,5 +201,8 @@ def register_inventory(app, inventory):
                     raise HTTPException(404) from None
             if street != "all" and "streets" not in inventory.info:
                 raise HTTPException(409, "Street audit disabled")
+            if sampled and "sample" not in inventory.info:
+                raise HTTPException(409, "Sample plan disabled")
             return dict(**inventory.info, version=inventory.version, failed=inventory.failed,
-                        interval=inventory.interval, points=viewport(inventory.db, west, south, east, north, street))
+                        interval=inventory.interval,
+                        points=viewport(inventory.db, west, south, east, north, street, sampled))

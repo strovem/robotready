@@ -6,6 +6,7 @@ import sqlite3
 from time import perf_counter
 
 from .lake.coverage import Inventory, ORDERS
+from .lake.sample_plan import DEFAULT_SEED, validate_options
 from .local import main as serve
 
 
@@ -38,6 +39,15 @@ def archive_summary(info, elapsed):
             f"Aday yok: {groups['none']['count']} · Eksik harita: {groups['missing']['count']}",
             "Sokak çizgisi kaldırım veya geçiş kanıtı değildir. Konumlar yollara atanmadı.",
         ])
+    if "sample" in info:
+        plan = info["sample"]
+        lines.extend([
+            f"Coğrafi örneklem planı ({plan['method']} · tohum {plan['seed']})",
+            f"Seçilen konum: {plan['selected']} / bütçe {plan['budget']}",
+            f"0,01° hücre (eşit alan değil): {plan['selected_cells']} / {plan['candidate_cells']}",
+            f"Boş tabaka: {len(plan['empty_strata'])} · Eksik haritada seçilen: {plan['missing_map_selected']}",
+            "Tabaka oranları şehir geneline doğrudan yansıtılmaz. AI kuyruğuna eklenmedi.",
+        ])
     lines.append("Yalnızca dosya adları sayıldı. Görüntü bütünlüğü ve yol uygunluğu kontrol edilmedi.")
     return "\n".join(lines)
 
@@ -50,9 +60,24 @@ def main():
     parser.add_argument("--filename-order", required=True, choices=ORDERS)
     parser.add_argument("--watch", type=int, default=0, help="Seconds between scans, 0 disables")
     parser.add_argument("--streets", action="store_true", help="Audit nearby offline OSM ways once")
+    parser.add_argument("--streets-dir", type=Path, default=None,
+                        help="Optional offline street cell folder when --streets is enabled")
+    parser.add_argument("--sample", type=int, default=None,
+                        help="Build a deterministic stratified location plan (1–1000)")
+    parser.add_argument("--sample-seed", default=DEFAULT_SEED,
+                        help="Deterministic seed for --sample")
     args = parser.parse_args()
+    if args.streets_dir is not None and not args.streets:
+        parser.error("--streets-dir için --streets kullanın.")
     if args.streets and args.watch:
         parser.error("Sokak taraması için --watch 0 kullanın.")
+    if args.sample is not None:
+        if args.watch or not args.streets:
+            parser.error("Örneklem planı için --streets ve --watch 0 kullanın.")
+        try:
+            validate_options(args.sample, args.sample_seed)
+        except ValueError as error:
+            parser.error(str(error))
     if os.getenv("ROBOTREADY_PUBLIC_DEMO") == "1":
         parser.error("Private inventory unavailable in demo mode")
     if args.watch and not 30 <= args.watch <= 86400:
@@ -70,13 +95,17 @@ def main():
         parser.error("Klasör bulunamadı")
     from .api.app import WEB_DIST, create_app
     from .lake.street_audit import StreetPackError
-    folder = WEB_DIST / "assets" / "atlas" / "streets" if args.streets else None
+    folder = (args.streets_dir.resolve() if args.streets_dir is not None
+              else WEB_DIST / "assets" / "atlas" / "streets") if args.streets else None
     if folder:
         print("Çevrimdışı OSM sokak kapsamı hesaplanacak. AI kapalı.", flush=True)
+    if args.sample is not None:
+        print(f"En fazla {args.sample} konumluk tabakalı örneklem planı hazırlanacak. AI kapalı.", flush=True)
     print("Dosya adları taranıyor. Fotoğraflar açılmaz.", flush=True)
     try:
         start = perf_counter()
-        with Inventory(args.source.resolve(), args.filename_order, args.watch, streets=folder).running() as catalog:
+        with Inventory(args.source.resolve(), args.filename_order, args.watch, streets=folder,
+                       sample_budget=args.sample, sample_seed=args.sample_seed).running() as catalog:
             if not args.watch:
                 print(archive_summary(catalog.info, perf_counter() - start), flush=True)
             else:

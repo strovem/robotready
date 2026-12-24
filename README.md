@@ -25,6 +25,8 @@
 
 **Pilot kapsamı** · Dosya konumlarını açarak tekil konumların kaçının analiz bölgelerinin dışında kaldığını görün. [En yoğun dış bölgeyi inceleyin](docs/LOCAL_START_TR.md#pilot-kapsamı).
 
+**Coğrafi örneklem planı** · Çevrimdışı sokak paketi bulunan Studio’da `Arsiv-Orneklem.cmd` dosyasını açın. Fotoğrafları açmadan ve AI kuyruğuna eklemeden en fazla 1.000 konumu tabakalı olarak planlayın. [Örneklem filtresi ve konumsuz özet](docs/LOCAL_START_TR.md#coğrafi-örneklem-planı)
+
 **Arşivin sokak kapsamı** · Çevrimdışı sokak paketi bulunan Studio’da `Arsiv-Sokak.cmd` dosyasını açın. Fotoğrafları açmadan tekil konumları 25 m içindeki OSM sokak adaylarına göre süzün. [Harita filtresi ve konumsuz özet](docs/LOCAL_START_TR.md#sokak-kapsamı)
 
 **İndirme tamamlandıysa** · Windows’ta `Arsiv-Baslat.cmd` ile klasörü seçin. Dosya adları bir kez taranır. Terminaldeki özet farklı konumları, okunamayan adları ve pilot sınırları dışındaki konum sayısını gösterir. [Tek tarama](docs/LOCAL_START_TR.md#tek-tarama)
