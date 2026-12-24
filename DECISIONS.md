@@ -178,3 +178,5 @@ This file records autonomous architectural, data-governance, and implementation 
 - **2026-12-24 · feat(review): guide a small street audit and export aggregate agreement metrics** Use current saved annotations only. Compare distinct visible distances on multiple-way choices separately from SegFormer cues. Export aggregates only and keep suggested camera IDs local.
 
 - **2026-12-24 · feat(review): revisit missing street choices without replacing sidewalk judgments** Show incomplete street decisions separately from new sample recommendations. Hide distances and sort candidate names alphabetically in this editor. Preserve the original view, decision, note revision and export boundaries.
+
+- **2026-12-24 · feat(coverage): audit offline street candidates across a filename-only archive** Use temporary SQLite in spatial order and a six-cell microgrid cache to prefilter exact 25 m street distances. Count distinct OSM way IDs before viewport clustering. Keep private bounds out of exports and leave routing and evidence unchanged.

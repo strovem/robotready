@@ -171,6 +171,29 @@ Diğer sistemlerde derlenmiş Studio’nun backend dizininden aynı denetimi ça
 python -m robotready.coverage --source "/path/to/panoramas" --filename-order lat-lon --watch 0
 ```
 
+### Sokak kapsamı
+
+1. Çevrimdışı sokak katmanlı Studio paketini yeni bir klasöre çıkarın. `Arsiv-Sokak.cmd` dosyasını açıp fotoğrafların bulunduğu klasörü seçin. Klasör harici diskte de olabilir. Eski inceleme oturumları gerekmez.
+2. Terminalde yazan yerel adresi açın. Harita filtrelerinde **Tüm konumlara git** ve ardından **OSM sokak adayları · 25 m** seçeneğini kullanın. Filtre seçilen grubun konumlarına yaklaşır. Tüm konumlara git filtreyi sıfırlar.
+3. **Konumsuz özeti indir** ile tüm arşivin sayılarını alın. `RobotReady-sokak-kapsami.json` içinde nokta, dosya adı, klasör yolu ve görüntü bulunmaz. Filtre, pembe noktaları etkiler. Yakın çekim incelemesi çevredeki tüm çekimleri, pilot özeti tüm arşivi kullanır.
+
+| Grup | Yorum |
+| --- | --- |
+| Tek aday | 25 m içinde bir OSM yol kimliği bulundu. Otomatik atama yapılmaz. |
+| Birden fazla aday | Kavşak, paralel yollar veya aynı sokağın farklı OSM parçaları olabilir. |
+| Aday yok | Taranan katmanda yakın ana veya yerel yol çizgisi bulunamadı. Gerçekte yol bulunabilir. |
+| Eksik harita | Arama alanındaki en az bir hücre eksik, bozuk veya işlem sınırını aşıyor. |
+
+Sayılar farklı koordinatlara aittir. Aynı konumdaki dosyalar bir kez sayılır. Her grubun pilot dikdörtgenlerinin dışında kalan sayısı ayrıca verilir. 25 m sabit arama yarıçapıdır. GPS hatasını veya kaldırımın yerini ölçmez. Kamera yönü ve sokak tarafı bilinmiyor. Kaldırım, geçiş puanı veya rota üretilmez.
+
+Kaynak kurulumunda `web/dist/assets/atlas/streets/index.json` ve ilgili bölgesel dosyalar gerekir. Bunlar yoksa `Arsiv-Baslat.cmd` ile konumları görebilirsiniz. Sokak kapsamı için backend dizininden eşdeğer komut aşağıdadır.
+
+```sh
+python -m robotready.coverage --source "/path/to/panoramas" --filename-order lat-lon --watch 0 --streets
+```
+
+Fotoğraflar açılmaz ve AI çalışmaz. Konum dizini geçicidir. Taşıma sonrası yeni klasörü seçin. Özel oturumu tünelle paylaşmayın. Çevrimiçi harita katmanını kapalı tutun.
+
 ### Panorama denemesi
 
 1. Kurulu Python ortamınızla tam **RobotReady-Studio** paketini kullanın. Önceki sunucuyu kendi penceresinde Ctrl+C ile kapatın. Yeni klasörde **Panorama-Dene.cmd** dosyasını çift tıklayın. Linux/macOS üzerinde derlenmiş Studio’nun backend dizininden Tk desteği bulunan Python ile `python -m robotready.panorama_trial` çalışır.

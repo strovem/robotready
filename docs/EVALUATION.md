@@ -60,3 +60,21 @@ From the repository root with the backend environment active, run `python script
 The neighbor average uses the first 100 IDs and 35 metres. RSS includes the Python process and excludes system filesystem cache. Watch mode may hold two temporary indexes during a rebuild. Full-area grouping cost increases with visible positions. Test real directory traversal and drive latency on the target device before choosing the refresh interval.
 
 Run `pytest -q tests/test_coverage.py` from backend for privacy, invalid names, clipping, dense results, repeated coordinates, version checks, drive loss and retry. After building web, run `python web/tests/coverage_browser.py` from the root with Playwright and Chromium. Set BACKEND_PYTHON and CHROMIUM to override executable paths. The browser test used empty synthetic files at widths 1440 and 390. It checks counts, clicking rendered map pins, list navigation, radius changes, selecting another candidate and hiding the layer. It does not exercise a native Windows folder picker.
+
+### Filename street audit
+
+From the project root with backend dependencies and the offline regional layer installed, run the following commands.
+
+```sh
+python scripts/benchmark_inventory.py --count 41527 --streets web/dist/assets/atlas/streets
+python scripts/benchmark_inventory.py --count 179686 --streets web/dist/assets/atlas/streets
+```
+
+One Linux run with Python 3.12 and the OSM pack from source SHA-256 `c8748ee0b492a1f57f7726f4fd572b9b12a9c1a790ce16dff5c68490b7fdd644`. Generated regular grids of unique names near Eskişehir, no images and no filesystem walk of an archive.
+
+| Synthetic names | Inventory + audit | Overview query | Peak process RSS | Reference group checks |
+| ---: | ---: | ---: | ---: | ---: |
+| 41,527 | 2.318 s | 40.63 ms | 58,856 KiB | 100/100 |
+| 179,686 | 10.001 s | 212.34 ms | 67,360 KiB | 100/100 |
+
+RSS includes reference checks. Timings exclude browser rendering. Each run compares a deterministic sample with the existing camera lookup. Both paths use the same street source and distance function. Agreement checks the implementation only. Ground truth, physical accessibility, archive distribution, and Windows HDD throughput were not measured. Browser smoke tests in `web/tests/coverage_browser.py` exercise the additional filter and summary download when the offline pack is present.

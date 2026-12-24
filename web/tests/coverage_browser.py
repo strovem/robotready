@@ -1,4 +1,5 @@
 """Filename-only inventory smoke test, using empty synthetic files outside the repository."""
+import json
 import os
 from pathlib import Path
 import re
@@ -13,13 +14,13 @@ from playwright.sync_api import sync_playwright, expect
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def check(root):
+def check(root, streets=False):
     for name in ("39.800000_30.530000.jpg", "39.800000_30.530200.jpg",
                  "39.800000_30.530200_copy.png", "unknown.JPG", "partial.jpg.part"):
         (root / name).touch()
     server = subprocess.Popen([
         os.getenv("BACKEND_PYTHON", sys.executable), "-m", "robotready.coverage",
-        "--source", str(root), "--filename-order", "lat-lon"],
+        "--source", str(root), "--filename-order", "lat-lon", *(["--streets"] if streets else [])],
         cwd=ROOT / "backend", stdout=subprocess.PIPE, text=True,
         env=dict(os.environ, ROBOTREADY_PUBLIC_DEMO="0"))
     try:
@@ -85,7 +86,29 @@ def check(root):
                 assert response.value.ok
                 if w < 760:
                     page.click("#show")
+                if streets:
+                    options = page.locator("#street-filter option:enabled")
+                    expect(options.first).to_have_text("Tümü · 2")
+                    key = options.nth(1).get_attribute("value")
+                    with page.expect_response(lambda r: "street=" + key in r.url) as filtered:
+                        page.select_option("#street-filter", key)
+                    assert filtered.value.ok
+                    assert all(p["street"] == key for p in filtered.value.json()["points"])
+                    if w < 760:
+                        page.click("#show")
+                    expect(page.locator("#street-summary")).to_contain_text("görünür")
+                    with page.expect_download() as event:
+                        page.click("#street-export")
+                    data = json.loads(event.value.path().read_text())
+                    assert data["schema"] == "street-coverage-v1" and data["locations"] == 2
+                    assert not data["pixels_read"] and not data["routing_evidence"]
+                    assert sum(row["count"] for row in data["groups"].values()) == 2
+                    assert all(set(row) == {"count", "outside"} for row in data["groups"].values())
+                    assert "39.8" not in str(data) and "30.53" not in str(data)
+                else:
+                    expect(page.locator("#street-audit")).to_be_hidden()
                 page.uncheck("#inventory-on")
+                expect(page.locator("#street-audit")).to_be_hidden()
                 expect(page.locator("#pilot-coverage")).to_be_hidden()
                 expect(page.locator("#inventory-list")).to_be_hidden()
                 assert not errors, errors
@@ -100,3 +123,5 @@ def check(root):
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as tmp:
         check(Path(tmp))
+        if (ROOT / "web/dist/assets/atlas/streets/index.json").is_file():
+            check(Path(tmp), streets=True)

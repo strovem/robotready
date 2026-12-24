@@ -202,3 +202,5 @@ Check off only when acceptance tests have actually run. If a gate cannot pass, m
 - **2026-12-24 · feat(review): guide a small street audit and export aggregate agreement metrics** Check the exported summary after a small mix of single and multiple street candidates. Assess omissions before larger runs.
 
 - **2026-12-24 · feat(review): revisit missing street choices without replacing sidewalk judgments** Check the updated aggregate report only if reviewers can identify streets. Keep unidentifiable cases unassigned and assess whether additional context is needed before expanding the sample.
+
+- **2026-12-24 · feat(coverage): audit offline street candidates across a filename-only archive** Next, use coverage strata to propose a bounded, geographically distributed evaluation sample without requiring additional manual votes or starting bulk inference.

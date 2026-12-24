@@ -19,7 +19,15 @@ def read(path, limit):
 
 
 def runs(path):
-    for key, level, name, points in read(path, 8_000_000):
+    rows = read(path, 8_000_000)
+    if not isinstance(rows, list) or not rows:
+        raise ValueError("Invalid street cell")
+    for row in rows:
+        if not isinstance(row, list) or len(row) != 4:
+            raise ValueError("Invalid street entry")
+        key, level, name, points = row
+        if type(level) is not int or level not in range(5) or not isinstance(points, list):
+            raise ValueError("Invalid street entry")
         # Detail cells mix footways, steps, tracks and service roads. Never guess which.
         if level not in (0, 1):
             continue

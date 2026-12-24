@@ -37,6 +37,7 @@ def verify(archive: Path, *, snapshot=False):
         env = dict(os.environ, ROBOTREADY_PUBLIC_DEMO="0", ROBOTREADY_DB_PATH=":memory:",
                    ROBOTREADY_MODEL_DIR=str(path/"no-weights"), PYTHONPATH="")
         command = [sys.executable, "-m", "robotready.local"]
+        check_streets = snapshot and (root / "web/dist/assets/atlas/streets/index.json").is_file()
         if snapshot:
             for name in ("Arsiv-Baslat.cmd", "backend/robotready/lake/coverage.py"):
                 if not (root / name).is_file():
@@ -47,6 +48,10 @@ def verify(archive: Path, *, snapshot=False):
             (source / "invalid.jpg").touch()
             command = [sys.executable, "-m", "robotready.coverage", "--source", str(source),
                        "--filename-order", "lat-lon", "--watch", "0"]
+            if check_streets:
+                if "--streets" not in (root / "Arsiv-Sokak.cmd").read_text():
+                    raise ValueError("Missing street audit launcher")
+                command.append("--streets")
         with socket.socket() as blocker, (path/"startup.log").open("wb") as log:
             try:
                 blocker.bind(("127.0.0.1", 8765))
@@ -118,6 +123,13 @@ def verify(archive: Path, *, snapshot=False):
                     if (state["interval"] != 0 or state["pixels_read"] or state["unique"] != 1
                             or state["counts"]["images"] != 2 or state["counts"]["accepted"] != 1):
                         raise ValueError("Unexpected archive inventory")
+                    if check_streets:
+                        groups = state["streets"]["groups"]
+                        if (sum(g["count"] for g in groups.values()) != 1
+                                or state["streets"]["routing_evidence"]
+                                or state["points"][0]["street"] not in groups
+                                or b"street-filter" not in get("")):
+                            raise ValueError("Unexpected street audit")
                 print("Validated", command[2], revision, "on fallback port", match[1])
             finally:
                 process.terminate()

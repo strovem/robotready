@@ -38,6 +38,13 @@
 <label class="legend"><i style="background:#bd3488"></i>Dosya konumları<input type="checkbox" id="inventory-on"></label>
 <button class="link" id="inventory-fit">Tüm konumlara git</button>
 <small id="inventory-stats" role="status"></small>
+<div id="street-audit" hidden>
+<label for="street-filter">OSM sokak adayları · 25 m</label>
+<select id="street-filter"></select>
+<small id="street-summary" role="status"></small>
+<button class="link" id="street-export">Konumsuz özeti indir (.json)</button>
+<small>Tek aday da eşleşme sayılmaz. Bu filtre sadece pembe konumları süzer. Kaldırım ve geçiş durumu bilinmiyor.</small>
+</div>
 <details id="pilot-coverage" hidden>
 <summary>Pilot kapsamı</summary>
 <small id="pilot-totals"></small>

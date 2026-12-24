@@ -151,3 +151,5 @@ This file tracks runtime, tooling, network, or test issues encountered during au
 - **2026-12-24 · feat(review): guide a small street audit and export aggregate agreement metrics** No independent ground truth or measured local agreement. The queue is purposive and views can overlap. An empty comparison has a null ratio. Native Windows prompts not validated here.
 
 - **2026-12-24 · feat(review): revisit missing street choices without replacing sidewalk judgments** The exported summary contains no camera identifiers. Follow-up links require the original local trial. Agreement with limited manual notes is not independent model validation. Native Windows dialogs not exercised here.
+
+- **2026-12-24 · feat(coverage): audit offline street candidates across a filename-only archive** Unavailable or malformed detail cells take priority over partial results. Synthetic tests establish parity only. No access to the Windows archive or physical ground truth. Street proximity cannot identify a sidewalk or a robot route.

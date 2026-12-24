@@ -12,7 +12,7 @@ from .filenames import ORDERS, parse
 from .inventory import EXTENSIONS, files
 
 
-def pilot_coverage(db, packs):
+def pilot_coverage(db, packs, street_groups=None):
     """Count distinct camera coordinates inside inclusive rectangles, never route matches."""
     db.execute("CREATE TEMP TABLE hits(id INTEGER PRIMARY KEY, n INTEGER)")
     regions = []
@@ -28,6 +28,12 @@ def pilot_coverage(db, packs):
         FROM points LEFT JOIN hits USING(id) WHERE hits.id IS NULL GROUP BY 1,2""")
     outside = db.execute("SELECT coalesce(sum(amount),0) FROM gaps").fetchone()[0]
     row = db.execute("SELECT x,y,amount FROM gaps ORDER BY amount DESC,x,y LIMIT 1").fetchone()
+    if street_groups is not None:
+        for group in street_groups.values():
+            group["outside"] = 0
+        for key, amount in db.execute("""SELECT street,count(*) FROM points
+                LEFT JOIN hits USING(id) WHERE hits.id IS NULL GROUP BY street"""):
+            street_groups[key]["outside"] = amount
     db.executescript("DROP TABLE gaps; DROP TABLE hits;")
     target = None
     if row:
@@ -36,7 +42,7 @@ def pilot_coverage(db, packs):
     return dict(inside=inside, outside=outside, overlap=overlap, regions=regions, target=target)
 
 
-def build(paths, order, stop=None):
+def build(paths, order, stop=None, *, streets=None):
     if order not in ORDERS:
         raise ValueError("Explicit axis order required")
     # Empty SQLite filename creates a private temporary database removed on close.
@@ -46,7 +52,7 @@ def build(paths, order, stop=None):
         db.executescript("""
             PRAGMA cache_size=-8192;
             PRAGMA temp_store=FILE;
-            CREATE TABLE points(id INTEGER PRIMARY KEY, lon REAL, lat REAL, copies INTEGER,
+            CREATE TABLE points(id INTEGER PRIMARY KEY, lon REAL, lat REAL, copies INTEGER, street TEXT,
                                 UNIQUE(lon,lat));
             CREATE VIRTUAL TABLE spatial USING rtree(id,w,e,s,n);
         """)
@@ -71,9 +77,13 @@ def build(paths, order, stop=None):
             db.execute("INSERT INTO spatial SELECT id,lon,lon,lat,lat FROM points")
         unique, *bounds = db.execute("SELECT count(*),min(lon),min(lat),max(lon),max(lat) FROM points").fetchone()
         from robotready.providers.geo.atlas import catalog
-        pilots = pilot_coverage(db, catalog())
+        extra = {}
+        if streets is not None:
+            from .street_audit import audit
+            extra["streets"] = audit(db, streets, stop)
+        pilots = pilot_coverage(db, catalog(), extra.get("streets", {}).get("groups"))
         db.execute("PRAGMA query_only=ON")
-        return db, dict(pilots=pilots, counts=dict(counts), unique=unique, repeated=counts["accepted"]-unique,
+        return db, dict(**extra, pilots=pilots, counts=dict(counts), unique=unique, repeated=counts["accepted"]-unique,
                         bounds=bounds if unique else None, order=order, pixels_read=False,
                         scanned_at=datetime.now(timezone.utc).isoformat())
     except BaseException:
@@ -87,18 +97,20 @@ WINDOW = """ FROM spatial r CROSS JOIN points p ON p.id=r.id
     AND p.lon BETWEEN :w AND :e AND p.lat BETWEEN :s AND :n"""
 
 
-def viewport(db, west, south, east, north):
-    params = dict(w=west, s=south, e=east, n=north)
-    rows = db.execute("SELECT p.id,p.lon,p.lat,p.copies" + WINDOW + " LIMIT 401", params).fetchall()
+def viewport(db, west, south, east, north, street="all"):
+    params = dict(w=west, s=south, e=east, n=north, street=street)
+    window = WINDOW if street == "all" else WINDOW + " AND p.street=:street"
+    rows = db.execute("SELECT p.id,p.lon,p.lat,p.copies,p.street" + window + " LIMIT 401", params).fetchall()
     if len(rows) <= 400:
-        return [dict(id=i, lon=x, lat=y, files=count, locations=1) for i,x,y,count in rows]
+        return [dict(id=i, lon=x, lat=y, files=count, locations=1,
+                     **({"street": kind} if kind else {})) for i,x,y,count,kind in rows]
     # At most 17 x 13 cells including exact east and north boundary points.
     rows = db.execute("""SELECT min(p.id),avg(lon),avg(lat),sum(copies),count(*),
-        min(lon), min(lat), max(lon), max(lat)""" + WINDOW + """
+        min(lon), min(lat), max(lon), max(lat),min(street)""" + window + """
         GROUP BY CAST(16*(lon-:w)/(:e-:w) AS INTEGER),CAST(12*(lat-:s)/(:n-:s) AS INTEGER)""", params)
     return [dict(id=i if size == 1 else None, lon=x, lat=y, files=count, locations=size,
-                 **({"bounds": bounds} if size > 1 else {}))
-            for i,x,y,count,size,*bounds in rows]
+                 **({"bounds": bounds} if size > 1 else {"street": kind} if kind else {}))
+            for i,x,y,count,size,*bounds,kind in rows]
 
 
 def neighbors(db, point, radius):
@@ -127,13 +139,14 @@ def neighbors(db, point, radius):
 
 class Inventory:
     """Only publish completed snapshots. Readers never see a partially rebuilt index."""
-    def __init__(self, root, order, interval):
+    def __init__(self, root, order, interval, *, streets=None):
+        self.streets = streets
         self.root, self.order, self.interval = root, order, interval
         self.lock, self.stop = Lock(), Event()
         self.version, self.failed, self.db = secrets.randbits(40), False, None
 
     def refresh(self):
-        db, info = build(files(self.root), self.order, self.stop)
+        db, info = build(files(self.root), self.order, self.stop, streets=self.streets)
         with self.lock:
             if self.db is not None:
                 self.db.close()
