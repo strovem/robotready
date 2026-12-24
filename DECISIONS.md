@@ -170,3 +170,5 @@ This file records autonomous architectural, data-governance, and implementation 
 - **2026-12-23 · feat(panorama): add opt-in CPU SegFormer surface overlays for five local samples** Use a separate CPU-only surface pipeline, with independent permission, explicit license and optional model download. Keep vision cues out of routing.
 
 - **2026-12-23 · feat(panorama): benchmark 100 local cameras with five-sample reuse and resume** Separate 100-sample lake with bounded selection. Reuse validated prior exact results and regenerate geographic association only. Report timing, location counts and process resources.
+
+- **2026-12-24 · feat(map): inspect offline street candidates from saved panorama trials** Read the existing trial and OSM display cells locally. Keep street candidates in memory, separate from pedestrian assignments, model evidence and routes. No re-inference.

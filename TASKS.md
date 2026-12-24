@@ -194,3 +194,5 @@ Check off only when acceptance tests have actually run. If a gate cannot pass, m
 - **2026-12-23 · feat(panorama): add opt-in CPU SegFormer surface overlays for five local samples** Compare sidewalk predictions with the original views on the five authorized local samples before increasing the trial size.
 
 - **2026-12-23 · feat(panorama): benchmark 100 local cameras with five-sample reuse and resume** Check the local 100-camera report and review unmatched sites before any larger run.
+
+- **2026-12-24 · feat(map): inspect offline street candidates from saved panorama trials** Compare street candidate counts for the local sample and manually check parallel ways and intersections before scaling.

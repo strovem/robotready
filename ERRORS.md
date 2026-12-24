@@ -143,3 +143,5 @@ This file tracks runtime, tooling, network, or test issues encountered during au
 - **2026-12-23 · feat(panorama): add opt-in CPU SegFormer surface overlays for five local samples** User-supplied panoramas and native Windows prompts not tested locally. No accuracy claim. Research-only SegFormer weights excluded from the ZIP.
 
 - **2026-12-23 · feat(panorama): benchmark 100 local cameras with five-sample reuse and resume** No local user data or native Windows prompts tested. Unmatched cameras do not prove absence of sidewalks. Full source selection and validation reruns on resume.
+
+- **2026-12-24 · feat(map): inspect offline street candidates from saved panorama trials** A missing pedestrian candidate can reflect limited map coverage. Five supplied coordinates had multiple display ways within 25 m. No confirmed matches or Windows shell validation.

@@ -125,6 +125,8 @@ map.attributionControl
     '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · ODbL | Natural Earth | Leaflet',
   );
 L.control.scale({ imperial: false }).addTo(map);
+const streetRenderer = L.svg();
+const streetPreview = L.layerGroup().addTo(map);
 const network = L.layerGroup().addTo(map),
   highlights = L.layerGroup().addTo(map),
   markers = L.layerGroup().addTo(map),
@@ -191,6 +193,7 @@ function focus(pt: XY, z: number) {
   });
 }
 function open(kind: string, title: string) {
+  streetPreview.clearLayers();
   inspection++;
   if (panel === "ai") {
     invalidatePhoto();
@@ -1538,12 +1541,12 @@ async function init() {
   }
 }
 
-type Camera = { id: number; lat: number; lon: number; status: string };
+type Camera = { street_count?: number | null; id: number; lat: number; lon: number; status: string };
 const reviewLabels: Record<string, string> = {
   panorama: "360° çekim birden çok yolu kapsayabilir. Tek bir kesime otomatik bağlanmaz.",
   missing_position: "Konum bilgisi eksik.",
   outside_pack: "Kamera seçili bölgenin dışında.",
-  no_nearby_edge: "Arama alanında yaya kesimi yok.",
+  no_nearby_edge: "Pilot ağda yakın bir yaya kesimi bulunamadı.",
   missing_accuracy: "GPS hata payı bilinmiyor.",
   low_accuracy: "GPS hata payı 10 metreyi aşıyor.",
   too_far: "En yakın kesim, konum hata payının 2 metreden fazla dışında.",
@@ -1556,7 +1559,44 @@ const reviewLabels: Record<string, string> = {
   centerline: "Yol çizgisi ayrı bir yaya güzergâhı göstermiyor.",
   side_conflict: "Kaldırım tarafı ile görüntü kaydı uyuşmuyor.",
 };
+type StreetContext = {
+  radius_m: number; count: number; incomplete: boolean;
+  candidates: {way: string; name: string; distance_m: number; line: XY[]}[];
+};
+function showStreets(out: HTMLElement, streets: StreetContext, camera: XY) {
+  const section = add(out, "section", "");
+  section.id = "street-context";
+  add(section, "h3", "OSM sokak adayları · " + streets.radius_m + " m");
+  if (streets.incomplete) add(section, "p", "Harita hücresi eksik. Aday listesi eksik olabilir.");
+  if (!streets.count && !streets.incomplete)
+    add(section, "p", "Bu mesafede ana veya yerel sokak çizgisi bulunamadı.");
+  if (!streets.count) return;
+  add(section, "small", "Kameradan çizgiye yaklaşık uzaklık. Seçim yalnızca haritada gösterir. Kaldırım tarafı bilinmiyor.");
+  if (streets.count > streets.candidates.length)
+    add(section, "small", streets.count + " çizgiden en yakın " + streets.candidates.length + " tanesi gösteriliyor.");
+  for (const street of streets.candidates) {
+    const button = add(section, "button", (street.name || "Adsız yol") + " · " +
+      street.distance_m.toLocaleString("tr-TR") + " m · #" + street.way);
+    button.setAttribute("aria-pressed", "false");
+    button.onclick = () => {
+      streetPreview.clearLayers();
+      const active = button.getAttribute("aria-pressed") === "true";
+      section.querySelectorAll("button").forEach(b => {
+        b.setAttribute("aria-pressed", "false");
+        b.style.borderColor = "";
+      });
+      if (active) return;
+      button.setAttribute("aria-pressed", "true");
+      button.style.borderColor = "#8539bf";
+      frameRoute([camera, camera]);
+      L.polyline(street.line, {color: "#8539bf", dashArray: "8 6", weight: 6, interactive: false,
+        renderer: streetRenderer, className: "street-context-line"}).addTo(streetPreview);
+      L.circleMarker(camera, {radius: 10, color: "#8539bf", fill: false, interactive: false}).addTo(streetPreview);
+    };
+  }
+}
 type View = {
+  streets?: StreetContext;
   sidewalk_cues: {yaw: number | null; model_id?: string; fraction?: number; confidence?: number | null;
     review: "visible" | "not_visible" | "uncertain" | null; reviewed_at?: string}[];
   layers: string[];
@@ -1567,7 +1607,7 @@ type View = {
   segment: string | null;
   preview: string | null;
   candidates: {segment_id: string; distance_m: number}[];
-  pose: {captured: string | null; accuracy_m: number | null};
+  pose: {lat: number; lon: number; captured: string | null; accuracy_m: number | null};
   models: {id: string; note: string; inferred_at?: string}[];
   obstacles: string[];
   surfaces: string[];
@@ -1628,7 +1668,8 @@ async function cameraView(id: number, yaw?: number, overlay?: string) {
       img.style.maxWidth = "100%";
       img.src = "data:image/jpeg;base64," + view.preview;
     }
-    add(out, "p", association(view.status) + " · Kamera konumu geçiş kanıtı değildir.");
+    add(out, "p", (view.streets ? "Pilot yaya ağı · " : "") + association(view.status) + " · Kamera konumu geçiş kanıtı değildir.");
+    if (view.streets) showStreets(out, view.streets, [view.pose.lat, view.pose.lon]);
     const cues = view.sidewalk_cues?.filter(c => yaw == null || c.yaw === yaw) ?? [];
     if (cues.length) {
       const section = add(out, "section", "");
@@ -1745,9 +1786,12 @@ async function loadCameras() {
     $("lake-list").hidden = !data.points.length;
     $("lake-list").onclick = () => {
       open("lake", sidewalk ? "Kaldırım ipuçları" : "Görünür kamera noktaları");
-      for (const p of data.points)
-        add($("report"), "button", "#" + p.id + " · " + association(p.status)).onclick =
-          () => void cameraView(p.id);
+      for (const p of data.points) {
+        const info = p.street_count === undefined ? association(p.status) :
+          "Yaya ağı · " + association(p.status) + " · " +
+          (p.street_count === null ? "Eksik harita" : p.street_count + " sokak çizgisi");
+        add($("report"), "button", "#" + p.id + " · " + info).onclick = () => void cameraView(p.id);
+      }
     };
   } catch {
     if (version === cameraVersion) $("lake-info").textContent = "Yerel arşiv bu bölge için kullanılamıyor.";

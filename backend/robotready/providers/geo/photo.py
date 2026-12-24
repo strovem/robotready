@@ -3,7 +3,7 @@ from math import cos, hypot, radians, degrees
 from .geometry import EARTH_RADIUS_M, validate_wgs84_lon_lat
 
 
-def nearby(index, lon: float, lat: float, radius: float = 25):
+def local_search(lon: float, lat: float, radius: float):
     lon, lat = validate_wgs84_lon_lat(lon, lat)
     if not 1 <= radius <= 100 or not 35 <= lat <= 43 or not 25 <= lon <= 46:
         raise ValueError("Expected a Türkiye pilot location and 1–100 m search radius")
@@ -24,8 +24,13 @@ def nearby(index, lon: float, lat: float, radius: float = 25):
         t = min(1, max(0, -(x*u + y*v)/length2)) if length2 else 0
         return hypot(x+t*u, y+t*v)
 
+    return (lon-dx, lat-dy, lon+dx, lat+dy), distance
+
+
+def nearby(index, lon: float, lat: float, radius: float = 25):
+    bounds, distance = local_search(lon, lat, radius)
     hits = []
-    for seg in index.select(lon-dx, lat-dy, lon+dx, lat+dy, 5000):
+    for seg in index.select(*bounds, 5000):
         coords = seg.geometry.coordinates
         d = min(distance(a, b) for a, b in zip(coords, coords[1:]))
         if d <= radius:

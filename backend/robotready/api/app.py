@@ -226,7 +226,7 @@ WEB_DIST = Path(__file__).resolve().parents[3] / "web" / "dist"
 def create_app(
     vision_provider: VisionProvider | None = None,
     store: RobotReadySQLiteStore | None = None,
-    *, inventory=None, panorama_trial: bool = False, surface_trial: bool = False,
+    *, inventory=None, panorama_trial: bool = False, surface_trial: bool = False, street_context=None,
 ) -> FastAPI:
     """Construct the RobotReady FastAPI application."""
     real_vision: VisionProvider = (
@@ -274,7 +274,7 @@ def create_app(
     local_layer = bool(not public and os.getenv("ROBOTREADY_LAKE") and os.getenv("ROBOTREADY_LOCAL_PREVIEW") == "1")
     if local_layer:
         from .lake import register
-        register(app, Path(os.environ["ROBOTREADY_LAKE"]).resolve(), lambda key: _get_profile_or_404(key))
+        register(app, Path(os.environ["ROBOTREADY_LAKE"]).resolve(), lambda key: _get_profile_or_404(key), street_context)
     builtins = load_available_datasets()
 
     builtin_catalog = {key: DatasetSummary.from_dataset(ds) for key, ds in builtins.items()}

@@ -25,7 +25,7 @@ def guard(request):
         raise HTTPException(404)
 
 
-def register(app, home: Path, get_profile):
+def register(app, home: Path, get_profile, street_context=None):
     @app.get("/v1/lake")
     def read(request: Request, region: str, segment: str | None = None, image: int | None = None,
              layer: Literal["cameras", "sidewalks"] = "cameras",
@@ -87,7 +87,8 @@ def register(app, home: Path, get_profile):
                     candidates = json.loads(row["candidates"])
                     pose = Pose.model_validate_json(row["pose"])
                     flags = reasons(pose, candidates, atlas.catalog()[region]["bbox"], bool(angles))
-                    return dict(id=image, sidewalk_cues=sidewalks.details(db, image, sha),
+                    context = (street_context or {}).get((image, row["pose"]))
+                    return dict(id=image, **({"streets": context} if context else {}), sidewalk_cues=sidewalks.details(db, image, sha),
                                 layers=layers, advisory=advisory, angles=angles, yaw=yaw,
                                 preview=preview, status=row["status"], segment=row["segment"],
                                 candidates=candidates, pose=pose.model_dump(mode="json"), review_reasons=flags,
@@ -122,7 +123,11 @@ def register(app, home: Path, get_profile):
                 points = []
                 for row in rows[:100]:
                     pose = json.loads(row["pose"])
-                    points.append(dict(id=row["id"], lat=pose["lat"], lon=pose["lon"], status=row["status"]))
+                    point = dict(id=row["id"], lat=pose["lat"], lon=pose["lon"], status=row["status"])
+                    context = (street_context or {}).get((row["id"], row["pose"]))
+                    if context:
+                        point["street_count"] = None if context["incomplete"] else context["count"]
+                    points.append(point)
                 result = dict(points=points, truncated=len(rows)>100)
                 if layer == "sidewalks":
                     result.update(needs_backfill=incomplete, routing_evidence=False, manual_only=pipeline["mode"] not in ("research", "surface"))

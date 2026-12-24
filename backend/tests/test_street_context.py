@@ -1,0 +1,91 @@
+"""OSM street hints remain independent from saved camera and walking decisions."""
+import json
+import sqlite3
+
+import pytest
+from fastapi.testclient import TestClient
+
+from robotready import panorama_streets as streets
+from robotready.api.app import create_app
+from robotready.lake.inventory import Rights
+from robotready.lake.pose import Pose
+from robotready.lake.store import setup, writer
+from robotready.lake.street_context import lookup
+
+
+def pack(folder):
+    folder.mkdir()
+    cells = ["20-609-795", "20-610-795"]
+    (folder / "index.json").write_text(json.dumps(dict(version=1, cells=cells)))
+    lines = [
+        ["1-0", 0, "A", [[39.781, 30.499], [39.781, 30.501]]],
+        ["1-1", 0, "A", [[39.781, 30.501], [39.7811, 30.501]]],
+        ["2-0", 1, "B", [[39.7811, 30.499], [39.7811, 30.501]]],
+        ["3-0", 2, "", [[39.781, 30.499], [39.781, 30.501]]],
+        ["4-0", 3, "water", [[39.781, 30.499], [39.781, 30.501]]],
+        ["5-0", 1, "far", [[39.7813, 30.499], [39.7813, 30.501]]],
+    ]
+    for key in cells:
+        (folder / (key + ".json")).write_text(json.dumps(lines))
+    return folder
+
+
+def test_cell_boundary_and_parallel_ways(tmp_path):
+    folder = pack(tmp_path / "atlas")
+    pose = Pose(lat=39.781, lon=30.5).model_dump_json()
+    result = lookup(folder, {1: pose})[(1, pose)]
+    assert not result["assigned"] and not result["routing_evidence"] and not result["incomplete"]
+    assert [(c["way"], c["distance_m"]) for c in result["candidates"]] == [("1", 0), ("2", 11.1)]
+    (folder / "20-609-795.json").unlink()
+    assert lookup(folder, {1: pose})[(1, pose)]["incomplete"]
+    (folder / "20-610-795.json").write_text("invalid")
+    result = lookup(folder, {1: pose})[(1, pose)]
+    assert result["incomplete"] and result["count"] == 0
+
+
+def test_private_reopen_without_originals(tmp_path, monkeypatch):
+    monkeypatch.setenv("ROBOTREADY_PUBLIC_DEMO", "0")
+    monkeypatch.setenv("ROBOTREADY_ALLOW_RESEARCH", "1")
+    root = tmp_path / "photos"
+    root.mkdir()
+    rights = Rights(source_root=str(root), source="synthetic", authorization="fixture",
+                    license="test", local_processing=True, previews=True, inference=True)
+    name = "camera.jpg"
+    folder = tmp_path / "surface-100-v1" / streets.trial_key(rights, [name])
+    metadata, home = folder / "metadata", folder / "results"
+    setup(root, home)
+    metadata.mkdir()
+    record = metadata / "rights.json"
+    record.write_text(rights.model_dump_json())
+    cfg = streets.configuration(root, streets.REGION, "surface", metadata, panorama=True,
+                                filename_order="lat-lon", overlays=True)
+    pose = Pose(lat=39.781, lon=30.5).model_dump_json()
+    with writer(home, cfg) as db, db:
+        db.execute("INSERT INTO images(id,path,sha,metadata,pose,state) VALUES(1,?,'ab','{}',?,'done')", (name, pose))
+        db.execute("INSERT INTO matches(image,status,candidates) VALUES(1,'unmatched','[]')")
+        db.execute("INSERT INTO results(sha,observation) VALUES('ab',?)",
+                   (json.dumps(dict(models=[], surfaces=[], obstacles=[])),))
+        db.execute("INSERT INTO locations VALUES(1,30.5,30.5,39.781,39.781)")
+    root.rmdir()
+    assert streets.sessions(tmp_path) == [folder]
+    cells = pack(tmp_path / "atlas")
+    ctx = streets.review(folder, cells)
+    monkeypatch.setenv("ROBOTREADY_LAKE", str(home))
+    monkeypatch.setenv("ROBOTREADY_LOCAL_PREVIEW", "1")
+    with TestClient(create_app(street_context=ctx), base_url="http://127.0.0.1", client=("127.0.0.1", 88)) as c:
+        url = "/v1/lake?region=" + streets.REGION
+        assert c.get(url).status_code == 404
+        c.headers.update({"X-RobotReady-Local": "1"})
+        assert c.get(url).json()["points"][0]["street_count"] == 2
+        detail = c.get(url + "&image=1").json()
+        assert detail["streets"]["count"] == 2 and detail["status"] == "unmatched"
+        assert not detail["candidates"] and not detail["segment"] and not detail["routing_evidence"]
+        record.write_text(rights.model_copy(update={"previews": False}).model_dump_json())
+        assert c.get(url).status_code == 409
+    with pytest.raises(ValueError):
+        streets.review(folder, cells)
+    monkeypatch.setenv("ROBOTREADY_PUBLIC_DEMO", "1")
+    with pytest.raises(PermissionError):
+        streets.review(folder, cells)
+    with sqlite3.connect(home / "index.sqlite") as db:
+        assert db.execute("SELECT status,segment FROM matches").fetchone() == ("unmatched", None)

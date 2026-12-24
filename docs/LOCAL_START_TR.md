@@ -218,3 +218,20 @@ Diğer platformlarda CPU modelini kurmak için araştırma koşullarını kontro
 - Yakında yol adayı yok sayısı yüklü yaya ağındaki arama yarıçapına göredir. GPS hassasiyeti bilinmiyorsa yarıçap 25 metredir. Belirsiz eşleşmede en az bir aday vardır fakat kamera görüşü ve kaldırım tarafı doğrulanmamıştır. İki durumda da görüntüden otomatik geçiş kararı üretilmez.
 
 **Tekrarlanabilir kontrol** · Backend dizininde `REAL_VISION=1 pytest -q tests/test_panorama_trial.py` önbellek ve kesinti testlerini içerir. Proje kökünde `TEST_BENCHMARK=1 python web/tests/panorama_trial_browser.py` kurulu model ve Chromium ile 100 sentetik kamera kaydını test eder. Bu testte hız için altı farklı sentetik görüntü kullanılır. Model başarımı ölçülmez.
+
+### Kayıtlı panorama ve sokak adayları
+
+1. Önceki yerel sunucuyu Ctrl+C ile kapatın. Çevrimdışı Eskişehir sokaklarını içeren tam Studio ZIP'ini yeni klasöre çıkartın. Önceki yüzlük denemeyi çalıştıran Windows hesabını kullanın.
+2. **Panorama-Sokak.cmd** dosyasını açın. Birden fazla deneme varsa numarayla seçin. İzin ve ticari olmayan araştırma koşulları sürüyorsa E yazıp Enter'a basın. Kaynak klasörü seçilmez. Bu başlatıcı yeni görüntü işleyemez.
+3. Program `%LOCALAPPDATA%\RobotReady\Panorama5\surface-100-v1` içindeki sonuçları, izin kaydını ve ağ sürümünü kontrol eder. Orijinal görüntülerin içeriği yeniden doğrulanmaz. Ekrandaki sonuçlar önceki çalışmaya aittir. Kesilmiş bir denemede yalnızca tamamlanmış kameralar gösterilir.
+4. CMD'deki yeni yerel adresi açın. Bir mavi kamera noktasını veya görünür kamera listesinden bir kaydı seçin. Görüntünün altında **OSM sokak adayları** bölümünde bir çizgiye tıklayın. Harita kameraya yaklaşır ve seçimi mor kesikli çizgiyle gösterir. Tekrar tıklayınca vurgu kalkar. Kameralar ve önizlemeler özeldir. Adresi dışarı açmayın.
+5. Sonucu paylaşmak isterseniz yalnızca toplam sayaçları paylaşın. Özel görüntüleri, konumları, dosya adlarını veya izin belgesini paylaşmanız gerekmez.
+
+**Sayaçların anlamı**
+
+- Pilot yaya ağı sınırlı sayıda kesim içerir. Burada eşleşmeyen bir noktada çevrimdışı sokak çizgileri bulunabilir. Geçiş durumunu belirlemek için ayrıca yaya altyapısı bilgisi gerekir.
+- Sokak sayacı 25 metre içindeki farklı OSM yol kimliklerini sayar. Aynı isimde birden fazla parça çıkabilir. Listede en yakın beş parça gösterilir. Eksik harita hücresi olan kameralar ayrı sayılır. Tek aday bile otomatik bağlanmaz.
+- Son satır yaya adayı bulunmayan kameraların kaçında en az bir sokak adayı çıktığını söyler. Bu oran, eşleştirme doğruluğunu ölçmez. Kamera GPS hatası, çekim yönü ve kaldırım tarafı hâlâ belirsiz olabilir.
+- Çizgi seçimi yalnızca inceleme içindir. Fotoğraf gözlemini bir sokağa yazmaz. Puanlar, yaya eşleşmeleri ve rotalar aynen kalır. Kaynak koddan derlemede bölgesel hücre paketi yoksa tam Studio ZIP'ini kullanın.
+
+Test için bölgesel sokak paketi, yerel model ve Chromium ile proje kökünden `TEST_BENCHMARK=1 TEST_STREETS=1 python web/tests/panorama_trial_browser.py` çalıştırılabilir. Test 100 sentetik konumu hazırladıktan sonra orijinal klasörü yeniden adlandırır ve kayıtlı sonuçlardan sokak seçimini, açıları ve segmentasyon katmanını kontrol eder.

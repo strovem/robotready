@@ -26,7 +26,17 @@ surface = bench or os.getenv("TEST_SURFACE") == "1"
 rights = trial.Rights(source_root=str(root), source="synthetic", license="test",
                       authorization="generated chart", local_processing=True, previews=True, inference=surface)
 trial.choose = lambda **kwargs: (root, rights)
-trial.main(surface=surface, limit=100 if bench else 5)
+if os.getenv("TEST_STREETS") == "1":
+    import builtins, sys
+    from robotready import panorama_streets
+    base = root.parent / "RobotReady" / "Panorama5"
+    trial.prepare(root, base, rights, surface=True, limit=100)
+    root.rename(root.with_name("offline"))
+    trial.prepare = lambda *a, **kw: sys.exit("Unexpected rescan")
+    builtins.input = lambda _: "e"
+    panorama_streets.main()
+else:
+    trial.main(surface=surface, limit=100 if bench else 5)
 """
 
 
@@ -51,7 +61,17 @@ def exercise(tmp):
                 page.click("#lake-list")
                 buttons = page.locator("#report button")
                 expect(buttons).to_have_count(count)
-                buttons.first.click()
+                if os.getenv("TEST_STREETS") == "1":
+                    buttons.filter(has_text=re.compile(r"[1-9]\d* sokak çizgisi")).first.click()
+                    line = page.locator("#street-context button").first
+                    line.click()
+                    expect(line).to_have_attribute("aria-pressed", "true")
+                    expect(page.locator(".street-context-line")).to_have_count(1)
+                    expect(page.locator("#report")).to_contain_text("Pilot yaya ağı")
+                    line.click()
+                    expect(page.locator(".street-context-line")).to_have_count(0)
+                else:
+                    buttons.first.click()
                 expect(page.locator("#panorama-angle option")).to_have_count(7)
                 for i, yaw in enumerate((0, 60, 120, 180, 240, 300, 0, 300)):
                     page.get_by_text("← Önceki açı" if i == 7 else "Sonraki açı →").click()
