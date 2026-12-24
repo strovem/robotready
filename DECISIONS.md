@@ -172,3 +172,5 @@ This file records autonomous architectural, data-governance, and implementation 
 - **2026-12-23 · feat(panorama): benchmark 100 local cameras with five-sample reuse and resume** Separate 100-sample lake with bounded selection. Reuse validated prior exact results and regenerate geographic association only. Report timing, location counts and process resources.
 
 - **2026-12-24 · feat(map): inspect offline street candidates from saved panorama trials** Read the existing trial and OSM display cells locally. Keep street candidates in memory, separate from pedestrian assignments, model evidence and routes. No re-inference.
+
+- **2026-12-24 · feat(review): save private per-angle sidewalk notes and optional street sides** Explicit local note mode uses separate append-only SQLite storage per trial. A relative yaw never chooses a geographic street side. Keep unknowns and exclude annotations from automatic decisions.

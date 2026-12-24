@@ -56,7 +56,7 @@ def review(folder, streets):
     return context
 
 
-def main():
+def main(*, notes=False):
     if not research_allowed():
         raise SystemExit("Özel araştırma sonuçları bu ortamda kapalı.")
     base = (Path(os.getenv("LOCALAPPDATA") or Path.home()) / "RobotReady" / "Panorama5").resolve()
@@ -83,8 +83,14 @@ def main():
         raise SystemExit("Sonuç, izin kaydı veya çevrimdışı harita okunamadı. Tam ZIP ve kayıtlı deneme sürümünü kontrol edin.") from None
     os.environ.update(ROBOTREADY_LAKE=str(folder / "results"), ROBOTREADY_LOCAL_PREVIEW="1")
     print("Mavi kamera noktasını açın ve bir sokak adayını seçin. Adresi tünelle paylaşmayın.", flush=True)
-    serve(create_app(panorama_trial=True, surface_trial=True, street_context=context), access_log=False)
+    if notes:
+        print("İnceleme açık. Bir açı seçin. Yalnızca kaydettiğiniz notlar yerel inceleme geçmişine eklenir.")
+    serve(create_app(panorama_trial=True, surface_trial=True, street_context=context, street_notes=notes),
+          access_log=False)
 
 
 if __name__ == "__main__":
-    main()
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--notes", action="store_true", help="Enable private per-view street annotations")
+    main(notes=parser.parse_args().notes)

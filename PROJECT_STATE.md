@@ -271,3 +271,5 @@ Append dated entries with milestone, files changed, commands executed, outcomes,
 - **2026-12-23 · feat(panorama): benchmark 100 local cameras with five-sample reuse and resume** Real SegFormer synthetic run with 100 unique panoramas, 600 views, resumed after 8 cameras. Backend tests 255 passed. Chromium 1365/390 checked 100 pins with six distinct charts.
 
 - **2026-12-24 · feat(map): inspect offline street candidates from saved panorama trials** Windows user reported 100/100 cameras, 600 views, 88 with no nearby pedestrian candidate and 12 ambiguous. Saved street review tested with REAL_VISION=1 pytest -q (257 passed), npm typecheck and 5 web tests. Chromium 1365/390 reopened 100 synthetic positions with originals offline.
+
+- **2026-12-24 · feat(review): save private per-angle sidewalk notes and optional street sides** Windows user saw 28 single and 72 multi-way candidates, including all 88 cameras without nearby pedestrian candidates. REAL_VISION=1 pytest -q passed 258 tests. TypeScript, 5 web tests and Chromium 1365/390 passed with the source folder offline, including write, revisit, reset and return to the full list.

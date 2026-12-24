@@ -235,3 +235,21 @@ Diğer platformlarda CPU modelini kurmak için araştırma koşullarını kontro
 - Çizgi seçimi yalnızca inceleme içindir. Fotoğraf gözlemini bir sokağa yazmaz. Puanlar, yaya eşleşmeleri ve rotalar aynen kalır. Kaynak koddan derlemede bölgesel hücre paketi yoksa tam Studio ZIP'ini kullanın.
 
 Test için bölgesel sokak paketi, yerel model ve Chromium ile proje kökünden `TEST_BENCHMARK=1 TEST_STREETS=1 python web/tests/panorama_trial_browser.py` çalıştırılabilir. Test 100 sentetik konumu hazırladıktan sonra orijinal klasörü yeniden adlandırır ve kayıtlı sonuçlardan sokak seçimini, açıları ve segmentasyon katmanını kontrol eder.
+
+### Açı bazında yerel inceleme
+
+**Panorama-Incele.cmd** tamamlanmış denemenin küçük görüntülerini açar. Fotoğraf klasörünü taramaz, modeli yeniden çalıştırmaz. Önceki **Panorama-Sokak.cmd** varsayılan olarak yalnızca okur. Diğer sistemlerde backend klasöründen `python -m robotready.panorama_streets --notes` kullanın.
+
+1. Eski pencereyi Ctrl+C ile kapatın. Studio ZIP'ini yeni bir klasöre çıkartın ve **Panorama-Incele.cmd** dosyasını açın. Kayıtlı denemeyi seçip izniniz devam ediyorsa E ve Enter'a basın. Terminalin verdiği yerel adrese gidin. Bu adresi tünelle paylaşmayın.
+2. **Görüntüleri incele** ile listeyi açın. Önce notu olmayan tek adaylı kayıtlar görünür. Kamerayı ve ardından belirli bir açıyı seçin. Genel panorama görünümünde not kaydedilmez.
+3. Önizlemeden başlayın. Kaldırımı görüyorsanız **Kaldırım görünüyor**, görünmüyorsa **Görünmüyor**, karar veremiyorsanız **Belirsiz** seçin. Bir aracın kapattığı bölüm için belirsiz seçimi uygundur. Görünmeyen bir kaldırımın olmadığı sonucunu çıkarmayın.
+4. Görüntüdeki sokağı ayırt edebiliyorsanız ilgili OSM çizgisini seçin. Mor kesikli çizgiyi haritadan kontrol edin. En yakın yol her zaman doğru yol değildir. Emin değilseniz sokak seçmeden not kaydedebilirsiniz. Bölgesel hücre eksikse sokak bağlantısı kaydedilemez.
+5. Yalnızca görünür kaldırım ve seçilen yol için haritadaki tarafı belirtebilirsiniz. Örneğin doğu-batı doğrultusundaki bir caddenin üst kenarı kuzeydir. Bakış açısı coğrafi yön vermez. İki taraf da görünüyorsa veya konumdan emin değilseniz **Bilinmiyor** seçin.
+6. **Notu kaydet** ile kaydedip onay mesajını bekleyin. Kaydetmeden açı, katman veya kamera değiştirirseniz taslak kaybolur. Mevcut notu değiştirebilir veya **Notu kaldır** ile geçerli kararı temizleyebilirsiniz. Eski kararlar yerel geçmişte saklanır.
+7. **Tüm deneme kameraları** ile yakınlaştırmayı geri almadan tüm listeye dönün. Tek ve çok adaylı gruplar ayrı sayılır. Sayı, belirsiz dahil en az bir aktif notu olan kameraları gösterir. Altı açının hepsinin doğrulandığı anlamına gelmez.
+
+Kayıt yeri ilgili denemenin `results/assessments/street-notes-v1.sqlite` dosyasıdır. Dosya yerel ve özeldir. Aynı Windows hesabında aynı denemeyi yeniden açın. Model, görüntü, konum veya harita adayları değiştiğinde eski notlar yeni görüntüye taşınmaz. Kaynak fotoğraflar, otomatik eşleşmeler, model çıktıları, robot puanları ve rotalar değişmez. İki sekme aynı açıya yazdıysa kaydetmeden önce açıyı yeniden açın.
+
+Önerilen ilk kontrol tek adaylı beş ve çok adaylı beş kamerada birer açı incelemektir. Bu küçük örnek iş akışını sınar. Şehir geneli doğruluk ölçümü için bağımsız etiketler ve temsili örnekleme gerekir.
+
+Tarayıcı testi bölgesel harita, yerel model ve Chromium ile `TEST_BENCHMARK=1 TEST_STREETS=1 TEST_NOTES=1 python web/tests/panorama_trial_browser.py` komutuyla çalışır.

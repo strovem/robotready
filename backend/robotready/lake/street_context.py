@@ -72,6 +72,7 @@ def lookup(folder: Path, cameras: dict):
         items = [dict(way=way, name=name, distance_m=round(d, 1),
                       line=[[lat, lon] for lon, lat in coords])
                  for way, (d, name, coords) in ways[:5]]
-        output[(key, raw)] = dict(radius_m=RADIUS, incomplete=key in missing, count=len(ways),
+        output[(key, raw)] = dict(radius_m=RADIUS, source_sha256=manifest.get("source_sha256"),
+                                  incomplete=key in missing, count=len(ways),
                                   candidates=items, assigned=False, routing_evidence=False)
     return output

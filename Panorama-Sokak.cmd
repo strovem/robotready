@@ -10,7 +10,9 @@ if not exist "%PY%" (
 )
 echo Kayitli 100'luk deneme - fotograf arsivi taranmaz. AI calismaz.
 cd backend || exit /b 1
-"%PY%" -m robotready.panorama_streets
+set "NOTES="
+if /i "%~1"=="--notes" set "NOTES=--notes"
+"%PY%" -m robotready.panorama_streets %NOTES%
 if not errorlevel 1 exit /b 0
 pause
 exit /b 1

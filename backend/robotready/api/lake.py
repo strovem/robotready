@@ -1,4 +1,4 @@
-"""Opt-in private camera layer. No raw paths, writes or externally supplied DB paths."""
+"""Opt-in private camera layer. Only explicit annotation sessions can append notes."""
 import base64
 import json
 import re
@@ -9,7 +9,7 @@ from typing import Literal
 
 from fastapi import HTTPException, Request
 from robotready.lake.inventory import digest, permissions
-from robotready.lake import sidewalks
+from robotready.lake import sidewalks, street_notes
 from robotready.lake.pose import Pose
 from robotready.lake.replay import replay
 from robotready.lake.spatial import reasons, summary
@@ -25,7 +25,7 @@ def guard(request):
         raise HTTPException(404)
 
 
-def register(app, home: Path, get_profile, street_context=None):
+def register(app, home: Path, get_profile, street_context=None, notes=False):
     @app.get("/v1/lake")
     def read(request: Request, region: str, segment: str | None = None, image: int | None = None,
              layer: Literal["cameras", "sidewalks"] = "cameras",
@@ -88,7 +88,11 @@ def register(app, home: Path, get_profile, street_context=None):
                     pose = Pose.model_validate_json(row["pose"])
                     flags = reasons(pose, candidates, atlas.catalog()[region]["bbox"], bool(angles))
                     context = (street_context or {}).get((image, row["pose"]))
-                    return dict(id=image, **({"streets": context} if context else {}), sidewalk_cues=sidewalks.details(db, image, sha),
+                    extra = {"streets": context} if context else {}
+                    if notes and context and angles and pipeline["mode"] == "surface":
+                        key = street_notes.version(image, sha, row["pose"], cfg["hash"], context)
+                        extra["annotation"] = dict(version=key, notes=street_notes.read(home, key))
+                    return dict(id=image, **extra, sidewalk_cues=sidewalks.details(db, image, sha),
                                 layers=layers, advisory=advisory, angles=angles, yaw=yaw,
                                 preview=preview, status=row["status"], segment=row["segment"],
                                 candidates=candidates, pose=pose.model_dump(mode="json"), review_reasons=flags,
@@ -98,7 +102,7 @@ def register(app, home: Path, get_profile, street_context=None):
                                              note=m["uncertainty_note"]) for m in obs["models"]],
                                 routing_evidence=False)
                 # Apply spatial and association filters before truncating the viewport.
-                select = """SELECT i.id,i.pose,m.status FROM locations l
+                select = """SELECT i.id,i.sha,i.pose,m.status FROM locations l
                     CROSS JOIN images i ON i.id=l.id CROSS JOIN matches m ON m.image=i.id
                     WHERE l.east>=? AND l.west<=? AND l.north>=? AND l.south<=?
                     AND i.state='done' AND json_extract(i.pose,'$.lat') BETWEEN ? AND ?
@@ -121,19 +125,47 @@ def register(app, home: Path, get_profile, street_context=None):
                     select += " AND EXISTS (" + subquery + " AND v.active=1)"
                 rows = db.execute(select + " LIMIT 101", params).fetchall()
                 points = []
+                keys = {}
                 for row in rows[:100]:
                     pose = json.loads(row["pose"])
                     point = dict(id=row["id"], lat=pose["lat"], lon=pose["lon"], status=row["status"])
                     context = (street_context or {}).get((row["id"], row["pose"]))
                     if context:
                         point["street_count"] = None if context["incomplete"] else context["count"]
+                        if notes:
+                            key = street_notes.version(row["id"], row["sha"], row["pose"], cfg["hash"], context)
+                            keys[key] = point
                     points.append(point)
+                if keys:
+                    counts = street_notes.progress(home, keys)
+                    for key, point in keys.items():
+                        point["reviewed_views"] = counts.get(key, 0)
                 result = dict(points=points, truncated=len(rows)>100)
                 if layer == "sidewalks":
                     result.update(needs_backfill=incomplete, routing_evidence=False, manual_only=pipeline["mode"] not in ("research", "surface"))
                 return result
         except (sqlite3.Error, OSError, ValueError, KeyError, TypeError, OverflowError):
             raise HTTPException(503, "Local index unavailable") from None
+
+
+    if notes and street_context:
+        @app.post("/v1/lake/street-notes", include_in_schema=False)
+        def append_note(request: Request, region: str, note: street_notes.StreetNote):
+            guard(request)
+            if request.headers.get("origin") != str(request.base_url).rstrip("/"):
+                raise HTTPException(403)
+            # Recheck the current rights, view and original thumbnail on every save.
+            view = read(request, region, image=note.image, yaw=note.yaw)
+            if not view.get("annotation") or not view["preview"]:
+                raise HTTPException(409)
+            try:
+                return street_notes.save(home, note, view["annotation"]["version"], view["streets"])
+            except street_notes.Conflict:
+                raise HTTPException(409, "Refresh the camera view") from None
+            except ValueError:
+                raise HTTPException(422, "Invalid selection") from None
+            except (sqlite3.Error, OSError):
+                raise HTTPException(503, "Review unavailable") from None
 
 
 def register_inventory(app, inventory):

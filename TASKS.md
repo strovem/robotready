@@ -196,3 +196,5 @@ Check off only when acceptance tests have actually run. If a gate cannot pass, m
 - **2026-12-23 · feat(panorama): benchmark 100 local cameras with five-sample reuse and resume** Check the local 100-camera report and review unmatched sites before any larger run.
 
 - **2026-12-24 · feat(map): inspect offline street candidates from saved panorama trials** Compare street candidate counts for the local sample and manually check parallel ways and intersections before scaling.
+
+- **2026-12-24 · feat(review): save private per-angle sidewalk notes and optional street sides** Review a small mix of single and multiple street candidates. Check ambiguous sides and independent annotations before increasing the trial.

@@ -89,3 +89,72 @@ def test_private_reopen_without_originals(tmp_path, monkeypatch):
         streets.review(folder, cells)
     with sqlite3.connect(home / "index.sqlite") as db:
         assert db.execute("SELECT status,segment FROM matches").fetchone() == ("unmatched", None)
+
+
+def test_local_street_notes_reopen_and_conflicts(tmp_path, monkeypatch):
+    """Separate history per yaw, with no promotion to street or pedestrian evidence."""
+    monkeypatch.setenv("ROBOTREADY_PUBLIC_DEMO", "0")
+    monkeypatch.setenv("ROBOTREADY_LOCAL_PREVIEW", "1")
+    root = tmp_path / "photos"
+    root.mkdir()
+    rights = Rights(source_root=str(root), source="synthetic", authorization="test",
+                    license="test", local_processing=True, previews=True, inference=True)
+    home = tmp_path / "results"
+    setup(root, home)
+    monkeypatch.setenv("ROBOTREADY_LAKE", str(home))
+    record = root / "rights.json"
+    record.write_text(rights.model_dump_json())
+    cfg = streets.configuration(root, streets.REGION, "surface", root, panorama=True,
+                                filename_order="lat-lon", overlays=True)
+    pose = Pose(lat=39.781, lon=30.5).model_dump_json()
+    sha = "a"*64
+    views = [dict(yaw=y, models=[], surfaces=[], obstacles=[]) for y in (0,60,120)]
+    (home/"thumbnails"/"aa").mkdir()
+    for y in (0, 60):
+        (home/"thumbnails"/"aa"/f"{sha}-{y}.jpg").write_bytes(b"fixture")
+    with writer(home, cfg) as db, db:
+        db.execute("INSERT INTO images(id,path,sha,metadata,pose,state) VALUES(1,'img',?,'{}',?,'done')", (sha, pose))
+        db.execute("INSERT INTO matches(image,status,candidates) VALUES(1,'ambiguous','[]')")
+        db.execute("INSERT INTO results(sha,observation) VALUES(?,?)", (sha, json.dumps(dict(views=views))))
+        db.execute("INSERT INTO locations VALUES(1,30.5,30.5,39.781,39.781)")
+    ctx = lookup(pack(tmp_path/"cells"), {1: pose})
+    def client(notes=True):
+        app = create_app(panorama_trial=True, surface_trial=True, street_context=ctx, street_notes=notes)
+        return TestClient(app, base_url="http://127.0.0.1", client=("127.0.0.1", 88),
+                          headers={"X-RobotReady-Local": "1", "origin": "http://127.0.0.1"})
+    query = "?region=" + streets.REGION
+    url = "/v1/lake" + query
+    view = url + "&image=1&yaw=0"
+    path = "/v1/lake/street-notes" + query
+    with client(False) as c:
+        assert "annotation" not in c.get(view).json()
+        assert c.post(path, json={}).status_code == 404
+    with client() as c:
+        key = c.get(view).json()["annotation"]["version"]
+        note = dict(image=1, yaw=0, version=key, revision=0, decision="visible", way="1", side="NE")
+        assert c.post(path, json=note, headers={"origin": "http://other"}).status_code == 403
+        assert c.post(path, json=note, headers={"x-forwarded-for": "127.0.0.1"}).status_code == 404
+        for fields in (dict(yaw=15), dict(way="99"), dict(way=None), dict(decision="uncertain"), dict(side="left")):
+            assert c.post(path, json=note | fields).status_code == 422
+        assert c.post(path, json=note | {"yaw":120}).status_code == 409
+        saved = c.post(path, json=note).json()
+        assert not saved["routing_evidence"] and saved["origin"] == "human_review"
+        assert c.post(path, json=note).status_code == 409
+        assert c.post(path, json=note | dict(yaw=60, way=None, side=None, decision="uncertain")).is_success
+    with client() as c:
+        data = c.get(view).json()
+        assert not data["routing_evidence"] and not data["segment"]
+        assert data["status"] == "ambiguous"
+        notes = data["annotation"]["notes"]
+        assert notes["0"]["side"] == "NE" and notes["60"]["way"] is None
+        assert c.get(url).json()["points"][0]["reviewed_views"] == 2
+        reset = note | dict(revision=notes["0"]["revision"], decision="reset", way=None, side=None)
+        assert c.post(path, json=reset).is_success
+        assert c.get(url).json()["points"][0]["reviewed_views"] == 1
+        ctx[(1,pose)]["source_sha256"] = "different"
+        assert c.get(view).json()["annotation"]["notes"] == {}
+        assert c.post(path, json=note).status_code == 409
+        record.unlink()
+        assert c.post(path, json=note).status_code == 503
+    with sqlite3.connect(home/"assessments"/"street-notes-v1.sqlite") as db:
+        assert db.execute("SELECT count(*) FROM notes").fetchone()[0] == 3
