@@ -115,5 +115,15 @@ A synthetic Linux CLI smoke test of `python -m robotready.sample_audit --filenam
 
 Windows drive-letter moves (`msvcrt.locking`) and power-loss HDD durability were not exercised on physical Windows hardware.
 
+### Reference set schema and conservative association evaluation (`reference-eval-v1`)
 
+`backend/tests/test_reference_set.py` (7 passed, zero warnings) verifies strict `reference-set-v1` validation, `human_verified` vs `synthetic_fixture` separation, abstention under `parallel_streets`, `intersection`, `opposite_sidewalk`, `panorama=True`, and `heading=None`, chronological-order / timestamp invariance (6 sequential poses spaced 10 m apart with `+03:00` timestamps produced identical reports across forward, reversed, shuffled, and timestamp-removed inputs; `heading_missing_auto_assigned=0`), wrong-segment and faulty-auto-assignment detection (`--fail-on-false-auto` exit code `2`), offline 25 m `street_context` tie handling, privacy allowlist canary checks, and offline `street-notes-v1.sqlite` draft export with `0o600` permissions and path guards.
 
+An offline `synthetic_fixture` probe via `python -m robotready.reference_eval evaluate --region osm_city_eskisehir --fail-on-false-auto` using 6 poses derived purely from the committed Eskişehir pilot graph (`esk_parallel_01`, `esk_junction_01`, `esk_opposite_01`, `esk_single_01`, `esk_single_pano_01`, `esk_single_nohdg_01`) exited `0` with:
+
+- `expected_abstain=5`, `correct_abstentions=5` (`100.0%`), `false_auto_assignments=0` (`0.0%`)
+- `expected_match=1`, `correct_matches=1`, `wrong_segment_matches=0`, `missed_matches=0` (`match_precision=100.0%`)
+- `heading_missing_cases=2` (`heading_missing_auto_assigned=0`), `panorama_cases=1` (`panorama_auto_assigned=0`)
+- `flag_checks_passed=5/5`; reason histogram: `centerline=2`, `competing_edges=3`, `junction=1`, `missing_heading=2`, `panorama=1`, `side_conflict=1`
+
+These metrics test software policy consistency on synthetic geometry probes only (`synthetic_only=true`, `ground_truth_for_city=false`, `routing_evidence=false`). Real human-verified Windows annotations, physical field survey labels, and regional OSM street cell packs remain unverified in this environment.

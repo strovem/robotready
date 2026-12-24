@@ -327,3 +327,25 @@ Tarayıcı testi bölgesel harita, yerel model ve Chromium ile `TEST_BENCHMARK=1
 5. Emin değilseniz **Kaydetmeden dön** düğmesini kullanın. Bu durumda kayıt listede kalır. Tüm sokakları seçmeniz gerekmez. Eşit gösterilen ilk iki mesafe oran hesabına alınmaz.
 
 Paylaşılabilecek JSON yalnızca toplu sonuçları içerir. Liste yerel deneme dosyalarından yeniden oluşturulur. Fotoğraflar, kamera numaraları, sokak isimleri ve koordinatlar dışa aktarılmaz.
+
+### Referans kümesi taslağı ve belirsizlik denetimi
+
+Paralel sokaklar, kavşaklar ve karşı kaldırımlar gibi zor durumlarda otomatik eşleştirmenin çekinmesini ölçmek için `robotready.reference_eval` aracı kullanılır. Bu araç AI çalıştırmaz, yön bilgisi uydurmaz ve ardışık noktalardan kronolojik araç izi çıkarmaz.
+
+1. Kayıtlı yüzlük denemedeki aktif insan notlarından (`street-notes-v1.sqlite`) Git ve kaynak klasörleri **dışında** özel bir taslak (`reference-set-v1`) çıkarmak için `backend` dizininden çalıştırın:
+
+```sh
+python -m robotready.reference_eval export-notes --trial "/yerel/surface-100-v1/<ozet>" --streets-dir "../web/dist/assets/atlas/streets" --output "/ozel/referans-taslak.json"
+```
+
+   Aktarılan kayıtlarda `panorama=true`, `heading=null`, `expected_action="abstain"` ve `expected_flags=[]` korunur. `reset` notları atlanır. Geçici kategorileri (`parallel_streets`, `intersection`, `opposite_sidewalk`, `single_street`) elle doğrulayın. Bu özel taslağı Git deposuna eklemeyin.
+
+2. Dosya şemasını doğrulamak ve konumsuz değerlendirme özeti (`reference-eval-v1`) üretmek için:
+
+```sh
+python -m robotready.reference_eval validate --file "/ozel/referans-taslak.json"
+python -m robotready.reference_eval evaluate --file "/ozel/referans-taslak.json" --region osm_city_eskisehir --streets-dir "../web/dist/assets/atlas/streets" --output "/paylasilabilir/referans-ozet.json" --fail-on-false-auto
+```
+
+   Çıktı yalnızca toplu sayaçları ve oranları içerir; `case_id`, koordinat, segment/OSM yolu kimliği, not metni, dosya adı ve yol bilgisi yazılmaz. Sentetik test (`synthetic_fixture`) ile insan doğrulamalı (`human_verified`) kayıtlar aynı dosyada karıştırılamaz. Hatalı otomatik atama veya yanlış kesim eşleşmesi oluşursa `--fail-on-false-auto` `2` çıkış kodu döndürür.
+

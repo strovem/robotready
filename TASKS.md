@@ -210,3 +210,6 @@ Check off only when acceptance tests have actually run. If a gate cannot pass, m
 - **2026-12-24 · feat(sample): audit permitted sample subsets for representation, diversity and file errors** Next, run `Arsiv-Sokak.cmd`, `Arsiv-Orneklem.cmd`, and `Orneklem-Denetle.cmd` on Windows against the real archive to inspect the coordinate-free summaries before deciding on any permitted `--inspect-headers` check or small reference annotation set (parallel streets, intersections, opposite sidewalks).
 
 - **2026-12-24 · feat(lake): verify worker crash recovery, disk relocation and model-version isolation** Next, run the real Windows archive summaries (`Arsiv-Sokak.cmd`, `Arsiv-Orneklem.cmd`, `Orneklem-Denetle.cmd`) when back on Windows, or define the human-verified reference annotation schema for parallel streets, junctions, and opposite sidewalks (roadmap 9.2).
+
+- **2026-12-24 · feat(review): add human-verified reference schema and abstention evaluator for complex streets** Next, run `reference_eval export-notes` / `validate` / `evaluate` on saved local Windows `street-notes-v1.sqlite` reviews when available, or advance offline to roadmap 9.3 (Eskişehir regional OSM pedestrian topology and parallel-edge checks without auto-converting vehicle centerlines) or 9.5 (multi-profile observation replay and route comparison).
+

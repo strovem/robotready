@@ -9,6 +9,8 @@
 
 ## Yerel sokak görüntüleri
 
+**Referans kümesi ve belirsizlik denetimi** · `python -m robotready.reference_eval` ile paralel sokaklar, kavşaklar ve karşı kaldırımlar için `reference-set-v1` taslağı oluşturup çekinme/hatalı atama oranlarını konumsuz olarak ölçebilirsiniz. [Kılavuz](docs/LOCAL_START_TR.md#referans-kümesi-taslağı-ve-belirsizlik-denetimi)
+
 **Sokak seçilmemiş açılara dönme** · İnceleme raporunda mevcut notu açıp diğer yönleri karşılaştırabilirsiniz. Yalnızca emin olduğunuz sokağı kaydedin. [Önceki notları gözden geçirme](docs/LOCAL_START_TR.md#sokak-seçilmemiş-açılar)
 
 **İnceleme raporu** · Kayıtlı yüzlük denemeyi yeni Studio paketindeki `Panorama-Incele.cmd` ile açın. Sol panelde **İnceleme raporu** üzerinden önerilen açıları inceleyip yalnızca toplu sayıları içeren JSON dosyasını indirebilirsiniz. [Raporu okuma](docs/LOCAL_START_TR.md#inceleme-raporu)
