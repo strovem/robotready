@@ -170,6 +170,9 @@ This file tracks runtime, tooling, network, or test issues encountered during au
 
 - **2026-12-24 · chore(release): add route comparison JSON export, city verify launcher, CI gates and Windows playbook** All Linux offline checks, CI workflow parity, CRLF launcher hygiene, `#compare-routes-export` download, and clean Studio ZIP checks passed. `Sehir-Dogrula.cmd` and the earlier `.cmd` launchers were validated for CRLF endings and component references only; native Windows CMD double-click execution, real HDD archive scans, local `street-notes-v1.sqlite` annotations, regional PBF/`osmium`/`shapely` expansion, optional ONNX weights (7 skipped backend tests), and physical sidewalk ground truth remain unverified outside the user's Windows environment.
 
+- **2026-12-24 · fix(web): bind mobile filter toggle handlers before async atlas fetch in map init** CI run `51739833981` (`coverage_browser.py`, `w=390`) timed out clicking `#inventory-fit` because `init()` called `filters(!mobile())` (making `#show` visible immediately on `< 760px`) before `await Promise.all([tr.json, /v1/map/cities, fetchProfiles()])`, while `$("show").onclick` / `$("hide").onclick` were bound only after the fetch completed. Moved both handlers right after `filters(!mobile())` so early mobile taps are never dropped.
+
+
 
 
 

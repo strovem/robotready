@@ -1503,6 +1503,8 @@ async function run() {
 }
 async function init() {
   filters(!mobile());
+  $("show").onclick = () => filters(true);
+  $("hide").onclick = () => filters(false);
   country();
   buildLegend();
   $("compare").onclick = compareProfiles;
@@ -1566,8 +1568,6 @@ async function init() {
     fit([[39.68, 30.27], [39.89, 30.72]]);
   };
   $("pilot").onclick = () => void load("Eskişehir");
-  $("show").onclick = () => filters(true);
-  $("hide").onclick = () => filters(false);
   $("theme").onclick = () => {
     document.body.classList.toggle("dark");
     draw(context);
