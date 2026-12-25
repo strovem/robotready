@@ -349,3 +349,51 @@ python -m robotready.reference_eval evaluate --file "/ozel/referans-taslak.json"
 
    Çıktı yalnızca toplu sayaçları ve oranları içerir; `case_id`, koordinat, segment/OSM yolu kimliği, not metni, dosya adı ve yol bilgisi yazılmaz. Sentetik test (`synthetic_fixture`) ile insan doğrulamalı (`human_verified`) kayıtlar aynı dosyada karıştırılamaz. Hatalı otomatik atama veya yanlış kesim eşleşmesi oluşursa `--fail-on-false-auto` `2` çıkış kodu döndürür.
 
+### Harici diske taşıma (`lake relocate`)
+
+Arşiv veya harici disk yolu değiştiğinde tamamlanmış işleri ve insan incelemelerini kaybetmeden `index.sqlite` içindeki kaynak bağlantısını güncellemek için `backend` dizininden çalıştırın (öncesinde `backup` alın ve çalışan işçiyi kapatın):
+
+```sh
+python -m robotready.lake relocate --source "E:/YeniPanorama" --home "D:/Sonuc" --metadata "E:/YeniBelge"
+```
+
+- `relocate`, özel `store.lock` kilidini alır; yeni dizinlerin Git dışında, birbirinden ayrık ve güvenli olmasını denetler.
+- Yeni `rights.json` belgesi `source_root` dışındaki tüm izin alanlarında eski kayıtla birebir eşleşmelidir. İşlem hattı, ağ, cihaz veya model sürümü (`pipeline_hash`) değiştiyse taşıma reddedilir; yeni model sürümü her zaman ayrı bir çalışma alanı ister.
+- Dizindeki kayıtlı SHA-256 özetine sahip tüm dosyalar yeni konumda var olmalı ve özetleri eşleşmelidir. Kesinti sonrası kalan `running` satırları `pending` durumuna döner. Çıktı ve `events` kaydında mutlak yol veya dosya adı yazılmaz.
+
+### Bölgesel OSM birleştirme ve topoloji denetimi (`network_audit`)
+
+Gösterim amaçlı araç yolu çizgilerini otomatik yaya kenarına çevirmeden bölgesel OSM paketlerini denetlemek ve kayıpsız birleştirmek için `backend` dizininden çalıştırın:
+
+```sh
+python -m robotready.network_audit inspect --pack osm_city_eskisehir --strict-integrity
+python -m robotready.network_audit merge --packs osm_city_eskisehir osm_city_eskisehir_kuzey osm_city_eskisehir_sazova --strict-integrity
+python -m robotready.network_audit audit-file --file "../data/osm/sultanahmet_micro_osm.json" --dataset-id osm_istanbul_sultanahmet_micro --pedestrian-only --strict-integrity
+```
+
+- `--strict-integrity`, çift kesim kimliği, öz-döngü, sıfır/negatif uzunluk, eksik uç düğüm, çıplak araç yolu, `sidewalk=separate` yolu veya uyumlu işaretlenmiş merkez çizgisi bulunursa `2` çıkış kodu döndürür. Eksik düğümler üzerinden yapay köprü kurulmaz.
+
+### Çok profilli rota karşılaştırması ve tek tip şehir doğrulaması (`city_verify` / `Sehir-Dogrula.cmd`)
+
+- Harita görünümünde iki nokta seçip **Profilleri bu rotada karşılaştır** (`#compare-routes`) düğmesine bastığınızda aynı rota farklı robot profillerinde yeniden değerlendirilir; durum, mesafe, doğrulanmamış kesim sayısı/uzunluğu, darboğaz ve tahmini enerji görünür. **Karşılaştırmayı indir (.json)** (`#compare-routes-export`) düğmesi `RobotReady-rota-karsilastirma.json` (`route-compare-v1`, `routing_verified=false`) çıktısını indirir.
+- Windows üzerinde tam Studio paketinden tek tıkla tüm paketlenmiş şehir kesitlerini üç aşamalı kapıdan geçirmek için **`Sehir-Dogrula.cmd`** dosyasını açın.
+- Komut satırı eşdeğerleri (`backend` dizininden):
+
+```sh
+python -m robotready.city_verify --all-packs --strict
+python -m robotready.city_verify --osm-file "../data/osm/sultanahmet_micro_osm.json" --dataset-id osm_istanbul_sultanahmet_micro --strict
+```
+
+  Her iki komut da (1) topoloji bütünlüğü (`display_lines_promoted=0`), (2) Türkiye düzlem zarfı içinde sentetik çekinme yoklamaları (`0` hatalı otomatik atama) ve (3) katı + keşif çok profilli rota karşılaştırmasını çalıştırır; `routing_verified=false` ve `ground_truth_for_city=false` sabit kalır.
+
+### Windows'a dönüş kontrol listesi (sıralı adımlar)
+
+Gerçek arşiv ve yerel kayıtlı notlarla çalışmaya döndüğünüzde aşağıdaki sırayı izleyin; **1.000 gerçek görüntüye** geçmeden önce yalnızca koordinatsız özetleri değerlendirin:
+
+1. **`Arsiv-Sokak.cmd`** çalıştırın → haritada **OSM sokak adayları · 25 m → Konumsuz özeti indir** ile yalnızca toplam sayıları içeren `RobotReady-sokak-kapsami.json` çıktısını alın. *(Özel: yerel disk yolları ve harita görünümü paylaşılmaz.)*
+2. **`Arsiv-Orneklem.cmd`** çalıştırın → **Yalnızca örneklem planı → Örneklem özetini indir (.json)** ile `RobotReady-orneklem-plani.json` (`sample-plan-v1`) özetini alın. *(AI kuyruğu açılmaz, mevcut 5/100 denemeler değişmez.)*
+3. **`Orneklem-Denetle.cmd`** çalıştırın → 100'lük kontrol grubunu ayrı tutarak (`--exclude-control`) temsil, çeşitlilik ve (yalnızca geçerli `rights.json` ile istenirse `--inspect-headers`) dosya hata özetini (`sample-audit-v1`) inceleyin. *(Özel manifest ayrı ve kaynak klasörün dışındadır.)*
+4. **`reference_eval export-notes` / `validate` / `evaluate`** komutlarını kayıtlı `street-notes-v1.sqlite` notları üzerinde çalıştırın → **Özel taslak** (`/ozel/referans-taslak.json`) Git ve kaynak dışında kalır; yalnızca konumsuz **`referans-ozet.json`** (`reference-eval-v1`) paylaşılabilir.
+5. **`Sehir-Dogrula.cmd`** çalıştırın → paketlenen tüm şehir kesitlerinin üç aşamalı kapıdan (`GEÇTİ`, `exit 0`) geçtiğini doğrulayın. İsterseniz haritadaki `#compare-routes-export` ile **`RobotReady-rota-karsilastirma.json`** çıktısını inceleyin.
+
+

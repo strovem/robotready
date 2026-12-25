@@ -193,5 +193,8 @@ This file records autonomous architectural, data-governance, and implementation 
 
 - **2026-12-24 · feat(compare): replay shared observations across robot profiles, compare routes and verify cities uniformly** Keep multi-profile route comparison (`core/compare.py`, `route-compare-v1`) pure, deterministic, and separate from `compareSegments()` and `#results`. Allowlist `POST /v1/routes/compare` in `api/limits.py` for read-only public demo mode with the same `max_candidates <= 5` cap as `/v1/routes/alternatives`. Pass optional precomputed `assessments` into `gaps.diagnose()` and add `Region.from_dataset()` so `city_verify` checks raw OSM extracts identically to packaged atlas packs without persisting temporary SQLite files or mutating committed M2 fixtures. Render `#route-profile-compare` with a container-query responsive table (`responsive-table` pattern: sticky headers and stacked cards below `460px`) so mobile 390 px viewports avoid horizontal overflow.
 
+- **2026-12-24 · chore(release): add route comparison JSON export, city verify launcher, CI gates and Windows playbook** Place `#compare-routes-export` inside `#route-profile-compare` so existing `#results button` expectations stay untouched. Validate all `.cmd` launchers and Python modules unconditionally in `verify_package.py` while keeping `--streets` invocation conditional on regional cell presence so source-only CI ZIPs still verify end-to-end. Mirror `network_audit`, `city_verify`, `coverage_browser.py`, and Studio ZIP packaging/verification inside `.github/workflows/verify.yml` and enforce CRLF endings on all root `*.cmd` files via pytest.
+
+
 
 

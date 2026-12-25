@@ -693,6 +693,7 @@ dd {
 .profile-grid tr:first-child {color:var(--accent);font-weight:700}
 #sample-plan {margin-top:8px;padding-top:6px;border-top:1px solid var(--line)}
 #compare-routes {width:100%;margin-top:8px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--soft);color:var(--accent);font-weight:600}
+#compare-routes-export {width:100%;margin-top:6px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--accent);font-weight:600}
 .route-compare-wrap {
   overflow:auto;
   max-inline-size:100%;

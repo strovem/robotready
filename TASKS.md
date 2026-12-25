@@ -217,5 +217,8 @@ Check off only when acceptance tests have actually run. If a gate cannot pass, m
 
 - **2026-12-24 · feat(compare): replay shared observations across robot profiles, compare routes and verify cities uniformly** Next, return to Windows to run `Arsiv-Sokak.cmd`, `Arsiv-Orneklem.cmd`, `Orneklem-Denetle.cmd`, and `reference_eval export-notes` over the real local archive and saved notes, inspect the coordinate-free summaries, and collect field/human-verified evidence before scaling beyond the 100-camera trial.
 
+- **2026-12-24 · chore(release): add route comparison JSON export, city verify launcher, CI gates and Windows playbook** All offline/Linux engineering, verification, packaging, CI parity, and Turkish return-checklist work is complete. Remaining items require Windows hardware, the real local panorama archive, saved `street-notes-v1.sqlite` reviews, or an external regional Geofabrik PBF (`osmium`/`shapely`): follow the 5-step checklist in `docs/LOCAL_START_TR.md` (`Arsiv-Sokak.cmd` → `Arsiv-Orneklem.cmd` → `Orneklem-Denetle.cmd` → `reference_eval export-notes/validate/evaluate` → `Sehir-Dogrula.cmd`).
+
+
 
 

@@ -38,6 +38,11 @@ jobs:
         working-directory: backend
       - run: python -m robotready.cli --profile narrow_robot_v1 --start N_HUB --end N_DEST_A
         working-directory: backend
+      - run: |
+          python -m robotready.network_audit merge --packs osm_city_eskisehir osm_city_eskisehir_kuzey osm_city_eskisehir_sazova --strict-integrity
+          python -m robotready.city_verify --all-packs --strict
+          python -m robotready.city_verify --osm-file ../data/osm/sultanahmet_micro_osm.json --dataset-id osm_istanbul_sultanahmet_micro --strict
+        working-directory: backend
       - run: pip install playwright==1.62.0 && playwright install --with-deps chromium
       - run: |
           python -m uvicorn robotready.api.app:app --app-dir backend --port 8765 &
@@ -46,3 +51,9 @@ jobs:
           python web/tests/browser.py
       - run: python web/tests/lake_browser.py
       - run: TEST_PANORAMA=1 REAL_VISION= python web/tests/lake_browser.py
+      - run: python web/tests/coverage_browser.py
+      - run: |
+          rm -rf /tmp/rr-ci-pkg
+          python scripts/package_studio.py /tmp/rr-ci-pkg
+          python scripts/verify_package.py /tmp/rr-ci-pkg/RobotReady-Studio-*.zip
+          rm -rf /tmp/rr-ci-pkg

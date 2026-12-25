@@ -1,4 +1,5 @@
 """Exercise visible Leaflet controls and pointer picking against the packaged OSM network."""
+import json
 import os
 from urllib.parse import parse_qs, urlsplit
 from pathlib import Path
@@ -100,6 +101,13 @@ def exercise(page, url):
     expect(find("#route-profile-compare table")).to_be_visible()
     for term in ("Dar", "Geniş", "Wh", "Doğrulanmamış", "Darboğaz"):
         expect(find("#route-profile-compare table")).to_contain_text(term)
+    with page.expect_download() as cmp_dl:
+        page.click("#compare-routes-export")
+    cmp_data = json.loads(cmp_dl.value.path().read_text())
+    assert cmp_data["schema"] == "route-compare-v1"
+    assert cmp_data["routing_verified"] is False
+    assert len(cmp_data["profiles"]) >= 2
+    assert cmp_data["comparison"]["any_unknown_segments_in_routes"] is True
     page.click("#sample")
     page.click("#close")
     page.mouse.click(*positions[0])

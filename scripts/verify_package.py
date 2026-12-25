@@ -39,12 +39,25 @@ def verify(archive: Path, *, snapshot=False):
         command = [sys.executable, "-m", "robotready.local"]
         check_streets = snapshot and (root / "web/dist/assets/atlas/streets/index.json").is_file()
         if snapshot:
-            for name in ("Arsiv-Baslat.cmd", "backend/robotready/lake/coverage.py",
-                         "backend/robotready/lake/reference_set.py", "backend/robotready/reference_eval.py",
-                         "backend/robotready/providers/geo/topology.py", "backend/robotready/network_audit.py",
-                         "backend/robotready/core/compare.py", "backend/robotready/city_verify.py"):
+            for name in (
+                "Arsiv-Baslat.cmd", "Arsiv-Sokak.cmd", "Arsiv-Orneklem.cmd",
+                "Orneklem-Denetle.cmd", "Sehir-Dogrula.cmd",
+                "backend/robotready/lake/coverage.py", "backend/robotready/lake/sample_plan.py",
+                "backend/robotready/lake/sample_audit.py", "backend/robotready/sample_audit.py",
+                "backend/robotready/lake/reference_set.py", "backend/robotready/reference_eval.py",
+                "backend/robotready/providers/geo/topology.py", "backend/robotready/network_audit.py",
+                "backend/robotready/core/compare.py", "backend/robotready/city_verify.py",
+            ):
                 if not (root / name).is_file():
                     raise ValueError(f"Missing Studio component: {name}")
+            if "--streets" not in (root / "Arsiv-Sokak.cmd").read_text():
+                raise ValueError("Missing street audit launcher")
+            if "--sample" not in (root / "Arsiv-Orneklem.cmd").read_text():
+                raise ValueError("Missing sample plan launcher")
+            if "--exclude-control" not in (root / "Orneklem-Denetle.cmd").read_text():
+                raise ValueError("Missing sample audit launcher")
+            if "robotready.city_verify" not in (root / "Sehir-Dogrula.cmd").read_text():
+                raise ValueError("Missing city verification launcher")
             source = path / "Synthetic panorama names"
             source.mkdir()
             (source / "39.780000_30.510000.jpg").touch()
@@ -52,17 +65,6 @@ def verify(archive: Path, *, snapshot=False):
             command = [sys.executable, "-m", "robotready.coverage", "--source", str(source),
                        "--filename-order", "lat-lon", "--watch", "0"]
             if check_streets:
-                if "--streets" not in (root / "Arsiv-Sokak.cmd").read_text():
-                    raise ValueError("Missing street audit launcher")
-                if not (root / "backend/robotready/lake/sample_plan.py").is_file():
-                    raise ValueError("Missing Studio component: backend/robotready/lake/sample_plan.py")
-                if "--sample" not in (root / "Arsiv-Orneklem.cmd").read_text():
-                    raise ValueError("Missing sample plan launcher")
-                for comp in ("backend/robotready/lake/sample_audit.py", "backend/robotready/sample_audit.py"):
-                    if not (root / comp).is_file():
-                        raise ValueError(f"Missing Studio component: {comp}")
-                if "--exclude-control" not in (root / "Orneklem-Denetle.cmd").read_text():
-                    raise ValueError("Missing sample audit launcher")
                 command.append("--streets")
         with socket.socket() as blocker, (path/"startup.log").open("wb") as log:
             try:
@@ -113,6 +115,31 @@ def verify(archive: Path, *, snapshot=False):
                 network = json.loads(get("v1/map/network?dataset_id=osm_city_eskisehir&profile_id=narrow_robot_v1"))
                 if len(network["segments"]) != 2839 or network["synthetic"]:
                     raise ValueError("Unexpected Eskişehir extract")
+                sample_seg = next(s for s in network["segments"] if s["layer"] != "blocked" and s["a"] != s["b"])
+                cmp_req = Request(
+                    match[0] + "v1/routes/compare",
+                    data=json.dumps({
+                        "dataset_id": "osm_city_eskisehir",
+                        "profile_ids": ["narrow_robot_v1", "wider_robot_v1"],
+                        "start_node": sample_seg["a"],
+                        "end_node": sample_seg["b"],
+                        "mode": "exploration_unverified",
+                        "wh_per_km": 40.0,
+                    }).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with urlopen(cmp_req, timeout=15) as response:
+                    cmp_data = json.load(response)
+                if (cmp_data["schema"] != "route-compare-v1"
+                        or cmp_data["routing_verified"] is not False
+                        or len(cmp_data["profiles"]) != 2
+                        or not all(
+                            p["status"] == "found" and p["top_unknown_count"] >= 1
+                            and p["top_estimated_wh"] is not None and p["top_estimated_wh"] > 0
+                            for p in cmp_data["profiles"]
+                        )):
+                    raise ValueError("Unexpected route comparison payload")
                 west = json.loads(get("v1/map/network?dataset_id=osm_city_eskisehir_sazova&profile_id=narrow_robot_v1"))
                 if len(west["segments"]) != 1494 or west["synthetic"]:
                     raise ValueError("Unexpected Sazova extract")
@@ -142,6 +169,11 @@ def verify(archive: Path, *, snapshot=False):
                                 or state["points"][0]["street"] not in groups
                                 or b"street-filter" not in get("")):
                             raise ValueError("Unexpected street audit")
+                else:
+                    subprocess.run(
+                        [sys.executable, "-m", "robotready.city_verify", "--all-packs", "--strict"],
+                        env=env, cwd=root / "backend", check=True,
+                    )
                 print("Validated", command[2], revision, "on fallback port", match[1])
             finally:
                 process.terminate()

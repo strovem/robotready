@@ -37,7 +37,12 @@ def test_verify_workflow_covers_frontend_backend_cli_and_playwright_e2e() -> Non
     assert "npm ci && npm run typecheck && npm run build && npm test" in text
     assert "pytest -q" in text
     assert "python -m robotready.cli --profile narrow_robot_v1 --start N_HUB --end N_DEST_A" in text
+    assert "robotready.network_audit" in text
+    assert "robotready.city_verify --all-packs --strict" in text
     assert "python web/tests/browser.py" in text
+    assert "web/tests/coverage_browser.py" in text
+    assert "scripts/package_studio.py" in text
+    assert "scripts/verify_package.py" in text
 
     # Ensure frontend builds web/dist before backend pytest & Playwright run
     assert text.index("npm run build") < text.index("pytest -q")
@@ -57,3 +62,19 @@ def test_gitignore_excludes_weights_samples_and_node_modules() -> None:
     gitignore = GITIGNORE_PATH.read_text(encoding="utf-8")
     for required in ("models/weights/", "data/vision_samples/", "web/node_modules/", "dist/"):
         assert required in gitignore
+
+
+def test_windows_cmd_launchers_use_crlf_and_check_components() -> None:
+    expected = {
+        "Arsiv-Sokak.cmd",
+        "Arsiv-Orneklem.cmd",
+        "Orneklem-Denetle.cmd",
+        "Sehir-Dogrula.cmd",
+    }
+    present = {p.name for p in REPO_ROOT.glob("*.cmd")}
+    assert expected <= present
+    for cmd_path in sorted(REPO_ROOT.glob("*.cmd")):
+        raw = cmd_path.read_bytes()
+        assert b"\r\n" in raw, f"{cmd_path.name} missing CRLF line endings"
+        assert b"\n" not in raw.replace(b"\r\n", b""), f"{cmd_path.name} contains bare LF"
+

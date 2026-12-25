@@ -1223,6 +1223,20 @@ async function compareRoutesAcrossProfiles() {
     if (data.comparison.energy_span_wh != null)
       add(out, "small", "Enerji farkı · " + fmt(data.comparison.energy_span_wh) + " Wh");
     add(out, "small", "Model karşılaştırmasıdır; geçiş onayı vermez.");
+    const download = document.createElement("button");
+    download.type = "button";
+    download.id = "compare-routes-export";
+    download.textContent = "Karşılaştırmayı indir (.json)";
+    download.onclick = () => {
+      const link = document.createElement("a");
+      link.download = "RobotReady-rota-karsilastirma.json";
+      link.href = URL.createObjectURL(
+        new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }),
+      );
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    };
+    out.append(download);
   } catch (err) {
     if (token === routeVersion) out.textContent = String(err);
   }
