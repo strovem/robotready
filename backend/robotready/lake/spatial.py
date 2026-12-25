@@ -55,9 +55,19 @@ def reasons(pose, candidates, bounds, panorama=False):
 
 class Region:
     def __init__(self, key, panorama=False):
-        self.panorama = panorama
-        self.bounds = atlas.catalog()[key]["bbox"]
+        bounds = atlas.catalog()[key]["bbox"]
         dataset = atlas.load_city(key)
+        self._populate(dataset, bounds, panorama=panorama)
+
+    @classmethod
+    def from_dataset(cls, dataset, bounds, panorama=False):
+        instance = cls.__new__(cls)
+        instance._populate(dataset, bounds, panorama=panorama)
+        return instance
+
+    def _populate(self, dataset, bounds, panorama=False):
+        self.panorama = panorama
+        self.bounds = bounds
         self.index = AreaIndex(dataset)
         self.edges = {}
         neighbours = defaultdict(set)

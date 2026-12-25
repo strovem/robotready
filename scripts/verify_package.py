@@ -41,7 +41,8 @@ def verify(archive: Path, *, snapshot=False):
         if snapshot:
             for name in ("Arsiv-Baslat.cmd", "backend/robotready/lake/coverage.py",
                          "backend/robotready/lake/reference_set.py", "backend/robotready/reference_eval.py",
-                         "backend/robotready/providers/geo/topology.py", "backend/robotready/network_audit.py"):
+                         "backend/robotready/providers/geo/topology.py", "backend/robotready/network_audit.py",
+                         "backend/robotready/core/compare.py", "backend/robotready/city_verify.py"):
                 if not (root / name).is_file():
                     raise ValueError(f"Missing Studio component: {name}")
             source = path / "Synthetic panorama names"

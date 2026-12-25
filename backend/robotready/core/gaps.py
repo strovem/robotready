@@ -1,5 +1,6 @@
 """Diagnose strict connectivity without changing scores or admitting a blocked edge."""
 from collections import defaultdict
+from collections.abc import Mapping
 from heapq import heappop, heappush
 from typing import Literal
 
@@ -44,8 +45,14 @@ def _checks(score: ScoreResult) -> list[str]:
     return sorted(checks)
 
 
-def diagnose(dataset: PedestrianNetworkDataset, profile: RobotProfile,
-             start: str, end: str) -> GapReport:
+def diagnose(
+    dataset: PedestrianNetworkDataset,
+    profile: RobotProfile,
+    start: str,
+    end: str,
+    *,
+    assessments: Mapping[str, ScoreResult] | None = None,
+) -> GapReport:
     nodes = {n.id for n in dataset.nodes}
     if start == end or not {start, end} <= nodes:
         raise ValueError("Select two different existing nodes")
@@ -69,7 +76,7 @@ def diagnose(dataset: PedestrianNetworkDataset, profile: RobotProfile,
     if end not in seen:
         return GapReport(**context, diagnosis="disconnected")
 
-    scores = evaluate_dataset_segments(dataset, profile)
+    scores = dict(assessments) if assessments is not None else evaluate_dataset_segments(dataset, profile)
     checks = {key: _checks(score) for key, score in scores.items()}
     # Nonnegative lexicographic costs avoid arbitrary exchange rates between
     # missing evidence, number of constraints and physical distance.

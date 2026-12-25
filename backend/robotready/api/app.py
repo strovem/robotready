@@ -19,6 +19,10 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from .limits import RequestLimits
+from robotready.core.compare import (
+    MultiProfileRouteComparison,
+    compare_profiles_on_route,
+)
 from robotready.core.pareto import (
     AlternativeRoutesReport,
     ProfileReadinessMatrix,
@@ -158,6 +162,23 @@ class AlternativeRoutesRequest(BaseModel):
     def check_energy(self):
         estimate(0, self.wh_per_km, None, self.energy_scenario)
         return self
+
+
+class RouteCompareRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+
+    start_node: str = Field(min_length=1)
+    end_node: str = Field(min_length=1)
+    profile_ids: list[str] = Field(min_length=2, max_length=8)
+    dataset_id: str = Field(default="synthetic_urban_grid_v0_1", min_length=1)
+    mode: RouteMode = RouteMode.STRICT
+    ranking: Literal["balanced", "distance", "risk", "coverage"] = "balanced"
+    uncertainty_penalty: float = Field(default=0.0, ge=0.0, le=100.0)
+    max_candidates: int = Field(default=3, ge=1, le=10)
+    wh_per_km: float | None = Field(default=None, gt=0, le=1e6)
+    wh_per_km_by_profile: dict[str, float] | None = None
+    energy_scenario: EnergyScenario | None = None
+    observations: dict[str, Review] = Field(default_factory=dict, max_length=32)
 
 
 class GeoJSONImportRequest(BaseModel):
@@ -625,6 +646,36 @@ def create_app(
             uncertainty_penalty=request.uncertainty_penalty,
             mode=request.mode,
         )
+
+    @app.post(
+        "/v1/routes/compare",
+        response_model=MultiProfileRouteComparison,
+        response_model_by_alias=True,
+    )
+    def compare_routes(request: RouteCompareRequest) -> MultiProfileRouteComparison:
+        if public and request.max_candidates > 5:
+            raise HTTPException(422, "Demo supports up to five alternatives")
+        if len(set(request.profile_ids)) != len(request.profile_ids):
+            raise HTTPException(422, "Duplicate profile IDs are not allowed")
+        dataset = _get_dataset_or_404(request.dataset_id)
+        profiles = [_get_profile_or_404(pid) for pid in request.profile_ids]
+        try:
+            return compare_profiles_on_route(
+                dataset,
+                request.start_node,
+                request.end_node,
+                profiles,
+                observations_by_segment=request.observations,
+                mode=request.mode,
+                ranking=request.ranking,
+                uncertainty_penalty=request.uncertainty_penalty,
+                max_candidates=request.max_candidates,
+                wh_per_km=request.wh_per_km,
+                wh_per_km_by_profile=request.wh_per_km_by_profile,
+                energy_scenario=request.energy_scenario,
+            )
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
 
     @app.get("/v1/matrix", response_model=ProfileReadinessMatrix)
     def profile_readiness_matrix(

@@ -143,3 +143,19 @@ The 3-pack merge deduplicated `140` shared raw OSM nodes (including boundary nod
 
 Offline synthetic tests in `backend/tests/test_regional_topology.py` additionally verify display-road filtering (`bare_vehicle_roads`, `sidewalk=separate`, `cycleway` without `foot`, `area=yes`), conflict rejection on mixed snapshots, missing-node non-bridging, and preservation of topological parallel edges across `plan_route()`, Pareto `find_alternative_routes()`, and `gaps.diagnose()`. Full-province regional PBF expansion requires an external OSM extract and optional `osmium`/`shapely` packages, which are absent from this VM; `routing_verified=false` remains true across all extracts.
 
+### Multi-profile route comparison and uniform city verification (`route-compare-v1` / `city-verification-v1`)
+
+Measured offline on Linux using `python -m robotready.city_verify --all-packs --strict` and `python -m robotready.city_verify --osm-file ../data/osm/sultanahmet_micro_osm.json --dataset-id osm_istanbul_sultanahmet_micro --strict` (`--wh-per-km 40.0`, default profiles `narrow_robot_v1` and `wider_robot_v1`, zero network access, zero display-road promotion):
+
+| Dataset | Nodes | Segments | Parallel footway pairs | Display promoted | Synthetic abstention (false auto) | Strict found | Exploration top route (`narrow_robot_v1` / `wider_robot_v1`) | Verdict |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- | --- |
+| `osm_city_eskisehir` | 2,834 | 2,839 | 1,546 | 0 | 5/5 (0) | 0 | `343.5 m`, `53` unknown, `13.7396 Wh` (both) | PASS |
+| `osm_city_eskisehir_kuzey` | 226 | 214 | 60 | 0 | 4/4 (0) | 0 | `272.0 m`, `34` unknown, `10.8816 Wh` (both) | PASS |
+| `osm_city_eskisehir_sazova` | 1,445 | 1,494 | 892 | 0 | 4/4 (0) | 0 | `691.6 m`, `82` unknown, `27.6644 Wh` (both) | PASS |
+| `osm_istanbul_sultanahmet_micro` (raw `sultanahmet_micro_osm.json`) | 97 | 101 | 167 | 0 | 4/4 (0) | 0 | `332.9 m`, `28` unknown, `13.3176 Wh` (both) | PASS |
+
+The legacy pre-converted M2 fixture `data/osm/sultanahmet_pedestrian_dataset.json` predates `sidewalk=*`/pedestrian filtering and remains untouched. All four verified extracts yielded `strict_found_profiles=0`, identical exploratory corridors for both default profiles (because all non-blocked real OSM segments remain `unknown` without physical field measurements), `routing_verified=false`, and `ground_truth_for_city=false`.
+
+`backend/tests/test_route_compare.py` (5 passed) additionally verifies divergent profile outcomes when replaying identical `Review` observations (`narrow_robot_v1` vs `wider_robot_v1` producing different statuses, lengths, unknown counts, bottlenecks, and estimated Wh), `diagnose(..., assessments=...)` reuse, strict validation rejections, and `POST /v1/routes/compare` under both local and `ROBOTREADY_PUBLIC_DEMO=1` modes (including the `max_candidates <= 5` demo cap).
+
+

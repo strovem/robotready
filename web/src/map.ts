@@ -1,4 +1,8 @@
-import { compareSegments } from "./compare.js";
+import {
+  compareSegments,
+  formatRouteComparisonRows,
+  type RouteComparePayload,
+} from "./compare.js";
 import { setupInventory } from "./inventory.js";
 import type * as Leaflet from "leaflet";
 import {
@@ -962,6 +966,7 @@ function clearRoute() {
   routeVersion++;
   $("points").textContent = "A · Başlangıç seçin";
   $("results").replaceChildren();
+  $("route-profile-compare").replaceChildren();
 }
 function planner() {
   if (!ready) {
@@ -1015,6 +1020,7 @@ async function plan() {
     token = ++routeVersion;
   highlights.clearLayers();
   out.replaceChildren();
+  $("route-profile-compare").replaceChildren();
   if (points.length !== 2) {
     out.textContent = "İki uç seçin.";
     return;
@@ -1127,6 +1133,96 @@ async function plan() {
       excluded.flatMap((e) => (e.blocked.length ? e.blocked : e.missing)),
     );
     add(out, "small", [...reasons].map(reason).join(" · "));
+  } catch (err) {
+    if (token === routeVersion) out.textContent = String(err);
+  }
+}
+async function compareRoutesAcrossProfiles() {
+  const out = $("route-profile-compare"),
+    token = ++routeVersion;
+  out.replaceChildren();
+  if (points.length !== 2) {
+    out.textContent = "İki uç seçin.";
+    return;
+  }
+  if (!field("rate").checkValidity()) {
+    out.textContent = "Tüketim değerini kontrol edin.";
+    return;
+  }
+  const active = profile();
+  const profileIds = [
+    active.id,
+    ...profiles.filter((p) => p.id !== active.id).slice(0, 7).map((p) => p.id),
+  ];
+  if (profileIds.length < 2) {
+    out.textContent = "Karşılaştırma için en az iki robot profili gerekir.";
+    return;
+  }
+  out.textContent = "Profiller aynı rotada değerlendiriliyor…";
+  try {
+    const data = await requestJson<RouteComparePayload>("/v1/routes/compare", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        dataset_id: dataset,
+        profile_ids: profileIds,
+        start_node: points[0][0],
+        end_node: points[1][0],
+        mode: field("mode").value,
+        ranking: field("ranking").value,
+        max_candidates: 3,
+        wh_per_km: Number(field("rate").value) || null,
+      }),
+    });
+    if (token !== routeVersion) return;
+    out.replaceChildren();
+    const wrap = document.createElement("div");
+    wrap.className = "route-compare-wrap";
+    wrap.tabIndex = 0;
+    wrap.setAttribute("role", "region");
+    wrap.setAttribute("aria-labelledby", "route-compare-caption");
+    const table = document.createElement("table");
+    table.className = "route-compare-grid";
+    const caption = document.createElement("caption");
+    caption.id = "route-compare-caption";
+    caption.textContent =
+      "Profil rota karşılaştırması · " +
+      (data.mode === "strict" ? "Katı mod" : "Keşif · doğrulanmamış");
+    table.append(caption);
+    const thead = document.createElement("thead");
+    const hr = thead.insertRow();
+    for (const label of ["Profil", "Durum", "Mesafe", "Doğrulanmamış", "Darboğaz", "Enerji"]) {
+      const th = document.createElement("th");
+      th.scope = "col";
+      th.textContent = label;
+      hr.append(th);
+    }
+    table.append(thead);
+    const tbody = document.createElement("tbody");
+    for (const row of formatRouteComparisonRows(data)) {
+      const tr = tbody.insertRow();
+      const th = document.createElement("th");
+      th.scope = "row";
+      th.textContent = profileName({ id: row.profileId, name: row.profileName } as RobotProfile);
+      tr.append(th);
+      for (const value of [
+        row.statusText,
+        row.distanceText,
+        row.unknownText,
+        row.bottleneckText,
+        row.energyText,
+      ]) {
+        tr.insertCell().textContent = value;
+      }
+    }
+    table.append(tbody);
+    wrap.append(table);
+    out.append(wrap);
+    if (data.comparison.length_span_m != null)
+      add(out, "small", "Mesafe farkı · " + dist(data.comparison.length_span_m));
+    if (data.comparison.energy_span_wh != null)
+      add(out, "small", "Enerji farkı · " + fmt(data.comparison.energy_span_wh) + " Wh");
+    add(out, "small", "Model karşılaştırmasıdır; geçiş onayı vermez.");
   } catch (err) {
     if (token === routeVersion) out.textContent = String(err);
   }
@@ -1507,6 +1603,7 @@ async function init() {
     if (ready) planner();
   };
   $("plan").onclick = plan;
+  $("compare-routes").onclick = compareRoutesAcrossProfiles;
   $("clear").onclick = clearRoute;
   $("rate").oninput = $("ranking").onchange = $("mode").onchange = () => {
     routeVersion++;

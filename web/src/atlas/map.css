@@ -692,3 +692,87 @@ dd {
 .profile-grid td:first-child {text-align:left}
 .profile-grid tr:first-child {color:var(--accent);font-weight:700}
 #sample-plan {margin-top:8px;padding-top:6px;border-top:1px solid var(--line)}
+#compare-routes {width:100%;margin-top:8px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--soft);color:var(--accent);font-weight:600}
+.route-compare-wrap {
+  overflow:auto;
+  max-inline-size:100%;
+  max-block-size:min(360px, 60vh);
+  container-type:inline-size;
+  margin-top:8px;
+}
+.route-compare-grid {
+  width:100%;
+  border-collapse:separate;
+  border-spacing:0;
+  font-size:11px;
+  font-variant-numeric:tabular-nums;
+  --label-2:"Durum";
+  --label-3:"Mesafe";
+  --label-4:"Doğrulanmamış";
+  --label-5:"Darboğaz";
+  --label-6:"Enerji";
+}
+.route-compare-grid caption {
+  text-align:left;
+  font-weight:650;
+  padding-block-end:6px;
+}
+.route-compare-grid thead {
+  position:sticky;
+  inset-block-start:0;
+  z-index:2;
+  background:var(--paper);
+}
+.route-compare-grid th,
+.route-compare-grid td {
+  border-bottom:1px solid var(--line);
+  padding:6px 4px;
+  text-align:left;
+  vertical-align:top;
+}
+.route-compare-grid tbody th {
+  position:sticky;
+  inset-inline-start:0;
+  z-index:1;
+  background:var(--paper);
+  font-weight:600;
+}
+@container (width < 460px) {
+  .route-compare-grid,
+  .route-compare-grid thead,
+  .route-compare-grid tbody,
+  .route-compare-grid tr,
+  .route-compare-grid th,
+  .route-compare-grid td {
+    display:block;
+  }
+  .route-compare-grid thead {
+    display:none;
+  }
+  .route-compare-grid tr {
+    margin-block-end:10px;
+    border:1px solid var(--line);
+    border-radius:8px;
+    overflow:hidden;
+  }
+  .route-compare-grid tbody th {
+    position:sticky;
+    inset-block-start:0;
+    z-index:2;
+    background:var(--soft);
+    padding:6px 8px;
+  }
+  .route-compare-grid td {
+    padding:4px 8px;
+    border-bottom:1px solid var(--line);
+  }
+  .route-compare-grid td:last-child {
+    border-bottom:0;
+  }
+  .route-compare-grid td:nth-child(2)::before {content:var(--label-2) ": "; font-weight:600}
+  .route-compare-grid td:nth-child(3)::before {content:var(--label-3) ": "; font-weight:600}
+  .route-compare-grid td:nth-child(4)::before {content:var(--label-4) ": "; font-weight:600}
+  .route-compare-grid td:nth-child(5)::before {content:var(--label-5) ": "; font-weight:600}
+  .route-compare-grid td:nth-child(6)::before {content:var(--label-6) ": "; font-weight:600}
+}
+

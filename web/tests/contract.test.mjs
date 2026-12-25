@@ -184,3 +184,56 @@ test("profile comparison joins by ID and keeps unknowns separate", async () => {
   assert.throws(() => compareSegments([x], [y]));
   assert.throws(() => compareSegments([x], [x,x]));
 });
+
+test("formatRouteComparisonRows exposes unknowns, bottlenecks, distance, energy and gaps", async () => {
+  const { pathToFileURL } = await import("node:url");
+  const { formatRouteComparisonRows } = await import(pathToFileURL(resolve(distDir, "assets/compare.js")));
+  const rows = formatRouteComparisonRows({
+    schema: "route-compare-v1",
+    mode: "exploration_unverified",
+    routing_verified: false,
+    observations_replayed_count: 1,
+    profiles: [
+      {
+        profile_id: "narrow_robot_v1",
+        profile_name: "Narrow",
+        status: "found",
+        top_length_m: 1250,
+        top_unknown_count: 2,
+        top_unverified_m: 320,
+        top_bottleneck_ids: ["S02"],
+        top_estimated_wh: 50,
+        top_energy: { status: "sensitive" },
+        gap_diagnosis: "missing_evidence",
+      },
+      {
+        profile_id: "wider_robot_v1",
+        profile_name: "Wider",
+        status: "no_path",
+        top_length_m: null,
+        top_unknown_count: 0,
+        top_unverified_m: null,
+        top_bottleneck_ids: [],
+        top_estimated_wh: null,
+        top_energy: null,
+        gap_diagnosis: "blocked",
+      },
+    ],
+    comparison: {
+      same_top_route_for_all: false,
+      length_span_m: null,
+      energy_span_wh: null,
+      any_unknown_segments_in_routes: true,
+      any_bottlenecks_in_routes: true,
+    },
+  });
+  assert.equal(rows[0].statusText, "Rota bulundu");
+  assert.ok(rows[0].distanceText.includes("1,25 km"));
+  assert.ok(rows[0].unknownText.includes("2 kesim"));
+  assert.equal(rows[0].bottleneckText, "S02");
+  assert.ok(rows[0].energyText.includes("50 Wh") && rows[0].energyText.includes("hassas"));
+  assert.equal(rows[1].statusText, "Rota yok (Engelli)");
+  assert.equal(rows[1].distanceText, "—");
+  assert.equal(rows[1].bottleneckText, "—");
+});
+

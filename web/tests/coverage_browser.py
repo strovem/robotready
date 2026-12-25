@@ -146,9 +146,13 @@ def check(root, streets=False, streets_dir=None, sample_budget=None):
                     assert sum(row["count"] for row in data["groups"].values()) == expected_unique
                     assert all(set(row) == {"count", "outside"} for row in data["groups"].values())
                     assert "39.8" not in str(data) and "30.53" not in str(data)
-                    page.click("#inventory-fit")
+                    with page.expect_response(lambda r: "/v1/local/coverage?" in r.url and "street=all" in r.url) as fit_resp:
+                        page.click("#inventory-fit")
+                    assert fit_resp.value.ok
                     if w < 760:
+                        expect(page.locator("#filters")).to_be_hidden()
                         page.click("#show")
+                    expect(page.locator("#street-summary")).to_contain_text(f"{expected_unique} görünür")
                 else:
                     expect(page.locator("#street-audit")).to_be_hidden()
 
@@ -178,8 +182,11 @@ def check(root, streets=False, streets_dir=None, sample_budget=None):
                         page.check("#sample-only")
                     if w < 760:
                         page.click("#show")
-                    page.click("#inventory-fit")
+                    with page.expect_response(lambda r: "/v1/local/coverage?" in r.url and "street=all" in r.url and "sampled=true" not in r.url) as fit_resp2:
+                        page.click("#inventory-fit")
+                    assert fit_resp2.value.ok
                     if w < 760:
+                        expect(page.locator("#filters")).to_be_hidden()
                         page.click("#show")
                     expect(page.locator("#sample-only")).not_to_be_checked()
                     expect(page.locator("#street-filter")).to_have_value("all")

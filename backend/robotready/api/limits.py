@@ -37,7 +37,8 @@ class RequestLimits:
 
         if self.public and (path.endswith("/audit/routes") or
                 (request.method == "POST" and not (path in {
-                    "/v1/routes", "/v1/routes/alternatives", "/v1/routes/whatif"
+                    "/v1/routes", "/v1/routes/alternatives", "/v1/routes/whatif",
+                    "/v1/routes/compare"
                 } or path.endswith("/review")))):
             return await deny(403, "Read-only demo")
         if request.method != "POST":

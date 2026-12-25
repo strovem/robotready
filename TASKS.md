@@ -215,4 +215,7 @@ Check off only when acceptance tests have actually run. If a gate cannot pass, m
 
 - **2026-12-24 · feat(geo): add regional OSM pedestrian merge, topology audit and parallel-edge verification** Next, advance offline to roadmap 9.5 (re-evaluate identical observations across robot profiles with explicit unknown segments, bottlenecks, distance, and estimated energy in route comparisons); when a regional PBF extract and `osmium`/`shapely` are available locally, run `scripts/map_city.py` and `robotready.network_audit` over the expanded Eskişehir extract.
 
+- **2026-12-24 · feat(compare): replay shared observations across robot profiles, compare routes and verify cities uniformly** Next, return to Windows to run `Arsiv-Sokak.cmd`, `Arsiv-Orneklem.cmd`, `Orneklem-Denetle.cmd`, and `reference_eval export-notes` over the real local archive and saved notes, inspect the coordinate-free summaries, and collect field/human-verified evidence before scaling beyond the 100-camera trial.
+
+
 
